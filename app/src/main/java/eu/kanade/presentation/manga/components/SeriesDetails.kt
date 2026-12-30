@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -145,6 +146,7 @@ fun LazyListScope.seriesCharacters(
     onRateClick: () -> Unit,
     onCreditClick: () -> Unit,
     onChangeMatchClick: () -> Unit,
+    selectedCharacterId: Long? = null,
 ) {
     val characters = details.characters
     // The colours are for the lines of the scenes in the chapter list
@@ -159,7 +161,10 @@ fun LazyListScope.seriesCharacters(
             val character = characters[index]
             val color = rememberCharacterColors(characters)[character.id].takeIf { hasScenes }
             Row(
-                modifier = Modifier.fillMaxWidth().clickable { onCharacterClick(character) }.padding(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .characterSelection(character.id == selectedCharacterId) { onCharacterClick(character) }
+                    .padding(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 CharacterPortrait(character, Modifier.width(72.dp))
@@ -189,6 +194,7 @@ fun LazyListScope.seriesCharacters(
                 firstIndex = rowIndex * columns,
                 columns = columns,
                 showColors = hasScenes,
+                selectedId = selectedCharacterId,
                 onCharacterClick = onCharacterClick,
                 modifier = Modifier.animateItem(),
             )
@@ -254,6 +260,7 @@ private fun CharacterRow(
     firstIndex: Int,
     columns: Int,
     showColors: Boolean,
+    selectedId: Long?,
     onCharacterClick: (SeriesCharacter) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -269,6 +276,7 @@ private fun CharacterRow(
                     characters = characters,
                     index = index,
                     color = colors[characters[index].id].takeIf { showColors },
+                    isSelected = characters[index].id == selectedId,
                     onClick = { onCharacterClick(characters[index]) },
                     modifier = Modifier.weight(1f),
                 )
@@ -280,10 +288,19 @@ private fun CharacterRow(
 }
 
 @Composable
+private fun Modifier.characterSelection(isSelected: Boolean, onClick: () -> Unit): Modifier {
+    val color = MaterialTheme.colorScheme.secondaryContainer
+    return this
+        .background(if (isSelected) color else Color.Transparent)
+        .selectable(selected = isSelected, onClick = onClick)
+}
+
+@Composable
 private fun CharacterCell(
     characters: List<SeriesCharacter>,
     index: Int,
     color: Color?,
+    isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -291,7 +308,7 @@ private fun CharacterCell(
     Column(
         modifier = modifier
             .clip(MaterialTheme.shapes.medium)
-            .clickable(onClick = onClick),
+            .characterSelection(isSelected, onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         CharacterPeek(characters = characters, index = index) {

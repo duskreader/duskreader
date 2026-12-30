@@ -6,12 +6,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +43,7 @@ import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.tachiyomi.ui.home.TopLevelRoute
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import kotlinx.coroutines.launch
+import mihon.domain.saved.model.ChapterScreenshot
 import mihon.feature.images.ImagesViewModel.SavedImage
 import mihon.feature.saved.components.ScreenshotSlots
 import mihon.feature.saved.components.ScreenshotThumbnail
@@ -155,54 +160,112 @@ private fun ImageGrid(
     state: LazyGridState,
     bottomPadding: Dp,
 ) {
+    val titles = remember(images) { images.associate { it.screenshot.id to it.title } }
+    ScreenshotGrid(
+        screenshots = remember(images) { images.map { it.screenshot } },
+        state = state,
+        bottomPadding = bottomPadding,
+        getTitle = titles::get,
+    )
+}
+
+/** @param getTitle The entry an image belongs to, or null where that is clear. */
+@Composable
+fun ScreenshotGrid(
+    screenshots: List<ChapterScreenshot>,
+    state: LazyGridState,
+    bottomPadding: Dp,
+    getTitle: (id: Long) -> String? = { null },
+) {
     var openedId by rememberSaveable { mutableStateOf<Long?>(null) }
-    val currentImages by rememberUpdatedState(images)
+    val currentScreenshots by rememberUpdatedState(screenshots)
     val slots = remember(state) {
         ScreenshotSlots { id ->
-            val index = currentImages.indexOfFirst { it.screenshot.id == id }
+            val index = currentScreenshots.indexOfFirst { it.id == id }
             if (index >= 0 && !state.isFullyVisible(index)) state.scrollToItem(index)
         }
     }
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 110.dp),
+        modifier = Modifier.fillMaxSize(),
         state = state,
         contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = bottomPadding + 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        items(images, key = { it.screenshot.id }) { image ->
-            Column(modifier = Modifier.animateItem()) {
-                ScreenshotThumbnail(
-                    screenshot = image.screenshot,
-                    slots = slots,
-                    onClick = { openedId = image.screenshot.id },
-                )
-                Text(
-                    text = image.title,
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-                Text(
-                    text = stringResource(
-                        MR.strings.series_scene_chapter,
-                        formatChapterNumber(image.screenshot.chapterNumber),
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        items(screenshots, key = { it.id }) { screenshot ->
+            CaptionedScreenshot(
+                screenshot = screenshot,
+                title = getTitle(screenshot.id),
+                slots = slots,
+                onClick = { openedId = screenshot.id },
+                modifier = Modifier.animateItem(),
+            )
         }
     }
-
-    val initialId = openedId
-    if (initialId != null) {
+    openedId?.let {
         ScreenshotViewer(
-            screenshots = remember(images) { images.map { it.screenshot } },
-            initialId = initialId,
+            screenshots = screenshots,
+            initialId = it,
             slots = slots,
             onDismissRequest = { openedId = null },
+        )
+    }
+}
+
+/** The same as [ScreenshotGrid], for inside of a list. */
+fun LazyListScope.screenshotRows(
+    screenshots: List<ChapterScreenshot>,
+    slots: ScreenshotSlots,
+    onClick: (id: Long) -> Unit,
+) {
+    items(screenshots.chunked(COLUMNS_IN_LIST), key = { "images-${it.first().id}" }) { row ->
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            row.forEach { screenshot ->
+                CaptionedScreenshot(
+                    screenshot = screenshot,
+                    title = null,
+                    slots = slots,
+                    onClick = { onClick(screenshot.id) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            repeat(COLUMNS_IN_LIST - row.size) { Spacer(modifier = Modifier.weight(1f)) }
+        }
+    }
+}
+
+private const val COLUMNS_IN_LIST = 3
+
+@Composable
+private fun CaptionedScreenshot(
+    screenshot: ChapterScreenshot,
+    title: String?,
+    slots: ScreenshotSlots,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier) {
+        ScreenshotThumbnail(screenshot = screenshot, slots = slots, onClick = onClick)
+        if (title != null) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+        Text(
+            text = stringResource(
+                MR.strings.series_scene_chapter,
+                formatChapterNumber(screenshot.chapterNumber),
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

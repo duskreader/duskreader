@@ -13,6 +13,7 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -29,10 +30,13 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -111,10 +115,15 @@ import kotlinx.datetime.LocalDate
 import mihon.app.di.appGraph
 import mihon.domain.pornhwadb.model.SeriesCharacter
 import mihon.domain.pornhwadb.model.SeriesDetails
+import mihon.domain.saved.model.ChapterScreenshot
+import mihon.feature.images.ScreenshotGrid
+import mihon.feature.images.screenshotRows
 import mihon.feature.saved.SavedItemChapter
 import mihon.feature.saved.SavedUi
 import mihon.feature.saved.components.SavedButtons
 import mihon.feature.saved.components.SavedFilters
+import mihon.feature.saved.components.ScreenshotSlots
+import mihon.feature.saved.components.ScreenshotViewer
 import mihon.feature.saved.components.matchesFilter
 import mihon.feature.saved.components.savedItems
 import mihon.feature.saved.getSavedItems
@@ -159,6 +168,8 @@ fun MangaScreen(
     startPaneFraction: Float?,
     onStartPaneFractionChange: (Float?) -> Unit,
     onCharacterClicked: (SeriesCharacter) -> Unit,
+    onCharacterFilterClicked: (SeriesCharacter) -> Unit,
+    onCharacterFilterCleared: () -> Unit,
     onSceneLinesClicked: (Chapter) -> Unit,
     onSeriesLinkClicked: (url: String) -> Unit,
     onFindSeriesClicked: () -> Unit,
@@ -226,6 +237,7 @@ fun MangaScreen(
             isMatchMissing = series.isMatchMissing,
             similar = similar,
             onCharacterClicked = onCharacterClicked,
+            onCharacterFilterCleared = onCharacterFilterCleared,
             onSceneLinesClicked = onSceneLinesClicked,
             onSeriesLinkClicked = onSeriesLinkClicked,
             onFindSeriesClicked = onFindSeriesClicked,
@@ -272,6 +284,8 @@ fun MangaScreen(
             startPaneFraction = startPaneFraction,
             onStartPaneFractionChange = onStartPaneFractionChange,
             onCharacterClicked = onCharacterClicked,
+            onCharacterFilterClicked = onCharacterFilterClicked,
+            onCharacterFilterCleared = onCharacterFilterCleared,
             onSceneLinesClicked = onSceneLinesClicked,
             onSeriesLinkClicked = onSeriesLinkClicked,
             onFindSeriesClicked = onFindSeriesClicked,
@@ -323,6 +337,7 @@ private fun MangaScreenSmallImpl(
     isMatchMissing: Boolean,
     similar: SimilarSeriesUi,
     onCharacterClicked: (SeriesCharacter) -> Unit,
+    onCharacterFilterCleared: () -> Unit,
     onSceneLinesClicked: (Chapter) -> Unit,
     onSeriesLinkClicked: (String) -> Unit,
     onFindSeriesClicked: () -> Unit,
@@ -362,6 +377,17 @@ private fun MangaScreenSmallImpl(
     onAllChapterSelected: (Boolean) -> Unit,
     onInvertSelection: () -> Unit,
 ) {
+    val screenshots = rememberScreenshots(saved)
+    val screenshotSlots = remember { ScreenshotSlots() }
+    var openedScreenshotId by rememberSaveable { mutableStateOf<Long?>(null) }
+    openedScreenshotId?.let {
+        ScreenshotViewer(
+            screenshots = screenshots,
+            initialId = it,
+            slots = screenshotSlots,
+            onDismissRequest = { openedScreenshotId = null },
+        )
+    }
     var selectedTab by rememberSaveable { mutableStateOf(MangaTab.Chapters) }
     LoadSimilarSeries(similar, seriesDetails.takeIf { selectedTab == MangaTab.Similar })
     var charactersExpanded by rememberSaveable { mutableStateOf(false) }
@@ -549,6 +575,7 @@ private fun MangaScreenSmallImpl(
                                 MangaTab.Scenes.takeIf { !seriesDetails?.scenes.isNullOrEmpty() },
                                 MangaTab.Similar.takeIf { seriesDetails != null },
                                 MangaTab.Saved,
+                                MangaTab.Images,
                             ),
                             // A phone has no room for the count
                             sceneCount = null,
@@ -571,6 +598,13 @@ private fun MangaScreenSmallImpl(
                         savedItems(grid = savedGrid, items = savedEntries, saved = saved) { _, id ->
                             state.chapters.find { it.id == id }?.let { onChapterClicked(it.chapter) }
                         }
+                        return@LazyColumn
+                    }
+                    if (selectedTab == MangaTab.Images) {
+                        if (screenshots.isEmpty()) {
+                            item { Text(stringResource(MR.strings.images_empty), Modifier.padding(16.dp)) }
+                        }
+                        screenshotRows(screenshots, screenshotSlots, onClick = { openedScreenshotId = it })
                         return@LazyColumn
                     }
                     if (selectedTab == MangaTab.Similar && seriesDetails != null) {
@@ -609,6 +643,9 @@ private fun MangaScreenSmallImpl(
                             chapterCount = chapters.size,
                             missingChapterCount = state.missingChapterCount,
                             onClick = onFilterClicked,
+                            character = state.characterFilter?.character,
+                            onCharacterClick = onCharacterClicked,
+                            onCharacterClear = onCharacterFilterCleared,
                         )
                     }
 
@@ -658,6 +695,8 @@ fun MangaScreenLargeImpl(
     startPaneFraction: Float?,
     onStartPaneFractionChange: (Float?) -> Unit,
     onCharacterClicked: (SeriesCharacter) -> Unit,
+    onCharacterFilterClicked: (SeriesCharacter) -> Unit,
+    onCharacterFilterCleared: () -> Unit,
     onSceneLinesClicked: (Chapter) -> Unit,
     onSeriesLinkClicked: (url: String) -> Unit,
     onFindSeriesClicked: () -> Unit,
@@ -723,6 +762,8 @@ fun MangaScreenLargeImpl(
     val chapterListState = rememberLazyListState()
     val sceneListState = rememberLazyListState()
     val similarListState = rememberLazyListState()
+    val imagesGridState = rememberLazyGridState()
+    val screenshots = rememberScreenshots(saved)
     val savedListState = rememberLazyListState()
     var selectedTab by rememberSaveable { mutableStateOf(MangaTab.Chapters) }
     LoadSimilarSeries(similar, seriesDetails.takeIf { selectedTab == MangaTab.Similar })
@@ -872,7 +913,12 @@ fun MangaScreenLargeImpl(
                                     width = paneWidth,
                                     expanded = charactersExpanded,
                                     onExpandedChange = { charactersExpanded = it },
-                                    onCharacterClick = onCharacterClicked,
+                                    onCharacterClick = {
+                                        onCharacterFilterClicked(it)
+                                        chapterListState.requestScrollToItem(0)
+                                        selectedTab = MangaTab.Chapters
+                                    },
+                                    selectedCharacterId = state.characterFilter?.character?.id,
                                     onRateClick = onRateSeriesClicked,
                                     onCreditClick = { onSeriesLinkClicked(seriesDetails.url) },
                                     onChangeMatchClick = onFindSeriesClicked,
@@ -967,6 +1013,22 @@ fun MangaScreenLargeImpl(
                                             )
                                         }
                                     }
+                                } else if (tab == MangaTab.Images) {
+                                    if (screenshots.isEmpty()) {
+                                        Text(
+                                            text = stringResource(MR.strings.images_empty),
+                                            textAlign = TextAlign.Center,
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .padding(horizontal = 24.dp, vertical = 48.dp),
+                                        )
+                                    } else {
+                                        ScreenshotGrid(
+                                            screenshots = screenshots,
+                                            state = imagesGridState,
+                                            bottomPadding = contentPadding.calculateBottomPadding(),
+                                        )
+                                    }
                                 } else if (tab == MangaTab.Gallery) {
                                     // The gallery is drawn over this, as web pages can't be animated without flashing
                                     Box(modifier = Modifier.fillMaxSize())
@@ -1047,6 +1109,9 @@ fun MangaScreenLargeImpl(
                                                     chapterCount = chapters.size,
                                                     missingChapterCount = state.missingChapterCount,
                                                     onClick = onFilterButtonClicked,
+                                                    character = state.characterFilter?.character,
+                                                    onCharacterClick = onCharacterClicked,
+                                                    onCharacterClear = onCharacterFilterCleared,
                                                 )
                                             }
 
@@ -1087,7 +1152,13 @@ fun MangaScreenLargeImpl(
     }
 }
 
-private enum class MangaTab { Chapters, Scenes, Gallery, Similar, Saved }
+private enum class MangaTab { Chapters, Scenes, Gallery, Similar, Saved, Images }
+
+/** The images of all chapters, newest first. */
+@Composable
+private fun rememberScreenshots(saved: SavedUi): List<ChapterScreenshot> = remember(saved.data.screenshots) {
+    saved.data.screenshots.values.flatten().sortedByDescending { it.id }
+}
 
 @Composable
 private fun LoadSimilarSeries(similar: SimilarSeriesUi, details: SeriesDetails?) {
@@ -1103,35 +1174,40 @@ private fun MangaTabs(
     onSelect: (MangaTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    SingleChoiceSegmentedButtonRow(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-        tabs.forEachIndexed { index, tab ->
-            SegmentedButton(
-                selected = tab == selected,
-                onClick = { onSelect(tab) },
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = tabs.size),
-                contentPadding = PaddingValues(horizontal = 4.dp),
-                icon = {},
-                label = {
-                    Text(
-                        text = when (tab) {
-                            MangaTab.Chapters -> stringResource(MR.strings.chapters)
-                            MangaTab.Scenes if sceneCount != null -> {
-                                stringResource(MR.strings.series_scenes, sceneCount)
-                            }
-                            MangaTab.Scenes -> stringResource(MR.strings.series_scenes_unknown)
-                            MangaTab.Gallery -> stringResource(MR.strings.series_gallery_tab)
-                            MangaTab.Similar -> stringResource(MR.strings.series_similar)
-                            MangaTab.Saved -> stringResource(MR.strings.saved_tab)
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-            )
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        // The tabs share the width, and scroll when their names don't fit
+        SingleChoiceSegmentedButtonRow(
+            modifier = Modifier
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .widthIn(min = maxWidth - 32.dp),
+        ) {
+            tabs.forEachIndexed { index, tab ->
+                SegmentedButton(
+                    selected = tab == selected,
+                    onClick = { onSelect(tab) },
+                    shape = SegmentedButtonDefaults.itemShape(index = index, count = tabs.size),
+                    contentPadding = PaddingValues(horizontal = 8.dp),
+                    icon = {},
+                    label = {
+                        Text(
+                            text = when (tab) {
+                                MangaTab.Chapters -> stringResource(MR.strings.chapters)
+                                MangaTab.Scenes if sceneCount != null -> {
+                                    stringResource(MR.strings.series_scenes, sceneCount)
+                                }
+                                MangaTab.Scenes -> stringResource(MR.strings.series_scenes_unknown)
+                                MangaTab.Gallery -> stringResource(MR.strings.series_gallery_tab)
+                                MangaTab.Similar -> stringResource(MR.strings.series_similar)
+                                MangaTab.Saved -> stringResource(MR.strings.saved_tab)
+                                MangaTab.Images -> stringResource(MR.strings.label_images)
+                            },
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    },
+                )
+            }
         }
     }
 }

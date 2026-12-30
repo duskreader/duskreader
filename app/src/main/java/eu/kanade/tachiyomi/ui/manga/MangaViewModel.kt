@@ -87,6 +87,7 @@ import mihon.domain.pornhwadb.interactor.SearchSeries
 import mihon.domain.pornhwadb.interactor.SyncSeriesDetails
 import mihon.domain.pornhwadb.model.SeriesCharacter
 import mihon.domain.pornhwadb.model.SeriesDetails
+import mihon.domain.pornhwadb.model.SeriesScene
 import mihon.domain.pornhwadb.model.SeriesSearchResult
 import mihon.domain.pornhwadb.service.PornhwaDbPreferences
 import mihon.domain.source.interactor.UpdateMangaFromRemote
@@ -206,6 +207,8 @@ class MangaViewModel(
     private val selectedPositions: Array<Int> = arrayOf(-1, -1) // first and last selected index in list
     private val selectedChapterIds = MutableStateFlow(emptySet<Long>())
 
+    private val characterFilter = MutableStateFlow<CharacterFilter?>(null)
+
     private val dialog = MutableStateFlow<Dialog?>(null)
 
     private val isRefreshingData = MutableStateFlow(false)
@@ -279,13 +282,13 @@ class MangaViewModel(
         mangaAndChapters,
         scanlators,
         trackers,
-        combine(selectedChapterIds, queuedDownloadStates.pausedWhileUnsubscribed(), ::Pair),
+        combine(selectedChapterIds, queuedDownloadStates.pausedWhileUnsubscribed(), characterFilter, ::Triple),
         combine(dialog, isRefreshingData, basePreferences.downloadedOnly.changes(), ::Triple),
     ) {
             mangaAndChapters,
             (availableScanlators, excludedScanlators),
             (trackingCount, hasLoggedInTrackers),
-            (selectedIds, downloads),
+            (selectedIds, downloads, characterFilter),
             (dialog, isRefreshingData, downloadedOnly),
         ->
         State.Success(
@@ -308,7 +311,8 @@ class MangaViewModel(
             hasLoggedInTrackers = hasLoggedInTrackers,
             isRefreshingData = isRefreshingData,
             dialog = dialog,
-            hideMissingChapters = hideMissingChapters,
+            hideMissingChapters = hideMissingChapters || characterFilter != null,
+            characterFilter = characterFilter,
             downloadedOnly = downloadedOnly,
         )
     }
@@ -1193,6 +1197,24 @@ class MangaViewModel(
         dialog.value = series.value.details?.let { Dialog.ChapterScenes(chapter, it) }
     }
 
+    /** Shows only the chapters that [character] has a scene in, or all of them again when it did already. */
+    fun toggleCharacterFilter(character: SeriesCharacter) {
+        val scenes = series.value.details?.scenes.orEmpty().filter { character.id in it.characterIds }
+        when {
+            characterFilter.value?.character?.id == character.id -> clearCharacterFilter()
+            scenes.isEmpty() -> showCharacterDialog(character)
+            else -> {
+                toggleAllSelection(false)
+                characterFilter.value = CharacterFilter(character, scenes)
+            }
+        }
+    }
+
+    fun clearCharacterFilter() {
+        toggleAllSelection(false)
+        characterFilter.value = null
+    }
+
     fun showSeriesSearchDialog() {
         dialog.value = Dialog.SeriesSearch
     }
@@ -1222,6 +1244,11 @@ class MangaViewModel(
         val sourceName: String,
         val chapters: List<ChapterList.Item>,
     )
+
+    @Immutable
+    data class CharacterFilter(val character: SeriesCharacter, private val scenes: List<SeriesScene>) {
+        operator fun contains(chapter: Chapter): Boolean = scenes.any { chapter.chapterNumber in it }
+    }
 
     @Immutable
     data class SeriesState(
@@ -1259,6 +1286,7 @@ class MangaViewModel(
             val isRefreshingData: Boolean = false,
             val dialog: Dialog? = null,
             val hideMissingChapters: Boolean = false,
+            val characterFilter: CharacterFilter? = null,
             val downloadedOnly: Boolean = false,
         ) : State {
             val processedChapters by lazy {
@@ -1341,6 +1369,7 @@ class MangaViewModel(
                 return asSequence()
                     .filter { (chapter) -> applyFilter(unreadFilter) { !chapter.read } }
                     .filter { (chapter) -> applyFilter(bookmarkedFilter) { chapter.bookmark } }
+                    .filter { (chapter) -> characterFilter == null || chapter in characterFilter }
                     .filter { applyFilter(downloadedFilter) { it.isDownloaded || isLocalManga } }
                     .sortedWith { (chapter1), (chapter2) -> chapterSort(chapter1, chapter2) }
             }

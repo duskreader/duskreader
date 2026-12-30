@@ -186,6 +186,8 @@ fun MangaScreen(
         startPaneFraction = startPaneFraction.takeIf { it > 0f },
         onStartPaneFractionChange = { startPanePreference.set(it ?: 0f) },
         onCharacterClicked = viewModel::showCharacterDialog,
+        onCharacterFilterClicked = viewModel::toggleCharacterFilter,
+        onCharacterFilterCleared = viewModel::clearCharacterFilter,
         onSceneLinesClicked = viewModel::showChapterScenesDialog,
         onSeriesLinkClicked = { context.openInBrowser(it) },
         onFindSeriesClicked = viewModel::showSeriesSearchDialog,
