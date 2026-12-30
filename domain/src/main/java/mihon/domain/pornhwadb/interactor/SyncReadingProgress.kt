@@ -18,8 +18,9 @@ class SyncReadingProgress(
     suspend fun await(mangaId: Long, chapterNumber: Double) {
         if (!preferences.syncReading.get() || preferences.apiKey.get().isBlank()) return
         val seriesId = repository.getByMangaId(mangaId)?.seriesId ?: return
-        val update = getUpdate(service.getReadingProgress(seriesId), chapterNumber) ?: return
-        send(seriesId, update)
+        val update = getUpdate(service.getReadingProgress(seriesId), chapterNumber)
+        if (update != null) send(seriesId, update)
+        preferences.setSyncedChapter(seriesId, chapterNumber)
     }
 
     suspend fun getAllRemote(): Map<Long, ReadingProgress> = service.getAllReadingProgress()

@@ -56,10 +56,15 @@ class ImportReadingProgress(
         if (!isEnabled()) return 0
         val lastImport = Instant.fromEpochMilliseconds(preferences.lastImport.get())
         if (now - lastImport < MIN_INTERVAL) return 0
-        val entries = find()
-        apply(entries)
+        val progress = service.getAllReadingProgress()
+        val seriesIds = repository.getSeriesIdsAsFlow().first()
+        val changedCount = getLibraryManga.await().count { item ->
+            val seriesId = seriesIds[item.id] ?: return@count false
+            val remoteChapter = progress[seriesId]?.currentChapter ?: return@count false
+            importNew(item.manga, seriesId, remoteChapter) > 0
+        }
         preferences.lastImport.set(now.toEpochMilliseconds())
-        return entries.size
+        return changedCount
     }
 
     /**
@@ -71,9 +76,24 @@ class ImportReadingProgress(
         if (!isEnabled() || !manga.favorite) return 0
         val seriesId = repository.getByMangaId(manga.id)?.seriesId ?: return 0
         val remoteChapter = service.getReadingProgress(seriesId)?.currentChapter ?: return 0
-        val entry = getReadElsewhere(manga, remoteChapter) ?: return 0
-        apply(listOf(entry))
-        return entry.chapters.size
+        return importNew(manga, seriesId, remoteChapter)
+    }
+
+    /** Leaves out what was read both here and there before, so that marking it as unread here lasts. */
+    private suspend fun importNew(manga: Manga, seriesId: Long, remoteChapter: Int): Int {
+        val syncedChapter = preferences.syncedChapters.get()[seriesId]
+        if (syncedChapter != null && syncedChapter >= remoteChapter) return 0
+
+        val chapters = getReadElsewhere(manga, remoteChapter)?.chapters.orEmpty()
+            .filter { syncedChapter == null || it.chapterNumber > syncedChapter }
+        if (chapters.isNotEmpty()) updateChapter.awaitAll(chapters.map { ChapterUpdate(it.id) { read = true } })
+
+        // Chapters that the source adds later are still to be marked
+        val lastReached = getChaptersByMangaId.await(manga.id)
+            .filter { it.isRecognizedNumber && it.chapterNumber <= remoteChapter }
+            .maxOfOrNull { it.chapterNumber }
+        if (lastReached != null) preferences.setSyncedChapter(seriesId, lastReached)
+        return chapters.size
     }
 
     private fun isEnabled() = preferences.importReading.get() && preferences.apiKey.get().isNotBlank()

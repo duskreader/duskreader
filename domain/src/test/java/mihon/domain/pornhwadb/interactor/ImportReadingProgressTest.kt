@@ -105,8 +105,21 @@ class ImportReadingProgressTest {
         val now = Clock.System.now()
 
         importReadingProgress.awaitLibrary(now) shouldBe 1
+        setUp(remoteChapter = 4, chapter(1.0, read = true), chapter(4.0))
         importReadingProgress.awaitLibrary(now + 10.minutes) shouldBe 0
         importReadingProgress.awaitLibrary(now + 2.hours) shouldBe 1
+    }
+
+    @Test
+    fun `leaves chapters unread that were marked as unread afterwards`() = runTest {
+        setUp(remoteChapter = 3, chapter(1.0), chapter(2.0))
+        importReadingProgress.await(manga) shouldBe 2
+
+        // Still unread here, as if the user had marked them so, while the source added a chapter
+        setUp(remoteChapter = 3, chapter(1.0), chapter(2.0), chapter(3.0))
+        importReadingProgress.await(manga) shouldBe 1
+        updates.captured.map { it.id } shouldContainExactly listOf(30L)
+        importReadingProgress.await(manga) shouldBe 0
     }
 
     private suspend fun setUp(remoteChapter: Int?, vararg chapters: Chapter) {
