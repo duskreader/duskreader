@@ -15,6 +15,7 @@ import mihon.icons.materialsymbols.rounded.CloudOff
 import mihon.icons.materialsymbols.rounded.Download
 import mihon.icons.materialsymbols.rounded.Eyeglasses2
 import mihon.icons.materialsymbols.rounded.Info
+import mihon.icons.materialsymbols.rounded.PhotoLibrary
 import mihon.icons.materialsymbols.rounded.Public
 import mihon.icons.materialsymbols.rounded.QueryStats
 import mihon.icons.materialsymbols.rounded.Settings
@@ -34,6 +35,7 @@ fun MoreScreen(
     onDownloadedOnlyChange: (Boolean) -> Unit,
     incognitoMode: Boolean,
     onIncognitoModeChange: (Boolean) -> Unit,
+    onClickImages: (() -> Unit)?,
     onClickSite: (() -> Unit)?,
     onClickDownloadQueue: () -> Unit,
     onClickCategories: () -> Unit,
@@ -73,6 +75,15 @@ fun MoreScreen(
 
             item { HorizontalDivider() }
 
+            if (onClickImages != null) {
+                item {
+                    TextPreferenceWidget(
+                        title = stringResource(MR.strings.label_images),
+                        icon = MaterialSymbols.Rounded.PhotoLibrary,
+                        onPreferenceClick = onClickImages,
+                    )
+                }
+            }
             if (onClickSite != null) {
                 item {
                     TextPreferenceWidget(

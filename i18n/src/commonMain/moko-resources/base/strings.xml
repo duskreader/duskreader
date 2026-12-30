@@ -1010,6 +1010,15 @@
     <string name="reader_crop">Crop and save</string>
     <string name="reader_save_page">Save to chapter images</string>
     <string name="reader_crop_error">This page can\'t be cropped</string>
+    <string name="label_images">Images</string>
+    <string name="images_empty">No images yet. Save what\'s on screen while reading, or add images to a chapter.</string>
+    <string name="images_search">Search titles and chapters</string>
+    <string name="image_missing">This image can\'t be shown</string>
+    <string name="image_title">%1$s, chapter %2$s</string>
+    <string name="image_title_page">%1$s, chapter %2$s, page %3$d</string>
+    <string name="image_position">%1$d of %2$d</string>
+    <string name="image_open_chapter">Open chapter</string>
+    <string name="image_no_chapter">This chapter is no longer in the app</string>
     <string name="action_undo">Undo</string>
     <string name="error_saving_picture">Error saving picture</string>
 

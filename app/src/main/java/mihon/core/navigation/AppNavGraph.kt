@@ -45,6 +45,7 @@ import eu.kanade.tachiyomi.ui.stats.StatsScreen
 import eu.kanade.tachiyomi.ui.webview.WebViewScreen
 import mihon.feature.collections.CollectionScreen
 import mihon.feature.collections.CollectionsScreen
+import mihon.feature.images.ImagesScreen
 import mihon.feature.librarysync.LibrarySyncScreen
 import mihon.feature.migration.config.MigrationConfigScreen
 import mihon.feature.migration.list.MigrationListScreen
@@ -143,6 +144,9 @@ fun EntryProviderScope<NavKey>.appEntries() {
     }
     entry<CollectionRoute> { route ->
         CollectionScreen(route.id)
+    }
+    entry<ImagesRoute> {
+        ImagesScreen(navigateUp = LocalNavigator.current::pop)
     }
     entry<SiteRoute> { route ->
         SiteScreen(url = route.url, navigateUp = LocalNavigator.current::pop)

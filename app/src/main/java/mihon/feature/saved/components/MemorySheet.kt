@@ -67,7 +67,6 @@ fun MemorySheet(
     item: SavedItem,
     data: SavedData,
     onAddScreenshots: (chapterNumber: Double, List<Uri>) -> Unit,
-    onDeleteScreenshot: (ChapterScreenshot) -> Unit,
     onNoteChange: (chapterNumber: Double, String) -> Unit,
     onOpenChapterClick: (() -> Unit)?,
     onDismissRequest: () -> Unit,
@@ -104,7 +103,6 @@ fun MemorySheet(
             Screenshots(
                 screenshots = item.getScreenshots(data),
                 onAdd = { onAddScreenshots(chapterNumber, it) },
-                onDelete = onDeleteScreenshot,
             )
             key(chapterNumber) {
                 NoteField(
@@ -152,9 +150,9 @@ private fun ChapterChips(
 private fun Screenshots(
     screenshots: List<ChapterScreenshot>,
     onAdd: (List<Uri>) -> Unit,
-    onDelete: (ChapterScreenshot) -> Unit,
 ) {
-    var openedId by remember { mutableStateOf<Long?>(null) }
+    var openedId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val slots = remember { ScreenshotSlots() }
     val currentOnAdd by rememberUpdatedState(onAdd)
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) {
         if (it.isNotEmpty()) currentOnAdd(it)
@@ -163,18 +161,11 @@ private fun Screenshots(
     screenshots.chunked(SCREENSHOT_COLUMNS).forEach { row ->
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             row.forEach { screenshot ->
-                AsyncImage(
-                    model = File(screenshot.path),
-                    contentDescription = stringResource(
-                        MR.strings.series_scene_chapter,
-                        formatChapterNumber(screenshot.chapterNumber),
-                    ),
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .weight(1f)
-                        .aspectRatio(3f / 4f)
-                        .clip(MaterialTheme.shapes.small)
-                        .clickable { openedId = screenshot.id },
+                ScreenshotThumbnail(
+                    screenshot = screenshot,
+                    slots = slots,
+                    onClick = { openedId = screenshot.id },
+                    modifier = Modifier.weight(1f),
                 )
             }
             repeat(SCREENSHOT_COLUMNS - row.size) { Spacer(modifier = Modifier.weight(1f)) }
@@ -198,10 +189,7 @@ private fun Screenshots(
         ScreenshotViewer(
             screenshots = screenshots,
             initialId = initialId,
-            onDelete = {
-                if (screenshots.size == 1) openedId = null
-                onDelete(it)
-            },
+            slots = slots,
             onDismissRequest = { openedId = null },
         )
     }

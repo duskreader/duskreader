@@ -102,6 +102,9 @@ data object CollectionsRoute : NavKey
 data class CollectionRoute(val id: Long) : NavKey
 
 @Serializable
+data object ImagesRoute : NavKey
+
+@Serializable
 data class SiteRoute(val url: String? = null) : NavKey
 
 @Serializable

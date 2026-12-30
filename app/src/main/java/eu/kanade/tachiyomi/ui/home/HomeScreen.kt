@@ -56,12 +56,15 @@ import mihon.core.navigation.NavigatorDisplay
 import mihon.core.navigation.predictiveBackPop
 import mihon.core.navigation.rememberNavigator
 import mihon.core.navigation.rememberPredictiveBackNavEntryDecorator
+import mihon.feature.images.ImagesScreen
 import mihon.feature.saved.BookmarksTab
 import mihon.feature.site.SiteScreen
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Bookmark
+import mihon.icons.materialsymbols.rounded.PhotoLibrary
 import mihon.icons.materialsymbols.rounded.Public
 import mihon.icons.materialsymbols.roundedfilled.Bookmark
+import mihon.icons.materialsymbols.roundedfilled.PhotoLibrary
 import mihon.icons.materialsymbols.roundedfilled.Public
 import mihon.presentation.core.util.isTabletUi
 import soup.compose.material.motion.animation.materialFadeThroughIn
@@ -123,6 +126,23 @@ sealed interface TopLevelRoute : NavKey {
                 title = stringResource(MR.strings.label_bookmarks),
                 icon = rememberVectorPainter(
                     if (isSelected) MaterialSymbols.RoundedFilled.Bookmark else MaterialSymbols.Rounded.Bookmark,
+                ),
+            )
+        }
+    }
+
+    @Serializable
+    data object Images : TopLevelRoute {
+        @Composable
+        override fun options(isSelected: Boolean): TabOptions {
+            return TabOptions(
+                title = stringResource(MR.strings.label_images),
+                icon = rememberVectorPainter(
+                    if (isSelected) {
+                        MaterialSymbols.RoundedFilled.PhotoLibrary
+                    } else {
+                        MaterialSymbols.Rounded.PhotoLibrary
+                    },
                 ),
             )
         }
@@ -235,6 +255,10 @@ fun HomeScreen() {
 
                 entry<TopLevelRoute.Bookmarks> {
                     BookmarksTab()
+                }
+
+                entry<TopLevelRoute.Images> {
+                    ImagesScreen()
                 }
 
                 entry<TopLevelRoute.Site> {
@@ -408,6 +432,7 @@ private val TABLET_TABS: List<TopLevelRoute> = listOf(
     TopLevelRoute.Updates,
     TopLevelRoute.History,
     TopLevelRoute.Bookmarks,
+    TopLevelRoute.Images,
     TopLevelRoute.Site,
     TopLevelRoute.Browse,
     TopLevelRoute.More,

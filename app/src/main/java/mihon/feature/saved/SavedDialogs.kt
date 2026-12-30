@@ -26,7 +26,6 @@ fun SavedDialogs(
                 onAddScreenshots = { chapterNumber, uris ->
                     viewModel.addScreenshots(context, mangaId, chapterNumber, uris)
                 },
-                onDeleteScreenshot = viewModel::deleteScreenshot,
                 onNoteChange = { chapterNumber, text -> viewModel.setNote(mangaId, chapterNumber, text) },
                 onOpenChapterClick = item.chapterId?.let { chapterId ->
                     {

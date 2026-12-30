@@ -135,10 +135,6 @@ class SavedViewModel(
         }
     }
 
-    fun deleteScreenshot(screenshot: ChapterScreenshot) {
-        appScope.launch { editChapterMemory.deleteScreenshot(screenshot) }
-    }
-
     fun dismissDialog() {
         dialog.value = null
     }
