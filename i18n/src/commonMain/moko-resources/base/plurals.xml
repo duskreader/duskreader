@@ -164,4 +164,9 @@
         <item quantity="one">%d item</item>
         <item quantity="other">%d items</item>
     </plurals>
+
+    <plurals name="stats_chapters_read">
+        <item quantity="one">%d chapter read</item>
+        <item quantity="other">%d chapters read</item>
+    </plurals>
 </resources>

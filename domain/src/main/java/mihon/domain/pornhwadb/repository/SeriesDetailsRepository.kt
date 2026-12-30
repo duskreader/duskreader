@@ -9,6 +9,9 @@ interface SeriesDetailsRepository {
 
     fun getByMangaIdsAsFlow(mangaIds: Collection<Long>): Flow<Map<Long, SeriesDetails>>
 
+    /** By manga id. */
+    fun getAllAsFlow(): Flow<Map<Long, SeriesDetails>>
+
     /** The series each entry is matched with, by manga id. */
     fun getSeriesIdsAsFlow(): Flow<Map<Long, Long>>
 

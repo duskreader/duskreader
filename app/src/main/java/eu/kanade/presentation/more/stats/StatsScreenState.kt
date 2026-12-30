@@ -2,6 +2,8 @@ package eu.kanade.presentation.more.stats
 
 import androidx.compose.runtime.Immutable
 import eu.kanade.presentation.more.stats.data.StatsData
+import mihon.domain.stats.model.ReadingHighlights
+import mihon.domain.stats.model.ReadingPeriod
 
 sealed interface StatsScreenState {
     @Immutable
@@ -13,5 +15,6 @@ sealed interface StatsScreenState {
         val titles: StatsData.Titles,
         val chapters: StatsData.Chapters,
         val trackers: StatsData.Trackers,
+        val highlights: Map<ReadingPeriod, ReadingHighlights>,
     ) : StatsScreenState
 }

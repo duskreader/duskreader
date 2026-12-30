@@ -1,6 +1,8 @@
 package tachiyomi.domain.history.repository
 
 import kotlinx.coroutines.flow.Flow
+import mihon.domain.stats.model.ReadChapter
+import mihon.domain.stats.model.ReadManga
 import tachiyomi.domain.history.model.History
 import tachiyomi.domain.history.model.HistoryUpdate
 import tachiyomi.domain.history.model.HistoryWithRelations
@@ -12,6 +14,11 @@ interface HistoryRepository {
     suspend fun getLastHistory(): HistoryWithRelations?
 
     suspend fun getTotalReadDuration(): Long
+
+    suspend fun getReadChapters(): List<ReadChapter>
+
+    /** The entries with a read chapter. */
+    suspend fun getReadManga(): List<ReadManga>
 
     suspend fun getHistoryByMangaId(mangaId: Long): List<History>
 

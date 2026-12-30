@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZoneContext
+import mihon.domain.stats.interactor.GetReadingHighlights
 import tachiyomi.domain.history.interactor.GetTotalReadDuration
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.library.service.LibraryPreferences
@@ -30,6 +32,7 @@ import tachiyomi.domain.manga.model.MangaStatus
 import tachiyomi.domain.track.interactor.GetTracksPerManga
 import tachiyomi.domain.track.model.Track
 import tachiyomi.source.local.isLocal
+import kotlin.time.Clock
 
 @Inject
 @ViewModelKey
@@ -37,9 +40,11 @@ import tachiyomi.source.local.isLocal
 class StatsViewModel(
     private val downloadManager: DownloadManager,
     private val getLibraryManga: GetLibraryManga,
+    private val getReadingHighlights: GetReadingHighlights,
     private val getTotalReadDuration: GetTotalReadDuration,
     private val getTracksPerManga: GetTracksPerManga,
     private val preferences: LibraryPreferences,
+    private val timeZoneContext: TimeZoneContext,
     private val trackerManager: TrackerManager,
 ) : ViewModel() {
 
@@ -85,12 +90,15 @@ class StatsViewModel(
                 trackerCount = loggedInTrackers.size,
             )
 
+            val highlights = getReadingHighlights.await(Clock.System.now(), timeZoneContext.currentTimeZone())
+
             state.update {
                 StatsScreenState.Success(
                     overview = overviewStatData,
                     titles = titlesStatData,
                     chapters = chaptersStatData,
                     trackers = trackersStatData,
+                    highlights = highlights,
                 )
             }
         }

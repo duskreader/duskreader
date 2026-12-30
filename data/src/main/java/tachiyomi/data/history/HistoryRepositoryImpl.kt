@@ -9,9 +9,12 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
 import logcat.LogPriority
+import mihon.domain.stats.model.ReadChapter
+import mihon.domain.stats.model.ReadManga
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.data.Database
 import tachiyomi.data.subscribeToList
+import tachiyomi.domain.chapter.model.toChapterNumber
 import tachiyomi.domain.history.model.History
 import tachiyomi.domain.history.model.HistoryUpdate
 import tachiyomi.domain.history.model.HistoryWithRelations
@@ -40,6 +43,20 @@ class HistoryRepositoryImpl(
         return database.historyQueries
             .getReadDuration()
             .awaitAsOne()
+    }
+
+    override suspend fun getReadChapters(): List<ReadChapter> {
+        return database.historyQueries
+            .getReadChapters { mangaId, chapterId, number, readAt ->
+                ReadChapter(mangaId, chapterId, number.toChapterNumber(), readAt)
+            }
+            .awaitAsList()
+    }
+
+    override suspend fun getReadManga(): List<ReadManga> {
+        return database.historyQueries
+            .getReadManga { id, genre, author, artist -> ReadManga(id, genre.orEmpty(), author, artist) }
+            .awaitAsList()
     }
 
     override suspend fun getHistoryByMangaId(mangaId: Long): List<History> {

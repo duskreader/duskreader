@@ -23,6 +23,8 @@ internal class FakeSeriesDetailsRepository : SeriesDetailsRepository {
         return stored.map { it.filterKeys(mangaIds::contains) }
     }
 
+    override fun getAllAsFlow(): Flow<Map<Long, SeriesDetails>> = stored
+
     override fun getSeriesIdsAsFlow(): Flow<Map<Long, Long>> {
         return stored.map { stored -> stored.mapValues { it.value.seriesId } }
     }

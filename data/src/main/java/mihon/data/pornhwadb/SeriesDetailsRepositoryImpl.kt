@@ -34,6 +34,15 @@ class SeriesDetailsRepositoryImpl(
             .map { it.toMap() }
     }
 
+    override fun getAllAsFlow(): Flow<Map<Long, SeriesDetails>> {
+        return database.series_detailsQueries
+            .getAll { mangaId, seriesId, slug, title, hasGallery, characters, scenes, fetchedAt ->
+                mangaId to SeriesDetails(seriesId, slug, title, hasGallery, characters, scenes, fetchedAt)
+            }
+            .subscribeToList()
+            .map { it.toMap() }
+    }
+
     override fun getSeriesIdsAsFlow(): Flow<Map<Long, Long>> {
         return database.series_detailsQueries
             .getSeriesIds { mangaId, seriesId -> mangaId to seriesId }

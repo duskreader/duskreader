@@ -27,6 +27,10 @@ SELECT manga_id, series_id, slug, title, has_gallery, characters, scenes, fetche
 FROM series_details
 WHERE manga_id IN :mangaIds;
 
+getAll:
+SELECT manga_id, series_id, slug, title, has_gallery, characters, scenes, fetched_at
+FROM series_details;
+
 getSeriesIds:
 SELECT manga_id, series_id
 FROM series_details;

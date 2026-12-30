@@ -9,13 +9,19 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import eu.kanade.presentation.more.stats.components.StatsItem
 import eu.kanade.presentation.more.stats.components.StatsOverviewItem
+import eu.kanade.presentation.more.stats.components.highlightItems
 import eu.kanade.presentation.more.stats.data.StatsData
 import eu.kanade.presentation.util.toDurationString
+import mihon.domain.stats.model.ReadingPeriod
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.CollectionsBookmark
 import mihon.icons.materialsymbols.rounded.LocalLibrary
@@ -32,7 +38,10 @@ import kotlin.time.toDuration
 fun StatsScreenContent(
     state: StatsScreenState.Success,
     paddingValues: PaddingValues,
+    onSearch: (query: String) -> Unit,
+    onOpenManga: (mangaId: Long) -> Unit,
 ) {
+    var period by rememberSaveable { mutableStateOf(ReadingPeriod.AllTime) }
     LazyColumn(
         contentPadding = paddingValues,
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
@@ -40,6 +49,13 @@ fun StatsScreenContent(
         item {
             OverviewSection(state.overview)
         }
+        highlightItems(
+            highlights = state.highlights.getValue(period),
+            period = period,
+            onPeriodChange = { period = it },
+            onSearch = onSearch,
+            onOpenManga = onOpenManga,
+        )
         item {
             TitlesStats(state.titles)
         }
