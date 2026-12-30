@@ -620,7 +620,7 @@
     <string name="pornhwadb_sync_private">Keep new entries private</string>
     <string name="pornhwadb_sync_private_summary">Hide entries added by the app from your public profile</string>
     <string name="series_gallery_source">From pornhwadb.com</string>
-    <string name="pornhwadb_block_ads">Block ads in the gallery</string>
+    <string name="pornhwadb_block_ads">Block ads in the gallery and on the website</string>
     <string name="pornhwadb_block_ads_summary">Uses the filter list from easylist.to</string>
     <string name="support_mihon">Support Mihon</string>
     <string name="library_sync">Upload library</string>
