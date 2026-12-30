@@ -51,7 +51,7 @@ class PornhwaDbServiceImpl(
     override suspend fun search(query: String): List<SeriesSearchResult> {
         val url = SERIES_URL.newBuilder()
             .addQueryParameter("search", query.take(MAX_QUERY_LENGTH))
-            .addQueryParameter("fields", "id,title")
+            .addQueryParameter("fields", "id,title,coverImage,authors,artists")
             .addQueryParameter("limit", "50")
             .build()
         return get<List<SeriesSearchResultDto>>(url).map { it.toSearchResult() }

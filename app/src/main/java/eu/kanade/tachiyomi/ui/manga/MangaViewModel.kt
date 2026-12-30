@@ -79,6 +79,8 @@ import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
 import mihon.domain.chapter.interactor.FilterChaptersForDownload
+import mihon.domain.pornhwadb.interactor.GalleryTitles
+import mihon.domain.pornhwadb.interactor.GetGalleryTitles
 import mihon.domain.pornhwadb.interactor.GetSeriesDetails
 import mihon.domain.pornhwadb.interactor.SearchSeries
 import mihon.domain.pornhwadb.interactor.SyncSeriesDetails
@@ -157,6 +159,7 @@ class MangaViewModel(
     getSeriesDetails: GetSeriesDetails,
     private val syncSeriesDetails: SyncSeriesDetails,
     private val searchSeries: SearchSeries,
+    getGalleryTitles: GetGalleryTitles,
 ) : ViewModel() {
 
     private val subscriberGate = SubscriberGate()
@@ -330,6 +333,9 @@ class MangaViewModel(
     }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope + subscriberGate, subscriberGate.whileSubscribed(5.seconds), SeriesState())
+
+    val galleryTitles: StateFlow<GalleryTitles> = flow { emit(getGalleryTitles.await()) }
+        .stateIn(viewModelScope, SharingStarted.Lazily, GalleryTitles.EMPTY)
 
     init {
         viewModelScope.launch {
@@ -1200,7 +1206,10 @@ class MangaViewModel(
         val enabled: Boolean = false,
         val details: SeriesDetails? = null,
         val sync: SeriesSync = SeriesSync.Loading,
-    )
+    ) {
+        /** Also after a failed lookup, since the user can still pick the series. */
+        val isMatchMissing = enabled && details == null && sync !is SeriesSync.Loading && sync != SeriesSync.Matched
+    }
 
     @Immutable
     sealed interface SeriesSync {

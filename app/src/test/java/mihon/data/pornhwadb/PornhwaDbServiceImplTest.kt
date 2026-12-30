@@ -27,7 +27,8 @@ class PornhwaDbServiceImplTest {
         } else if (request.url.queryParameter("hasGallery") == "true") {
             """{"data": [{"id": 7}]}"""
         } else if (request.url.queryParameter("search") != null) {
-            """{"data": [{"id": 7, "title": "Title"}]}"""
+            """{"data": [{"id": 7, "title": "Title", "coverImage": "https://example.com/7.jpg",
+                "authors": ["Author"], "artists": ["Artist", "Author"]}]}"""
         } else if (request.url.queryParameter("fields") == "alternativeTitles") {
             """{"data": {"alternativeTitles": ["Other"]}}"""
         } else {
@@ -76,12 +77,14 @@ class PornhwaDbServiceImplTest {
 
     @Test
     fun `sends the API key with a search`() = runTest {
-        service.search("Title") shouldContainExactly listOf(SeriesSearchResult(7, "Title"))
+        service.search("Title") shouldContainExactly listOf(
+            SeriesSearchResult(7, "Title", "https://example.com/7.jpg", listOf("Author", "Artist")),
+        )
 
         server.lastRequest.header("X-API-Key") shouldBe "key"
         server.lastRequest.url.host shouldBe "pornhwadb.com"
         // The API rejects a search for any field that its lists don't have
-        server.lastRequest.url.queryParameter("fields") shouldBe "id,title"
+        server.lastRequest.url.queryParameter("fields") shouldBe "id,title,coverImage,authors,artists"
     }
 
     @Test

@@ -29,6 +29,9 @@ internal class FakeSeriesDetailsRepository : SeriesDetailsRepository {
 
 internal class FakePornhwaDbService : PornhwaDbService {
     var results = emptyList<SeriesSearchResult>()
+
+    /** Finds only these while set, and [results] for any query otherwise. */
+    var resultsByQuery: Map<String, List<SeriesSearchResult>>? = null
     val alternativeTitles = mutableMapOf<Long, List<String>>()
     var lastQuery: String? = null
     var detailsRequests = 0
@@ -36,7 +39,7 @@ internal class FakePornhwaDbService : PornhwaDbService {
 
     override suspend fun search(query: String): List<SeriesSearchResult> {
         lastQuery = query
-        return results
+        return resultsByQuery?.let { it[query].orEmpty() } ?: results
     }
 
     override suspend fun getAlternativeTitles(seriesId: Long): List<String> = alternativeTitles[seriesId].orEmpty()

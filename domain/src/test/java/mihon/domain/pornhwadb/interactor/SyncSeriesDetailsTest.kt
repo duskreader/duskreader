@@ -43,6 +43,15 @@ class SyncSeriesDetailsTest {
     }
 
     @Test
+    fun `matches a title listed with the other apostrophe`() = runTest {
+        service.resultsByQuery = mapOf("The Baker’s Son" to listOf(result(596, "The Baker’s Son")))
+
+        syncSeriesDetails.await(manga("The Baker's Son"), force = false) shouldBe true
+
+        repository.getByMangaId(MANGA_ID)?.seriesId shouldBe 596
+    }
+
+    @Test
     fun `leaves a title that is only similar unmatched`() = runTest {
         service.results = listOf(result(596, "100% Personal Season 2"))
 

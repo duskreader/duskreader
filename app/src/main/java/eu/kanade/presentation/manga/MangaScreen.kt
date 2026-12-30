@@ -78,6 +78,7 @@ import eu.kanade.presentation.components.relativeDateText
 import eu.kanade.presentation.manga.components.ChapterDownloadAction
 import eu.kanade.presentation.manga.components.ChapterHeader
 import eu.kanade.presentation.manga.components.ExpandableMangaDescription
+import eu.kanade.presentation.manga.components.FindSeriesButton
 import eu.kanade.presentation.manga.components.MangaActionRow
 import eu.kanade.presentation.manga.components.MangaBottomActionMenu
 import eu.kanade.presentation.manga.components.MangaChapterListItem
@@ -709,8 +710,14 @@ fun MangaScreenLargeImpl(
                                     isStubSource = remember { state.source is StubSource },
                                     onCoverClick = onCoverClicked,
                                     doSearch = onSearch,
-                                    extraContent = seriesDetails?.takeIf { it.hasGallery }?.let {
-                                        { SeriesGalleryButton(onClick = { onSeriesLinkClicked(it.galleryUrl) }) }
+                                    extraContent = {
+                                        if (seriesDetails?.hasGallery == true) {
+                                            SeriesGalleryButton(
+                                                onClick = { onSeriesLinkClicked(seriesDetails.galleryUrl) },
+                                            )
+                                        } else if (series.isMatchMissing) {
+                                            FindSeriesButton(onClick = onFindSeriesClicked)
+                                        }
                                     },
                                 )
                             }

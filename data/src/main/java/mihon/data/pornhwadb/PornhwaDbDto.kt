@@ -17,8 +17,16 @@ internal data class IdDto(val id: Long)
 internal data class SeriesSearchResultDto(
     val id: Long,
     val title: String,
+    val coverImage: String? = null,
+    val authors: List<String>? = null,
+    val artists: List<String>? = null,
 ) {
-    fun toSearchResult() = SeriesSearchResult(id, title)
+    fun toSearchResult() = SeriesSearchResult(
+        id = id,
+        title = title,
+        coverUrl = coverImage,
+        creators = (authors.orEmpty() + artists.orEmpty()).distinct(),
+    )
 }
 
 @Serializable

@@ -3,6 +3,7 @@ package mihon.domain.pornhwadb.interactor
 import dev.zacsweers.metro.Inject
 import mihon.domain.pornhwadb.model.SeriesSearchResult
 import mihon.domain.pornhwadb.model.toComparableTitle
+import mihon.domain.pornhwadb.model.withApostropheVariants
 import mihon.domain.pornhwadb.model.withoutBracketedNotes
 import mihon.domain.pornhwadb.repository.SeriesDetailsRepository
 import mihon.domain.pornhwadb.service.PornhwaDbService
@@ -39,7 +40,9 @@ class SyncSeriesDetails(
         val query = manga.title.withoutBracketedNotes()
         val titles = (manga.altTitles + manga.title + query).mapNotNullTo(HashSet()) { it.toComparableTitle() }
 
-        val results = service.search(query)
+        val results = query.withApostropheVariants()
+            .firstNotNullOfOrNull { variant -> service.search(variant).ifEmpty { null } }
+            .orEmpty()
         // Several series can share a title, so only the user can tell which one it is
         return results.filter { it.title.toComparableTitle() in titles }
             .ifEmpty { results.take(MAX_ALTERNATIVE_LOOKUPS).filter { it.hasAlternativeTitle(titles) } }

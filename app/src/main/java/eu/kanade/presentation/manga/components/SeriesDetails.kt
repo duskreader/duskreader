@@ -63,6 +63,7 @@ import mihon.icons.materialsymbols.automirroredrounded.OpenInNew
 import mihon.icons.materialsymbols.rounded.KeyboardArrowDown
 import mihon.icons.materialsymbols.rounded.KeyboardArrowUp
 import mihon.icons.materialsymbols.rounded.Photo
+import mihon.icons.materialsymbols.rounded.Search
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -97,6 +98,32 @@ fun SeriesGalleryButton(
             imageVector = MaterialSymbols.AutoMirroredRounded.OpenInNew,
             contentDescription = null,
             modifier = Modifier.size(14.dp),
+        )
+    }
+}
+
+/** Shown instead of the gallery button while the entry isn't matched with a series. */
+@Composable
+fun FindSeriesButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    FilledTonalButton(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        contentPadding = PaddingValues(horizontal = 16.dp),
+    ) {
+        Icon(
+            imageVector = MaterialSymbols.Rounded.Search,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
+        Text(
+            text = stringResource(MR.strings.series_find),
+            modifier = Modifier.padding(start = 8.dp),
+            maxLines = 1,
         )
     }
 }

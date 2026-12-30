@@ -66,6 +66,7 @@ import mihon.core.navigation.MigrationConfigRoute
 import mihon.core.navigation.Navigator
 import mihon.core.navigation.TrackInfoDialogRoute
 import mihon.core.navigation.WebViewRoute
+import mihon.domain.pornhwadb.model.withoutBracketedNotes
 import mihon.domain.saved.model.SavedData
 import mihon.feature.migration.dialog.MigrateMangaDialog
 import mihon.feature.saved.SavedDialogs
@@ -252,8 +253,10 @@ fun MangaScreen(
             CharacterDialog(character = dialog.character, onDismissRequest = onDismissRequest)
         }
         MangaViewModel.Dialog.SeriesSearch -> {
+            val galleryTitles by viewModel.galleryTitles.collectAsStateWithLifecycle()
             SeriesSearchDialog(
-                initialQuery = successState.manga.title,
+                initialQuery = successState.manga.title.withoutBracketedNotes(),
+                galleryTitles = galleryTitles,
                 search = viewModel::searchSeries,
                 onSelect = {
                     viewModel.linkSeries(it.id)
