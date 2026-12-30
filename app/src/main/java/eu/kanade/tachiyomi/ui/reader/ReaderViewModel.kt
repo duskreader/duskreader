@@ -76,6 +76,7 @@ import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
 import mihon.data.cache.ChapterCache
+import mihon.domain.pornhwadb.interactor.GetSeriesDetails
 import mihon.domain.pornhwadb.interactor.SyncReadingProgress
 import tachiyomi.core.common.preference.toggle
 import tachiyomi.core.common.util.system.logcat
@@ -117,6 +118,7 @@ class ReaderViewModel(
     private val trackPreferences: TrackPreferences,
     private val trackChapter: TrackChapter,
     private val syncReadingProgress: SyncReadingProgress,
+    getSeriesDetails: GetSeriesDetails,
     private val getManga: GetManga,
     private val getChaptersByMangaId: GetChaptersByMangaId,
     private val getNextChapters: GetNextChapters,
@@ -150,6 +152,7 @@ class ReaderViewModel(
      * Ids of the manga and chapter the reader was launched with, taken from the activity intent.
      */
     val mangaId = savedState.get<Long>("manga") ?: -1L
+    val seriesDetails = getSeriesDetails.subscribe(mangaId)
     private val initialChapterId = savedState.get<Long>("chapter") ?: -1L
 
     val hasValidArgs = mangaId != -1L && initialChapterId != -1L

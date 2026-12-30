@@ -40,6 +40,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -73,6 +74,7 @@ import dev.zacsweers.metro.Inject
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.presentation.reader.DisplayRefreshHost
 import eu.kanade.presentation.reader.OrientationSelectDialog
+import eu.kanade.presentation.reader.ReaderCharacters
 import eu.kanade.presentation.reader.ReaderContentOverlay
 import eu.kanade.presentation.reader.ReaderNavigationOverlay
 import eu.kanade.presentation.reader.ReaderNavigationOverlayState
@@ -689,7 +691,19 @@ class ReaderActivity : BaseActivity() {
         val verticalNavigatorHeight by readerPreferences.verticalNavigatorHeight.collectAsState()
         val autoScroll by readerPreferences.autoScroll.collectAsState()
 
+        val details by viewModel.seriesDetails.collectAsState(initial = null)
+        val cast = details?.takeIf { it.characters.isNotEmpty() }
+        var showCharacters by rememberSaveable { mutableStateOf(false) }
+        if (showCharacters && cast != null) {
+            ReaderCharacters(
+                details = cast,
+                chapterNumber = state.currentChapter?.chapter?.chapterNumber,
+                onDismiss = { showCharacters = false },
+            )
+        }
+
         ReaderAppBars(
+            onShowCharacters = if (cast != null) ({ showCharacters = true }) else null,
             visible = state.menuVisible,
 
             mangaTitle = state.manga?.title,
