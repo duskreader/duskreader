@@ -145,6 +145,18 @@
         <item quantity="other">%1$d shared tags</item>
     </plurals>
 
+    <plurals name="progress_import_chapters">
+        <item quantity="one">%1$d chapter to mark</item>
+        <item quantity="other">%1$d chapters to mark</item>
+    </plurals>
 
+    <plurals name="progress_import_done">
+        <item quantity="one">Marked chapters as read in %1$d entry</item>
+        <item quantity="other">Marked chapters as read in %1$d entries</item>
+    </plurals>
 
+    <plurals name="progress_import_entry">
+        <item quantity="one">Marked %1$d chapter as read that you read elsewhere</item>
+        <item quantity="other">Marked %1$d chapters as read that you read elsewhere</item>
+    </plurals>
 </resources>

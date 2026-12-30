@@ -46,6 +46,7 @@ import eu.kanade.tachiyomi.ui.webview.WebViewScreen
 import mihon.feature.librarysync.LibrarySyncScreen
 import mihon.feature.migration.config.MigrationConfigScreen
 import mihon.feature.migration.list.MigrationListScreen
+import mihon.feature.progressimport.ProgressImportScreen
 import mihon.feature.support.SupportUsScreen
 import mihon.feature.upcoming.UpcomingScreen
 
@@ -130,6 +131,9 @@ fun EntryProviderScope<NavKey>.appEntries() {
     }
     entry<LibrarySyncRoute>(metadata = TwoPaneSettingsScene.fullScreen()) {
         LibrarySyncScreen()
+    }
+    entry<ProgressImportRoute>(metadata = TwoPaneSettingsScene.fullScreen()) {
+        ProgressImportScreen()
     }
     entry<NewUpdateRoute>(metadata = TwoPaneSettingsScene.fullScreen()) { route ->
         NewUpdateScreen(

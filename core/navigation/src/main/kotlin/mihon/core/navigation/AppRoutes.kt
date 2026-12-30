@@ -93,6 +93,9 @@ data object DownloadQueueRoute : NavKey
 data object LibrarySyncRoute : NavKey
 
 @Serializable
+data object ProgressImportRoute : NavKey
+
+@Serializable
 data class NewUpdateRoute(
     val versionName: String,
     val changelogInfo: String,

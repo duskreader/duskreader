@@ -44,6 +44,7 @@ import mihon.core.metro.IsDebugBuild
 import mihon.data.cache.ChapterCache
 import mihon.domain.extension.interactor.GetExtensionStoreCountAsFlow
 import mihon.domain.extension.repository.ExtensionStoreRepository
+import mihon.domain.pornhwadb.interactor.ImportReadingProgress
 import mihon.domain.pornhwadb.service.PornhwaDbPreferences
 import mihon.feature.librarysync.LibrarySync
 import mihon.feature.librarysync.LibrarySyncWorker
@@ -100,6 +101,8 @@ interface AppGraph : ViewModelGraph {
 
     val downloadManager: DownloadManager
     val librarySync: LibrarySync
+
+    val importReadingProgress: ImportReadingProgress
 
     val updateChecker: AppUpdateChecker
 

@@ -75,6 +75,7 @@ import eu.kanade.tachiyomi.ui.home.TabEvent
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.isBenchmarkBuildType
 import eu.kanade.tachiyomi.util.system.isNavigationBarNeedsScrim
+import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.updaterEnabled
 import eu.kanade.tachiyomi.util.view.setComposeContent
 import kotlinx.coroutines.CancellationException
@@ -121,9 +122,11 @@ import mihon.presentation.core.util.isTabletUi
 import soup.compose.material.motion.animation.materialSharedAxisX
 import soup.compose.material.motion.animation.rememberSlideDistance
 import tachiyomi.core.common.Constants
+import tachiyomi.core.common.i18n.pluralStringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.release.interactor.GetApplicationRelease
+import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.util.collectAsState
@@ -335,7 +338,10 @@ class MainActivity : BaseActivity() {
                 )
 
                 if (!isBenchmarkBuildType) {
-                    if (isLaunch) CheckForUpdates()
+                    if (isLaunch) {
+                        CheckForUpdates()
+                        ImportReadingProgress()
+                    }
                     ShowOnboarding()
                 }
             }
@@ -450,6 +456,23 @@ class MainActivity : BaseActivity() {
                 extensionManager.checkForUpdates()
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e)
+            }
+        }
+    }
+
+    @Composable
+    private fun ImportReadingProgress() {
+        val context = LocalContext.current
+
+        LaunchedEffect(Unit) {
+            try {
+                val count = context.appGraph.importReadingProgress.awaitLibrary()
+                if (count == 0) return@LaunchedEffect
+                context.toast(context.pluralStringResource(MR.plurals.progress_import_done, count, count))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logcat(LogPriority.WARN, e)
             }
         }
     }

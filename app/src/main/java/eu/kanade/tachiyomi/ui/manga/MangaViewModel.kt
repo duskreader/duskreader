@@ -82,6 +82,7 @@ import mihon.domain.chapter.interactor.FilterChaptersForDownload
 import mihon.domain.pornhwadb.interactor.GalleryTitles
 import mihon.domain.pornhwadb.interactor.GetGalleryTitles
 import mihon.domain.pornhwadb.interactor.GetSeriesDetails
+import mihon.domain.pornhwadb.interactor.ImportReadingProgress
 import mihon.domain.pornhwadb.interactor.SearchSeries
 import mihon.domain.pornhwadb.interactor.SyncSeriesDetails
 import mihon.domain.pornhwadb.model.SeriesCharacter
@@ -89,6 +90,7 @@ import mihon.domain.pornhwadb.model.SeriesDetails
 import mihon.domain.pornhwadb.model.SeriesSearchResult
 import mihon.domain.pornhwadb.service.PornhwaDbPreferences
 import mihon.domain.source.interactor.UpdateMangaFromRemote
+import tachiyomi.core.common.i18n.pluralStringResource
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.CheckboxState
 import tachiyomi.core.common.preference.TriState
@@ -158,6 +160,7 @@ class MangaViewModel(
     private val pornhwaDbPreferences: PornhwaDbPreferences,
     getSeriesDetails: GetSeriesDetails,
     private val syncSeriesDetails: SyncSeriesDetails,
+    private val importReadingProgress: ImportReadingProgress,
     private val searchSeries: SearchSeries,
     getGalleryTitles: GetGalleryTitles,
 ) : ViewModel() {
@@ -383,6 +386,22 @@ class MangaViewModel(
         updateSeriesSync {
             syncSeriesDetails.await(getMangaAndChapters.awaitManga(mangaId), force)
         }
+        importProgress()
+    }
+
+    private suspend fun importProgress() {
+        val count = try {
+            importReadingProgress.await(getMangaAndChapters.awaitManga(mangaId))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logcat(LogPriority.WARN, e)
+            return
+        }
+        if (count == 0) return
+        val _ = snackbarHostState.showSnackbar(
+            message = context.pluralStringResource(MR.plurals.progress_import_entry, count, count),
+        )
     }
 
     private suspend fun updateSeriesSync(sync: suspend () -> Boolean) {

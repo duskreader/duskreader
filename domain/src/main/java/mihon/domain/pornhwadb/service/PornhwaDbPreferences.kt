@@ -16,6 +16,11 @@ class PornhwaDbPreferences(
 
     val syncReading: Preference<Boolean> = preferenceStore.getBoolean("pornhwadb_sync_reading", false)
 
+    /** Whether chapters the user read further elsewhere are marked as read without asking. */
+    val importReading: Preference<Boolean> = preferenceStore.getBoolean("pornhwadb_import_reading", false)
+
+    val lastImport: Preference<Long> = preferenceStore.getLong(Preference.appStateKey("pornhwadb_last_import"), 0)
+
     /** Whether series that aren't tracked yet are hidden from the user's public profile. */
     val syncPrivately: Preference<Boolean> = preferenceStore.getBoolean("pornhwadb_sync_privately", true)
 

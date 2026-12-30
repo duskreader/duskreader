@@ -61,6 +61,7 @@ import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
 import mihon.core.navigation.LibrarySyncRoute
 import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.ProgressImportRoute
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.Help
 import mihon.icons.materialsymbols.rounded.Close
@@ -220,6 +221,12 @@ data object SettingsTrackingScreen : SearchableSettings {
                         visible = pornhwaDbApiKey.isNotBlank(),
                     ),
                     Preference.PreferenceItem.SwitchPreference(
+                        preference = pornhwaDbPreferences.importReading,
+                        title = stringResource(MR.strings.pornhwadb_import),
+                        subtitle = stringResource(MR.strings.pornhwadb_import_summary),
+                        visible = pornhwaDbApiKey.isNotBlank(),
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
                         preference = pornhwaDbPreferences.syncPrivately,
                         title = stringResource(MR.strings.pornhwadb_sync_private),
                         subtitle = stringResource(MR.strings.pornhwadb_sync_private_summary),
@@ -236,6 +243,12 @@ data object SettingsTrackingScreen : SearchableSettings {
                         subtitle = stringResource(MR.strings.library_sync_summary),
                         visible = pornhwaDbApiKey.isNotBlank(),
                         onClick = { navigator.push(LibrarySyncRoute) },
+                    ),
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(MR.strings.progress_import),
+                        subtitle = stringResource(MR.strings.progress_import_summary),
+                        visible = pornhwaDbApiKey.isNotBlank(),
+                        onClick = { navigator.push(ProgressImportRoute) },
                     ),
                     Preference.PreferenceItem.InfoPreference(stringResource(MR.strings.pornhwadb_info)),
                 ),

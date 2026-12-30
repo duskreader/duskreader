@@ -614,6 +614,8 @@
     <string name="pornhwadb_api_key_set">Added</string>
     <string name="pornhwadb_sync">Sync reading progress</string>
     <string name="pornhwadb_sync_summary">Send the latest chapter you read to your Pornhwa Database library</string>
+    <string name="pornhwadb_import">Get reading progress</string>
+    <string name="pornhwadb_import_summary">Mark chapters as read when you read further elsewhere, going by your Pornhwa Database library</string>
     <string name="pornhwadb_sync_private">Keep new entries private</string>
     <string name="pornhwadb_sync_private_summary">Hide entries added by the app from your public profile</string>
     <string name="series_gallery_source">From pornhwadb.com</string>
@@ -644,6 +646,12 @@
     <string name="library_sync_not_matched">Not matched (%d)</string>
     <string name="library_sync_nothing">Your Pornhwa Database library is up to date</string>
     <string name="library_sync_done">%1$d uploaded, %2$d failed</string>
+    <string name="progress_import">Compare reading progress</string>
+    <string name="progress_import_summary">Choose which chapters you read elsewhere to mark as read here</string>
+    <string name="progress_import_intro">You read further in these entries, going by your Pornhwa Database library. Only entries that are already matched with a series can be compared.</string>
+    <string name="progress_import_up_to">Up to chapter %d</string>
+    <string name="progress_import_confirm">Mark as read (%d)</string>
+    <string name="progress_import_nothing">No matched entry is further on Pornhwa Database than here</string>
     <string name="pornhwadb_rate_limited">Pornhwa Database can\'t take more requests right now. Try again in a few minutes.</string>
     <string name="pornhwadb_api_key_rejected">Pornhwa Database rejected your API key. Check it in Settings → Tracking.</string>
     <string name="track_activity_name">Tracker login</string>
@@ -912,6 +920,10 @@
     <string name="series_open_chapter">Open chapter %s</string>
     <string name="series_open_gallery">Open gallery</string>
     <string name="series_gallery_tab">Gallery</string>
+    <string name="series_similar">Similar</string>
+    <string name="series_similar_empty">No similar series found</string>
+    <string name="series_shared_author">Same author</string>
+    <string name="series_shared_artist">Same artist</string>
     <string name="series_not_matched">This title wasn\'t matched with a series on Pornhwa Database</string>
     <string name="series_find">Find series</string>
     <string name="series_change">Change match</string>
@@ -920,10 +932,6 @@
     <string name="add_tracking">Add tracking</string>
     <string name="action_track">Track</string>
     <string name="unread">Unread</string>
-    <string name="series_similar">Similar</string>
-    <string name="series_similar_empty">No similar series found</string>
-    <string name="series_shared_author">Same author</string>
-    <string name="series_shared_artist">Same artist</string>
     <string name="reading">Reading</string>
     <string name="completed">Completed</string>
     <string name="dropped">Dropped</string>
