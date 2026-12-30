@@ -51,7 +51,7 @@ class SavedItemTest {
     fun `lists chapters with only a note or image when asked to`() {
         val data = SavedData(
             notes = mapOf(1.0 to "Note"),
-            screenshots = mapOf(2.0 to listOf(ChapterScreenshot(1, 2.0, "path"))),
+            screenshots = mapOf(2.0 to listOf(ChapterScreenshot(1, 1, 2.0, "path"))),
         )
         val chapters = listOf(chapter(1.0), chapter(2.0), chapter(3.0))
 
