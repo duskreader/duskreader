@@ -22,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import mihon.domain.saved.model.BookmarkType
@@ -132,8 +131,6 @@ private fun SavedRow(
                     text = item.title,
                     style = MaterialTheme.typography.titleSmall,
                     color = LocalContentColor.current.copy(alpha = if (item.read) DISABLED_ALPHA else 1f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
                 val typeNames = saved.types.filter { it.id in item.typeIds }.map { it.getDisplayName() }
                 val summary = typeNames + item.characters.map { it.name }
@@ -141,8 +138,6 @@ private fun SavedRow(
                     Text(
                         text = summary.joinToString(),
                         style = MaterialTheme.typography.bodySmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.secondaryItemAlpha(),
                     )
                 }
@@ -151,8 +146,6 @@ private fun SavedRow(
                     Text(
                         text = notes.joinToString(" "),
                         style = MaterialTheme.typography.bodySmall,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

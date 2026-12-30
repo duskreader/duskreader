@@ -45,7 +45,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -262,8 +261,6 @@ private fun CharacterCell(
             text = character.name,
             style = MaterialTheme.typography.bodySmall,
             textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 6.dp),
         )
         if (character.role != null) {
@@ -413,8 +410,6 @@ private fun SceneListItem(
                     Text(
                         text = characters.joinToString { it.name },
                         style = MaterialTheme.typography.bodySmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 val summary = listOfNotNull(scene.description, scene.tags.joinToString().ifEmpty { null })
@@ -422,8 +417,6 @@ private fun SceneListItem(
                     Text(
                         text = summary.joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.secondaryItemAlpha(),
                     )
                 }

@@ -237,7 +237,7 @@ private fun NoteField(
     OutlinedTextField(
         state = text,
         label = { Text(text = stringResource(MR.strings.saved_note, formatChapterNumber(chapterNumber))) },
-        lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 10),
+        lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3),
         modifier = Modifier.fillMaxWidth(),
     )
 }
