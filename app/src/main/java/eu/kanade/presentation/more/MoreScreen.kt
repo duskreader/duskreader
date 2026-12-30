@@ -15,6 +15,7 @@ import mihon.icons.materialsymbols.rounded.CloudOff
 import mihon.icons.materialsymbols.rounded.Download
 import mihon.icons.materialsymbols.rounded.Eyeglasses2
 import mihon.icons.materialsymbols.rounded.Info
+import mihon.icons.materialsymbols.rounded.Public
 import mihon.icons.materialsymbols.rounded.QueryStats
 import mihon.icons.materialsymbols.rounded.Settings
 import mihon.icons.materialsymbols.rounded.Storage
@@ -33,6 +34,7 @@ fun MoreScreen(
     onDownloadedOnlyChange: (Boolean) -> Unit,
     incognitoMode: Boolean,
     onIncognitoModeChange: (Boolean) -> Unit,
+    onClickSite: (() -> Unit)?,
     onClickDownloadQueue: () -> Unit,
     onClickCategories: () -> Unit,
     onClickStats: () -> Unit,
@@ -71,6 +73,15 @@ fun MoreScreen(
 
             item { HorizontalDivider() }
 
+            if (onClickSite != null) {
+                item {
+                    TextPreferenceWidget(
+                        title = stringResource(MR.strings.pornhwadb),
+                        icon = MaterialSymbols.Rounded.Public,
+                        onPreferenceClick = onClickSite,
+                    )
+                }
+            }
             item {
                 val downloadQueueState = downloadQueueStateProvider()
                 TextPreferenceWidget(

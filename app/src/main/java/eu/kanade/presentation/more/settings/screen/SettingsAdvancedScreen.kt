@@ -210,6 +210,7 @@ data object SettingsAdvancedScreen : SearchableSettings {
             preferenceItems = listOf(
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(MR.strings.pref_clear_cookies),
+                    subtitle = stringResource(MR.strings.pref_clear_cookies_summary),
                     onClick = {
                         networkHelper.cookieJar.removeAll()
                         context.toast(MR.strings.cookies_cleared)

@@ -57,9 +57,12 @@ import mihon.core.navigation.predictiveBackPop
 import mihon.core.navigation.rememberNavigator
 import mihon.core.navigation.rememberPredictiveBackNavEntryDecorator
 import mihon.feature.saved.BookmarksTab
+import mihon.feature.site.SiteScreen
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Bookmark
+import mihon.icons.materialsymbols.rounded.Public
 import mihon.icons.materialsymbols.roundedfilled.Bookmark
+import mihon.icons.materialsymbols.roundedfilled.Public
 import mihon.presentation.core.util.isTabletUi
 import soup.compose.material.motion.animation.materialFadeThroughIn
 import soup.compose.material.motion.animation.materialFadeThroughOut
@@ -126,6 +129,19 @@ sealed interface TopLevelRoute : NavKey {
     }
 
     @Serializable
+    data object Site : TopLevelRoute {
+        @Composable
+        override fun options(isSelected: Boolean): TabOptions {
+            return TabOptions(
+                title = stringResource(MR.strings.label_site),
+                icon = rememberVectorPainter(
+                    if (isSelected) MaterialSymbols.RoundedFilled.Public else MaterialSymbols.Rounded.Public,
+                ),
+            )
+        }
+    }
+
+    @Serializable
     data object Browse : TopLevelRoute {
         @Composable
         override fun options(isSelected: Boolean): TabOptions {
@@ -185,7 +201,9 @@ fun HomeScreen() {
         ),
         navigationItemVerticalArrangement = Arrangement.Center,
         navigationItems = {
-            TABS.fastForEach { NavigationSuiteItem(it, tabNavigator, navigationSuiteType) }
+            (if (tabletUi) TABLET_TABS else TABS).fastForEach {
+                NavigationSuiteItem(it, tabNavigator, navigationSuiteType)
+            }
         },
     ) {
         val tabStateHolder = rememberSaveableStateHolder()
@@ -217,6 +235,10 @@ fun HomeScreen() {
 
                 entry<TopLevelRoute.Bookmarks> {
                     BookmarksTab()
+                }
+
+                entry<TopLevelRoute.Site> {
+                    SiteScreen()
                 }
 
                 entry<TopLevelRoute.Browse> {
@@ -376,6 +398,17 @@ private val TABS: List<TopLevelRoute> = listOf(
     TopLevelRoute.Updates,
     TopLevelRoute.History,
     TopLevelRoute.Bookmarks,
+    TopLevelRoute.Browse,
+    TopLevelRoute.More,
+)
+
+/** Phones don't have the space for all of these, so there the others are opened from the More tab. */
+private val TABLET_TABS: List<TopLevelRoute> = listOf(
+    TopLevelRoute.Library,
+    TopLevelRoute.Updates,
+    TopLevelRoute.History,
+    TopLevelRoute.Bookmarks,
+    TopLevelRoute.Site,
     TopLevelRoute.Browse,
     TopLevelRoute.More,
 )

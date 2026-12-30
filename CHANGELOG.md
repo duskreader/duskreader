@@ -13,6 +13,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 ### Added
 - Choose portrait shapes and switch characters, chapters, scenes and saved items between lists and grids.
+- Open the Pornhwa Database website in the app and stay signed in.
 - Mark chapters as read that you read elsewhere, going by your Pornhwa Database library (Settings → Tracking).
 - See similar series on an entry, with what they have in common.
 - Look up characters while reading, with characters in the current chapter listed first.

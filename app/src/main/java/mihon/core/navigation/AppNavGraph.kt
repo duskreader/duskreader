@@ -47,6 +47,7 @@ import mihon.feature.librarysync.LibrarySyncScreen
 import mihon.feature.migration.config.MigrationConfigScreen
 import mihon.feature.migration.list.MigrationListScreen
 import mihon.feature.progressimport.ProgressImportScreen
+import mihon.feature.site.SiteScreen
 import mihon.feature.support.SupportUsScreen
 import mihon.feature.upcoming.UpcomingScreen
 
@@ -134,6 +135,9 @@ fun EntryProviderScope<NavKey>.appEntries() {
     }
     entry<ProgressImportRoute>(metadata = TwoPaneSettingsScene.fullScreen()) {
         ProgressImportScreen()
+    }
+    entry<SiteRoute> { route ->
+        SiteScreen(url = route.url, navigateUp = LocalNavigator.current::pop)
     }
     entry<NewUpdateRoute>(metadata = TwoPaneSettingsScene.fullScreen()) { route ->
         NewUpdateScreen(

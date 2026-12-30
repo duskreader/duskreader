@@ -96,6 +96,9 @@ data object LibrarySyncRoute : NavKey
 data object ProgressImportRoute : NavKey
 
 @Serializable
+data class SiteRoute(val url: String? = null) : NavKey
+
+@Serializable
 data class NewUpdateRoute(
     val versionName: String,
     val changelogInfo: String,
