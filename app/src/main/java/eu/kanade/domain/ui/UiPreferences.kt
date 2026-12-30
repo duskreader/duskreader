@@ -27,7 +27,7 @@ class UiPreferences(
     preferenceStore: PreferenceStore,
 ) {
 
-    val portraitStyle = preferenceStore.getEnum("portrait_style", PortraitStyle.Full)
+    val portraitStyle = preferenceStore.getEnum("portrait_style", PortraitStyle.Cropped)
     val characterGrid = preferenceStore.getBoolean("character_grid", true)
     val chapterGrid = preferenceStore.getBoolean("chapter_grid", false)
     val sceneGrid = preferenceStore.getBoolean("scene_grid", false)
@@ -115,4 +115,4 @@ class UiPreferences(
     }
 }
 
-enum class PortraitStyle { Circle, Square, Full }
+enum class PortraitStyle { Cropped, Circle, Square, Full }

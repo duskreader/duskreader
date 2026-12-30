@@ -32,6 +32,7 @@ internal fun EntryLayoutSheet(onDismiss: () -> Unit) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (style in PortraitStyle.entries) {
                     val label = when (style) {
+                        PortraitStyle.Cropped -> MR.strings.label_default
                         PortraitStyle.Circle -> MR.strings.entry_circle
                         PortraitStyle.Square -> MR.strings.entry_square
                         PortraitStyle.Full -> MR.strings.entry_full

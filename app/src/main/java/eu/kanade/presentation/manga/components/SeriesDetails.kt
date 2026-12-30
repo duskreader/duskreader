@@ -33,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -291,7 +292,12 @@ fun CharacterPortrait(character: SeriesCharacter, modifier: Modifier = Modifier)
     Portrait(
         character = character,
         shape = if (style == PortraitStyle.Circle) CircleShape else MaterialTheme.shapes.medium,
-        modifier = modifier.aspectRatio(if (style == PortraitStyle.Full) 3f / 4f else 1f),
+        modifier = modifier.aspectRatio(
+            when (style) {
+                PortraitStyle.Cropped, PortraitStyle.Full -> 3f / 4f
+                PortraitStyle.Circle, PortraitStyle.Square -> 1f
+            },
+        ),
         contentScale = if (style == PortraitStyle.Full) ContentScale.Fit else ContentScale.Crop,
     )
 }
@@ -310,13 +316,18 @@ fun Portrait(
             .background(MaterialTheme.colorScheme.surfaceContainerHighest),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = character.name.take(1),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        val loaded = remember(character.image) { mutableStateOf(false) }
+        if (!loaded.value) {
+            Text(
+                text = character.name.take(1),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         AsyncImage(
             model = character.image,
+            onSuccess = { loaded.value = true },
+            onError = { loaded.value = false },
             contentDescription = null,
             contentScale = contentScale,
             alignment = Alignment.TopCenter,
