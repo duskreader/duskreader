@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -21,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import eu.kanade.presentation.manga.components.entryRows
@@ -36,6 +38,8 @@ import java.io.File
 
 /** Stands in for a bookmark type in the filter. */
 private const val FILTER_IMAGES = -1L
+
+private const val GRID_NOTE_LINES = 4
 
 /** Whether the item is shown while [filter] is picked in [SavedFilters]. */
 fun SavedItem.matchesFilter(filter: Long?, data: SavedData): Boolean = when (filter) {
@@ -86,6 +90,7 @@ fun LazyListScope.savedItems(
         itemKey = { "saved-${it.target.mangaId}-${it.target.sceneId}-${it.target.chapterNumber}-${it.chapterId}" },
     ) { item ->
         SavedRow(
+            grid = grid,
             item = item,
             saved = saved,
             onClick = {
@@ -101,12 +106,22 @@ fun LazyListScope.savedItems(
 
 @Composable
 private fun SavedRow(
+    grid: Boolean,
     item: SavedItem,
     saved: SavedUi,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.clickable(onClick = onClick)) {
+        val screenshot = item.getScreenshots(saved.data).firstOrNull()
+        if (grid && screenshot != null) {
+            AsyncImage(
+                model = File(screenshot.path),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxWidth().height(96.dp),
+            )
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -115,8 +130,7 @@ private fun SavedRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val screenshot = item.getScreenshots(saved.data).firstOrNull()
-            if (screenshot != null) {
+            if (!grid && screenshot != null) {
                 AsyncImage(
                     model = File(screenshot.path),
                     contentDescription = null,
@@ -146,11 +160,17 @@ private fun SavedRow(
                     Text(
                         text = notes.joinToString(" "),
                         style = MaterialTheme.typography.bodySmall,
+                        maxLines = if (grid) GRID_NOTE_LINES else Int.MAX_VALUE,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
+            if (!grid) SavedButtons(item = item, saved = saved)
         }
-        SavedButtons(item = item, saved = saved)
-        HorizontalDivider()
+        if (grid) {
+            SavedButtons(item = item, saved = saved, modifier = Modifier.align(Alignment.End).padding(end = 4.dp))
+        } else {
+            HorizontalDivider()
+        }
     }
 }

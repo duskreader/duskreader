@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -72,6 +73,7 @@ import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.presentation.core.util.secondaryItemAlpha
 
 private const val MAX_FACES = 3
+private const val GRID_SUMMARY_LINES = 4
 private val MIN_CHARACTER_WIDTH = 84.dp
 private val CHARACTER_SPACING = 8.dp
 private val CHARACTERS_PADDING = 16.dp
@@ -433,6 +435,9 @@ private fun SceneListItem(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.clickable(onClick = onClick)) {
+        if (grid) {
+            SceneFaces(characters = characters, modifier = Modifier.padding(start = 16.dp, top = 8.dp))
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -440,11 +445,7 @@ private fun SceneListItem(
                 .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (grid) {
-                SceneFaces(characters = characters, modifier = Modifier.width(48.dp))
-            } else {
-                SceneFaces(characters = characters, modifier = Modifier.width(84.dp))
-            }
+            if (!grid) SceneFaces(characters = characters, modifier = Modifier.width(84.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = item.title, style = MaterialTheme.typography.titleSmall)
                 if (characters.isNotEmpty()) {
@@ -458,6 +459,8 @@ private fun SceneListItem(
                     Text(
                         text = summary.joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
+                        maxLines = if (grid) GRID_SUMMARY_LINES else Int.MAX_VALUE,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.secondaryItemAlpha(),
                     )
                 }
