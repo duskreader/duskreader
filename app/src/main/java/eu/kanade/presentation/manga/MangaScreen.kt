@@ -213,6 +213,7 @@ fun MangaScreen(
             onTrackingClicked = onTrackingClicked,
             saved = saved,
             seriesDetails = series.details.takeIf { series.enabled },
+            isMatchMissing = series.isMatchMissing,
             onCharacterClicked = onCharacterClicked,
             onSeriesLinkClicked = onSeriesLinkClicked,
             onFindSeriesClicked = onFindSeriesClicked,
@@ -303,6 +304,7 @@ private fun MangaScreenSmallImpl(
     onTrackingClicked: () -> Unit,
     saved: SavedUi,
     seriesDetails: SeriesDetails?,
+    isMatchMissing: Boolean,
     onCharacterClicked: (SeriesCharacter) -> Unit,
     onSeriesLinkClicked: (String) -> Unit,
     onFindSeriesClicked: () -> Unit,
@@ -467,6 +469,9 @@ private fun MangaScreenSmallImpl(
                             isStubSource = remember { state.source is StubSource },
                             onCoverClick = onCoverClicked,
                             doSearch = onSearch,
+                            extraContent = {
+                                if (isMatchMissing) FindSeriesButton(onClick = onFindSeriesClicked)
+                            },
                         )
                     }
 
