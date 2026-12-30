@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import mihon.domain.saved.model.BookmarkTarget
 import mihon.domain.saved.model.BookmarkType
 import mihon.domain.saved.model.ChapterScreenshot
+import mihon.domain.saved.model.EntryNote
 import mihon.domain.saved.model.SavedChapter
 import mihon.domain.saved.model.SavedData
 import java.io.InputStream
@@ -15,6 +16,8 @@ interface SavedRepository {
 
     /** Every chapter of the entries that have anything saved. */
     fun getChaptersAsFlow(): Flow<List<SavedChapter>>
+
+    fun getEntryNotesAsFlow(): Flow<List<EntryNote>>
 
     fun getBookmarkTypesAsFlow(): Flow<List<BookmarkType>>
 

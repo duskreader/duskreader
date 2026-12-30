@@ -13,6 +13,7 @@ import kotlinx.coroutines.withContext
 import mihon.domain.saved.model.BookmarkTarget
 import mihon.domain.saved.model.BookmarkType
 import mihon.domain.saved.model.ChapterScreenshot
+import mihon.domain.saved.model.EntryNote
 import mihon.domain.saved.model.SavedChapter
 import mihon.domain.saved.model.SavedData
 import mihon.domain.saved.repository.SavedRepository
@@ -90,6 +91,10 @@ class SavedRepositoryImpl(
             )
         }
             .subscribeToList()
+    }
+
+    override fun getEntryNotesAsFlow(): Flow<List<EntryNote>> {
+        return database.savedQueries.getEntryNotes(::EntryNote).subscribeToList()
     }
 
     override fun getBookmarkTypesAsFlow(): Flow<List<BookmarkType>> {

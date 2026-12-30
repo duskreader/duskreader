@@ -2,6 +2,13 @@ package mihon.domain.saved.model
 
 import androidx.compose.runtime.Immutable
 
+@Immutable
+data class EntryNote(
+    val mangaId: Long,
+    val title: String,
+    val text: String,
+)
+
 /** A kind of bookmark. All but the favorite are created by the user. */
 @Immutable
 data class BookmarkType(

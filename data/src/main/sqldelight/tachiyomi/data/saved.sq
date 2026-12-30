@@ -70,6 +70,12 @@ WHERE manga_id = :mangaId
 AND chapter_number = :chapterNumber
 AND scene_id = :sceneId;
 
+getEntryNotes:
+SELECT id, remote_title, user_notes
+FROM manga
+WHERE user_notes <> ''
+ORDER BY remote_title COLLATE NOCASE;
+
 getNotes:
 SELECT manga_id, chapter_number, text
 FROM chapter_note;
