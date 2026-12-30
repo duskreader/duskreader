@@ -32,7 +32,7 @@
         <h1>Find the scenes on the go</h1>
         <p class="lead">Mihon reader fork connected to PornhwaDB, the <span class="nowrap">community-built</span> database</p>
         <div class="actions">
-          <a class="btn btn--primary" href="https://gitlab.com/duskreader/duskreader/-/releases/v1.0.0" data-umami-event="Open release">Download Duskreader APK</a>
+          <a class="btn btn--primary" href="#files" data-download data-umami-event="Open download options">Download Duskreader APK</a>
           <a class="btn btn--quiet" href="guide.html">Read the guide</a>
         </div>
         <p class="adult"><strong>For adults only (18+).</strong> The app contains no comics. It isn’t affiliated with Mihon or Pornhwa Database.</p>
@@ -149,5 +149,36 @@
     </nav>
   </div>
 </footer>
+<dialog class="download" id="download" aria-labelledby="download-title" closedby="any">
+  <div class="download-head">
+    <h2 id="download-title">Download Duskreader</h2>
+    <button class="close" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+  </div>
+  <p>Version 1.0.0, for Android 8.0 or newer. This file fits most phones and tablets.</p>
+  <a class="btn btn--primary" href="https://gitlab.com/-/project/90902313/uploads/aaeb8a25f3d3f10fd4d0f104c51c0a02/duskreader-1.0.0-arm64-v8a.apk" data-umami-event="Download arm64-v8a">Download arm64-v8a, 37 MB</a>
+  <h3>Other devices</h3>
+  <ul>
+    <li><a href="https://gitlab.com/-/project/90902313/uploads/2513688635aa416bc091da10c29f299e/duskreader-1.0.0-armeabi-v7a.apk" data-umami-event="Download armeabi-v7a"><strong>armeabi-v7a</strong><span class="size">31 MB</span><span class="fits">Older or very cheap 32-bit devices</span></a></li>
+    <li><a href="https://gitlab.com/-/project/90902313/uploads/6b1bf904f32b8c05f5c3e30e0da894ac/duskreader-1.0.0-x86_64.apk" data-umami-event="Download x86_64"><strong>x86_64</strong><span class="size">41 MB</span><span class="fits">Emulators and some Chromebooks</span></a></li>
+    <li><a href="https://gitlab.com/-/project/90902313/uploads/02200ece539c913d61e2f76ae0134acd/duskreader-1.0.0-x86.apk" data-umami-event="Download x86"><strong>x86</strong><span class="size">40 MB</span><span class="fits">Old emulators and a few old Intel tablets</span></a></li>
+    <li><a href="https://gitlab.com/-/project/90902313/uploads/edd7b02f27f55cfc601f863004818f4d/duskreader-1.0.0-universal.apk" data-umami-event="Download universal"><strong>universal</strong><span class="size">105 MB</span><span class="fits">Any device, if you can’t tell</span></a></li>
+  </ul>
+  <p class="download-note">Then open the file on your device. <a href="guide.html#install">See how to install it</a></p>
+</dialog>
+<script>
+  const dialog = document.getElementById('download');
+  document.querySelector('[data-download]').addEventListener('click', (event) => {
+    event.preventDefault();
+    dialog.showModal();
+  });
+  dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
+  // Safari has no closedby
+  dialog.addEventListener('click', (event) => {
+    if (event.target !== dialog) return;
+    const box = dialog.getBoundingClientRect();
+    const inside = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+    if (!inside) dialog.close();
+  });
+</script>
 </body>
 </html>

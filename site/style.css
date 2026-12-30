@@ -114,3 +114,25 @@ footer :focus-visible { outline-color: var(--color-paper); }
 .guide-head { padding-top: var(--space-2xl); }
 .guide-head .lead, .after-head { margin-top: var(--space-lg); }
 .guide-head + section { padding-top: var(--space-2xl); }
+
+.download { width: min(560px, calc(100% - 2 * var(--space-md))); max-height: calc(100dvh - 2 * var(--space-md)); padding: var(--space-xl); overflow-y: auto; overscroll-behavior: contain; border: 0; border-top: var(--rule-heavy) solid var(--color-ink); background: var(--color-paper); color: var(--color-ink-2); }
+.download::backdrop { background: color-mix(in oklab, var(--color-ink) 60%, transparent); }
+.download-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
+.download-head h2 { font-size: var(--text-3xl); }
+.close { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; margin-right: calc(-1 * var(--space-sm)); padding: 0; border: 0; background: transparent; color: var(--color-ink); cursor: pointer; }
+.close:hover { background: var(--color-paper-2); }
+.close:active { transform: translateY(1px); }
+.download > p { margin-top: var(--space-sm); }
+.download .btn { width: 100%; margin-top: var(--space-lg); }
+.download h3 { margin-top: var(--space-xl); }
+.download ul { list-style: none; margin: var(--space-sm) 0 0; padding: 0; }
+.download li a { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-md); padding-block: var(--space-sm); border-top: var(--rule-hair) solid var(--color-rule); text-decoration: none; }
+.download li a:hover { background: var(--color-paper-2); }
+.download li a:hover strong { text-decoration: underline; }
+.download .fits { grid-column: 1 / -1; font-size: var(--text-md); line-height: 1.4; }
+.download .download-note { margin-top: var(--space-md); font-size: var(--text-md); }
+@media (max-width: 40rem) {
+  .download { padding: var(--space-lg); }
+  .download-head h2 { font-size: var(--text-xl); }
+  .download h3 { margin-top: var(--space-lg); }
+}
