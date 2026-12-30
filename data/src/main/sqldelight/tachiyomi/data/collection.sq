@@ -1,0 +1,85 @@
+CREATE TABLE bookmark_collection(
+    id INTEGER NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE,
+    sort INTEGER NOT NULL
+);
+
+CREATE TABLE bookmark_collection_item(
+    collection_id INTEGER NOT NULL,
+    manga_id INTEGER NOT NULL,
+    chapter_number REAL NOT NULL,
+    -- 0 for a chapter, like in bookmark
+    scene_id INTEGER NOT NULL,
+    sort INTEGER NOT NULL,
+    UNIQUE(collection_id, manga_id, chapter_number, scene_id),
+    FOREIGN KEY(collection_id) REFERENCES bookmark_collection (id)
+    ON DELETE CASCADE,
+    FOREIGN KEY(manga_id) REFERENCES manga (id)
+    ON DELETE CASCADE
+);
+
+CREATE INDEX bookmark_collection_item_manga_id_index ON bookmark_collection_item(manga_id);
+
+getCollections:
+SELECT C.id, C.name, I.manga_id, I.chapter_number, I.scene_id
+FROM bookmark_collection C
+LEFT JOIN bookmark_collection_item I
+ON I.collection_id = C.id
+ORDER BY C.sort, C.id, I.sort;
+
+insert:
+INSERT INTO bookmark_collection(name, sort)
+SELECT :name, COALESCE(MAX(sort), -1) + 1
+FROM bookmark_collection;
+
+rename:
+UPDATE bookmark_collection
+SET name = :name
+WHERE id = :id;
+
+setSort:
+UPDATE bookmark_collection
+SET sort = :sort
+WHERE id = :id;
+
+delete:
+DELETE FROM bookmark_collection
+WHERE id = :id;
+
+insertItem:
+INSERT OR IGNORE INTO bookmark_collection_item(collection_id, manga_id, chapter_number, scene_id, sort)
+SELECT :collectionId, :mangaId, :chapterNumber, :sceneId, COALESCE(MAX(sort), -1) + 1
+FROM bookmark_collection_item
+WHERE collection_id = :collectionId;
+
+setItemSort:
+UPDATE bookmark_collection_item
+SET sort = :sort
+WHERE collection_id = :collectionId
+AND manga_id = :mangaId
+AND chapter_number = :chapterNumber
+AND scene_id = :sceneId;
+
+deleteItem:
+DELETE FROM bookmark_collection_item
+WHERE collection_id = :collectionId
+AND manga_id = :mangaId
+AND chapter_number = :chapterNumber
+AND scene_id = :sceneId;
+
+deleteItemFromAll:
+DELETE FROM bookmark_collection_item
+WHERE manga_id = :mangaId
+AND chapter_number = :chapterNumber
+AND scene_id = :sceneId;
+
+deleteUnbookmarkedScenes:
+DELETE FROM bookmark_collection_item
+WHERE scene_id <> 0
+AND NOT EXISTS (
+    SELECT 1
+    FROM bookmark B
+    WHERE B.manga_id = bookmark_collection_item.manga_id
+    AND B.chapter_number = bookmark_collection_item.chapter_number
+    AND B.scene_id = bookmark_collection_item.scene_id
+);

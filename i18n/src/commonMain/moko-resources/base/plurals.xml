@@ -159,4 +159,9 @@
         <item quantity="one">Marked %1$d chapter as read that you read elsewhere</item>
         <item quantity="other">Marked %1$d chapters as read that you read elsewhere</item>
     </plurals>
+
+    <plurals name="collection_items">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
 </resources>

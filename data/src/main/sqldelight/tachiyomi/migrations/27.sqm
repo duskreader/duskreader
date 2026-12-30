@@ -1,0 +1,21 @@
+CREATE TABLE bookmark_collection(
+    id INTEGER NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE,
+    sort INTEGER NOT NULL
+);
+
+CREATE TABLE bookmark_collection_item(
+    collection_id INTEGER NOT NULL,
+    manga_id INTEGER NOT NULL,
+    chapter_number REAL NOT NULL,
+    -- 0 for a chapter, like in bookmark
+    scene_id INTEGER NOT NULL,
+    sort INTEGER NOT NULL,
+    UNIQUE(collection_id, manga_id, chapter_number, scene_id),
+    FOREIGN KEY(collection_id) REFERENCES bookmark_collection (id)
+    ON DELETE CASCADE,
+    FOREIGN KEY(manga_id) REFERENCES manga (id)
+    ON DELETE CASCADE
+);
+
+CREATE INDEX bookmark_collection_item_manga_id_index ON bookmark_collection_item(manga_id);

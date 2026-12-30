@@ -24,8 +24,11 @@ import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
 import mihon.domain.saved.interactor.EditChapterMemory
+import mihon.domain.saved.interactor.EditCollections
+import mihon.domain.saved.interactor.GetCollections
 import mihon.domain.saved.interactor.GetSaved
 import mihon.domain.saved.interactor.SetBookmark
+import mihon.domain.saved.model.BookmarkCollection
 import mihon.domain.saved.model.BookmarkTarget
 import mihon.domain.saved.model.BookmarkType
 import mihon.domain.saved.model.ChapterScreenshot
@@ -40,8 +43,10 @@ import tachiyomi.i18n.MR
 class SavedViewModel(
     @AppCoroutineScope private val appScope: CoroutineScope,
     getSaved: GetSaved,
+    getCollections: GetCollections,
     private val setBookmark: SetBookmark,
     private val editChapterMemory: EditChapterMemory,
+    private val editCollections: EditCollections,
 ) : ViewModel(), SavedActions {
 
     private val dialog = MutableStateFlow<Dialog?>(null)
@@ -49,6 +54,7 @@ class SavedViewModel(
     val state: StateFlow<State> = combine(
         getSaved.subscribe(),
         getSaved.subscribeBookmarkTypes(),
+        getCollections.subscribe(),
         dialog,
         ::State,
     )
@@ -83,6 +89,22 @@ class SavedViewModel(
 
     fun deleteType(typeId: Long) {
         viewModelScope.launch { setBookmark.deleteType(typeId) }
+    }
+
+    fun toggleCollection(dialogState: Dialog.BookmarkTypes, collectionId: Long) {
+        val collection = state.value.collections.find { it.id == collectionId } ?: return
+        viewModelScope.launch {
+            if (dialogState.target in collection.targets) {
+                editCollections.remove(collectionId, dialogState.target)
+            } else {
+                val typeIds = editCollections.add(collectionId, dialogState.target, dialogState.typeIds)
+                val _ = dialog.compareAndSet(dialogState, dialogState.copy(typeIds = typeIds))
+            }
+        }
+    }
+
+    fun createCollection(name: String) {
+        viewModelScope.launch { editCollections.create(name) }
     }
 
     fun setNote(mangaId: Long, chapterNumber: Double, text: String) {
@@ -121,6 +143,7 @@ class SavedViewModel(
     data class State(
         val saved: Map<Long, SavedData> = emptyMap(),
         val types: List<BookmarkType> = emptyList(),
+        val collections: List<BookmarkCollection> = emptyList(),
         val dialog: Dialog? = null,
     )
 

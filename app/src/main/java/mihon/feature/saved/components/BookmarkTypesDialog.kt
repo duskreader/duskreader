@@ -15,6 +15,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import mihon.domain.saved.model.BookmarkCollection
 import mihon.domain.saved.model.BookmarkType
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Add
@@ -46,6 +48,10 @@ fun BookmarkTypesDialog(
     onToggle: (typeId: Long) -> Unit,
     onCreate: (name: String) -> Unit,
     onDelete: (typeId: Long) -> Unit,
+    collections: List<BookmarkCollection>,
+    selectedCollectionIds: Set<Long>,
+    onToggleCollection: (collectionId: Long) -> Unit,
+    onCreateCollection: (name: String) -> Unit,
     onDismissRequest: () -> Unit,
 ) {
     var typeToDelete by remember { mutableStateOf<BookmarkType?>(null) }
@@ -79,14 +85,37 @@ fun BookmarkTypesDialog(
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 types.forEach { type ->
-                    TypeRow(
-                        type = type,
+                    ToggleRow(
+                        name = type.getDisplayName(),
                         selected = type.id in selectedIds,
                         onToggle = { onToggle(type.id) },
-                        onDeleteClick = { typeToDelete = type },
+                        onDeleteClick = { typeToDelete = type }.takeIf { !type.isFavorite },
                     )
                 }
-                NewTypeField(types = types, onCreate = onCreate)
+                NewNameField(
+                    label = stringResource(MR.strings.saved_new_type),
+                    existsMessage = stringResource(MR.strings.saved_type_exists),
+                    names = types.map { it.name },
+                    onCreate = onCreate,
+                )
+                Text(
+                    text = stringResource(MR.strings.collections),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(top = 24.dp, bottom = 8.dp),
+                )
+                collections.forEach { collection ->
+                    ToggleRow(
+                        name = collection.name,
+                        selected = collection.id in selectedCollectionIds,
+                        onToggle = { onToggleCollection(collection.id) },
+                    )
+                }
+                NewNameField(
+                    label = stringResource(MR.strings.collection_new),
+                    existsMessage = stringResource(MR.strings.collection_exists),
+                    names = collections.map { it.name },
+                    onCreate = onCreateCollection,
+                )
             }
         },
         confirmButton = {
@@ -96,11 +125,11 @@ fun BookmarkTypesDialog(
 }
 
 @Composable
-private fun TypeRow(
-    type: BookmarkType,
+private fun ToggleRow(
+    name: String,
     selected: Boolean,
     onToggle: () -> Unit,
-    onDeleteClick: () -> Unit,
+    onDeleteClick: (() -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier
@@ -111,12 +140,12 @@ private fun TypeRow(
     ) {
         Checkbox(checked = selected, onCheckedChange = null)
         Text(
-            text = type.getDisplayName(),
+            text = name,
             modifier = Modifier
                 .weight(1f)
                 .padding(horizontal = 16.dp),
         )
-        if (!type.isFavorite) {
+        if (onDeleteClick != null) {
             IconButton(onClick = onDeleteClick) {
                 Icon(
                     imageVector = MaterialSymbols.Rounded.Delete,
@@ -128,13 +157,15 @@ private fun TypeRow(
 }
 
 @Composable
-private fun NewTypeField(
-    types: List<BookmarkType>,
+private fun NewNameField(
+    label: String,
+    existsMessage: String,
+    names: List<String>,
     onCreate: (name: String) -> Unit,
 ) {
     val name = rememberTextFieldState()
     val trimmedName = name.text.trim().toString()
-    val exists = types.any { it.name.equals(trimmedName, ignoreCase = true) && trimmedName.isNotEmpty() }
+    val exists = names.any { it.equals(trimmedName, ignoreCase = true) && trimmedName.isNotEmpty() }
     val onAdd = {
         if (trimmedName.isNotEmpty() && !exists) {
             onCreate(trimmedName)
@@ -143,9 +174,9 @@ private fun NewTypeField(
     }
     OutlinedTextField(
         state = name,
-        label = { Text(text = stringResource(MR.strings.saved_new_type)) },
+        label = { Text(text = label) },
         isError = exists,
-        supportingText = if (exists) ({ Text(text = stringResource(MR.strings.saved_type_exists)) }) else null,
+        supportingText = if (exists) ({ Text(text = existsMessage) }) else null,
         lineLimits = TextFieldLineLimits.SingleLine,
         onKeyboardAction = { onAdd() },
         trailingIcon = {

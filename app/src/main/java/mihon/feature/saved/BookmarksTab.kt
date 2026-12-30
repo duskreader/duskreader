@@ -30,6 +30,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.result.ResultEffect
 import dev.zacsweers.metrox.viewmodel.metroViewModel
+import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.AppBarTitle
 import eu.kanade.presentation.components.SearchToolbar
 import eu.kanade.presentation.manga.components.MangaCover
@@ -39,12 +41,15 @@ import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
+import mihon.core.navigation.CollectionsRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MangaRoute
 import mihon.domain.saved.model.SavedData
 import mihon.feature.saved.components.SavedFilters
 import mihon.feature.saved.components.matchesFilter
 import mihon.feature.saved.components.savedItems
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Folder
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
@@ -79,6 +84,17 @@ fun BookmarksTab() {
                 searchQuery = query,
                 onChangeSearchQuery = { query = it },
                 placeholderText = stringResource(MR.strings.saved_search_notes),
+                actions = {
+                    AppBarActions(
+                        listOf(
+                            AppBar.Action(
+                                title = stringResource(MR.strings.collections),
+                                icon = MaterialSymbols.Rounded.Folder,
+                                onClick = { navigator.push(CollectionsRoute) },
+                            ),
+                        ),
+                    )
+                },
                 scrollBehavior = it,
             )
         },

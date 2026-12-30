@@ -913,6 +913,15 @@
     <string name="saved_delete_type_message">Delete \"%s\"? Chapters with it stay bookmarked, but scenes that only have this type don\'t.</string>
     <string name="saved_empty">Chapters and scenes you bookmark show up here</string>
     <string name="saved_empty_entry">Nothing saved yet. Bookmark a chapter or scene, or add an image or note to it.</string>
+    <string name="collections">Collections</string>
+    <string name="collections_empty">Group bookmarked chapters and scenes from any series into lists. Tap + to create your first collection.</string>
+    <string name="collection_empty">This collection is empty. Hold the bookmark button of a chapter or scene to add it.</string>
+    <string name="collection_new">New collection</string>
+    <string name="collection_rename">Rename collection</string>
+    <string name="collection_exists">This collection already exists</string>
+    <string name="collection_delete">Delete collection</string>
+    <string name="collection_delete_message">Delete \"%s\"? Everything in it stays bookmarked.</string>
+    <string name="collection_remove_item">Remove from collection</string>
     <string name="series_has_gallery">Has gallery</string>
     <string name="series_scenes">Scenes (%d)</string>
     <string name="series_scenes_unknown">Scenes</string>

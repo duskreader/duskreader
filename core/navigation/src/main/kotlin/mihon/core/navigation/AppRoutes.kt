@@ -96,6 +96,12 @@ data object LibrarySyncRoute : NavKey
 data object ProgressImportRoute : NavKey
 
 @Serializable
+data object CollectionsRoute : NavKey
+
+@Serializable
+data class CollectionRoute(val id: Long) : NavKey
+
+@Serializable
 data class SiteRoute(val url: String? = null) : NavKey
 
 @Serializable

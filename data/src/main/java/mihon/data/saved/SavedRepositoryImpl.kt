@@ -106,7 +106,10 @@ class SavedRepositoryImpl(
     }
 
     override suspend fun deleteBookmarkType(typeId: Long) {
-        database.savedQueries.deleteBookmarkType(typeId)
+        database.transaction {
+            database.savedQueries.deleteBookmarkType(typeId)
+            database.collectionQueries.deleteUnbookmarkedScenes()
+        }
     }
 
     override suspend fun setBookmark(target: BookmarkTarget, typeIds: Set<Long>) {
@@ -114,6 +117,9 @@ class SavedRepositoryImpl(
             database.savedQueries.deleteBookmarks(target.mangaId, target.chapterNumber, target.sceneId)
             typeIds.forEach {
                 database.savedQueries.insertBookmark(target.mangaId, target.chapterNumber, target.sceneId, it)
+            }
+            if (typeIds.isEmpty()) {
+                database.collectionQueries.deleteItemFromAll(target.mangaId, target.chapterNumber, target.sceneId)
             }
             if (target.isChapter) {
                 database.savedQueries.getChapterNumbers(target.mangaId).awaitAsList()

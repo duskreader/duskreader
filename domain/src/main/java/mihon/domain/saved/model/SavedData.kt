@@ -23,6 +23,14 @@ data class BookmarkType(
     }
 }
 
+/** A list of bookmarked chapters and scenes, in the order the user put them in. */
+@Immutable
+data class BookmarkCollection(
+    val id: Long,
+    val name: String,
+    val targets: List<BookmarkTarget>,
+)
+
 /** What a bookmark is on: a chapter, or a scene that starts in it. */
 @Immutable
 data class BookmarkTarget(
