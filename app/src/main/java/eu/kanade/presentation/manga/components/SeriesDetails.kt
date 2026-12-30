@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -146,6 +147,8 @@ fun LazyListScope.seriesCharacters(
     onChangeMatchClick: () -> Unit,
 ) {
     val characters = details.characters
+    // The colours are for the lines of the scenes in the chapter list
+    val hasScenes = details.scenes.isNotEmpty()
     if (characters.isNotEmpty()) {
         item(key = "characters-header", contentType = "characters-header") {
             CharactersHeader(count = characters.size, expanded = expanded, onExpandedChange = onExpandedChange)
@@ -154,13 +157,20 @@ fun LazyListScope.seriesCharacters(
     if (expanded && !grid) {
         items(count = characters.size, key = { "person-${characters[it].id}" }) { index ->
             val character = characters[index]
+            val color = rememberCharacterColors(characters)[character.id].takeIf { hasScenes }
             Row(
                 modifier = Modifier.fillMaxWidth().clickable { onCharacterClick(character) }.padding(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 CharacterPortrait(character, Modifier.width(72.dp))
                 Column {
-                    Text(character.name, style = MaterialTheme.typography.titleMedium)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        color?.let { CharacterColorDot(it) }
+                        Text(character.name, style = MaterialTheme.typography.titleMedium)
+                    }
                     character.role?.let { Text(it, style = MaterialTheme.typography.labelLarge) }
                     character.description?.let { Text(it) }
                 }
@@ -178,6 +188,7 @@ fun LazyListScope.seriesCharacters(
                 characters = characters,
                 firstIndex = rowIndex * columns,
                 columns = columns,
+                showColors = hasScenes,
                 onCharacterClick = onCharacterClick,
                 modifier = Modifier.animateItem(),
             )
@@ -242,9 +253,11 @@ private fun CharacterRow(
     characters: List<SeriesCharacter>,
     firstIndex: Int,
     columns: Int,
+    showColors: Boolean,
     onCharacterClick: (SeriesCharacter) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colors = rememberCharacterColors(characters)
     Row(
         modifier = modifier.padding(horizontal = CHARACTERS_PADDING, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(CHARACTER_SPACING),
@@ -255,6 +268,7 @@ private fun CharacterRow(
                 CharacterCell(
                     characters = characters,
                     index = index,
+                    color = colors[characters[index].id].takeIf { showColors },
                     onClick = { onCharacterClick(characters[index]) },
                     modifier = Modifier.weight(1f),
                 )
@@ -269,6 +283,7 @@ private fun CharacterRow(
 private fun CharacterCell(
     characters: List<SeriesCharacter>,
     index: Int,
+    color: Color?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -282,12 +297,19 @@ private fun CharacterCell(
         CharacterPeek(characters = characters, index = index) {
             CharacterPortrait(character, Modifier.fillMaxWidth())
         }
-        Text(
-            text = character.name,
-            style = MaterialTheme.typography.bodySmall,
-            textAlign = TextAlign.Center,
+        Row(
             modifier = Modifier.padding(top = 6.dp),
-        )
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            color?.let { CharacterColorDot(it) }
+            Text(
+                text = character.name,
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+        }
         if (character.role != null) {
             Text(
                 text = character.role!!,
@@ -557,6 +579,7 @@ fun SceneListStatus(
 fun SceneContent(
     scene: SeriesScene,
     characters: List<SeriesCharacter>,
+    colors: Map<Long, Color> = emptyMap(),
 ) {
     if (scene.description != null) {
         Text(text = scene.description!!)
@@ -569,6 +592,7 @@ fun SceneContent(
             CharacterPeek(characters = characters, index = index) {
                 Portrait(character = character, shape = CircleShape, modifier = Modifier.size(48.dp))
             }
+            colors[character.id]?.let { CharacterColorDot(it) }
             Column {
                 Text(text = character.name, style = MaterialTheme.typography.titleSmall)
                 if (character.role != null) {

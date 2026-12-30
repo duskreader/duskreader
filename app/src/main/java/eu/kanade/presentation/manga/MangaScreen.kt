@@ -88,12 +88,15 @@ import eu.kanade.presentation.manga.components.MangaInfoBox
 import eu.kanade.presentation.manga.components.MangaToolbar
 import eu.kanade.presentation.manga.components.MissingChapterCountListItem
 import eu.kanade.presentation.manga.components.SceneCharacterFilter
+import eu.kanade.presentation.manga.components.SceneLines
+import eu.kanade.presentation.manga.components.SceneLinesOverlay
 import eu.kanade.presentation.manga.components.SceneListStatus
 import eu.kanade.presentation.manga.components.SeriesGallery
 import eu.kanade.presentation.manga.components.SeriesGalleryButton
 import eu.kanade.presentation.manga.components.SimilarSeriesUi
 import eu.kanade.presentation.manga.components.entryRows
 import eu.kanade.presentation.manga.components.getChapterRange
+import eu.kanade.presentation.manga.components.rememberSceneLines
 import eu.kanade.presentation.manga.components.sceneItems
 import eu.kanade.presentation.manga.components.seriesCharacters
 import eu.kanade.presentation.manga.components.similarSeries
@@ -156,6 +159,7 @@ fun MangaScreen(
     startPaneFraction: Float?,
     onStartPaneFractionChange: (Float?) -> Unit,
     onCharacterClicked: (SeriesCharacter) -> Unit,
+    onSceneLinesClicked: (Chapter) -> Unit,
     onSeriesLinkClicked: (url: String) -> Unit,
     onFindSeriesClicked: () -> Unit,
     onRateSeriesClicked: () -> Unit,
@@ -222,6 +226,7 @@ fun MangaScreen(
             isMatchMissing = series.isMatchMissing,
             similar = similar,
             onCharacterClicked = onCharacterClicked,
+            onSceneLinesClicked = onSceneLinesClicked,
             onSeriesLinkClicked = onSeriesLinkClicked,
             onFindSeriesClicked = onFindSeriesClicked,
             onRateSeriesClicked = onRateSeriesClicked,
@@ -267,6 +272,7 @@ fun MangaScreen(
             startPaneFraction = startPaneFraction,
             onStartPaneFractionChange = onStartPaneFractionChange,
             onCharacterClicked = onCharacterClicked,
+            onSceneLinesClicked = onSceneLinesClicked,
             onSeriesLinkClicked = onSeriesLinkClicked,
             onFindSeriesClicked = onFindSeriesClicked,
             onRateSeriesClicked = onRateSeriesClicked,
@@ -317,6 +323,7 @@ private fun MangaScreenSmallImpl(
     isMatchMissing: Boolean,
     similar: SimilarSeriesUi,
     onCharacterClicked: (SeriesCharacter) -> Unit,
+    onSceneLinesClicked: (Chapter) -> Unit,
     onSeriesLinkClicked: (String) -> Unit,
     onFindSeriesClicked: () -> Unit,
     onRateSeriesClicked: () -> Unit,
@@ -374,6 +381,8 @@ private fun MangaScreenSmallImpl(
             third = state.isAnySelected,
         )
     }
+
+    val sceneLines = rememberChapterSceneLines(listItem, seriesDetails, chapterGrid)
 
     BackHandler(enabled = isAnySelected) {
         onAllChapterSelected(false)
@@ -541,7 +550,8 @@ private fun MangaScreenSmallImpl(
                                 MangaTab.Similar.takeIf { seriesDetails != null },
                                 MangaTab.Saved,
                             ),
-                            sceneCount = seriesDetails?.scenes?.size,
+                            // A phone has no room for the count
+                            sceneCount = null,
                             selected = selectedTab,
                             onSelect = { if (!isAnySelected) selectedTab = it },
                         )
@@ -617,6 +627,8 @@ private fun MangaScreenSmallImpl(
                         thumbnailRatio = state.chapterThumbnailRatio,
                         saved = saved,
                         seriesDetails = seriesDetails,
+                        sceneLines = sceneLines,
+                        onSceneLinesClicked = onSceneLinesClicked,
                     )
                 }
             }
@@ -646,6 +658,7 @@ fun MangaScreenLargeImpl(
     startPaneFraction: Float?,
     onStartPaneFractionChange: (Float?) -> Unit,
     onCharacterClicked: (SeriesCharacter) -> Unit,
+    onSceneLinesClicked: (Chapter) -> Unit,
     onSeriesLinkClicked: (url: String) -> Unit,
     onFindSeriesClicked: () -> Unit,
     onRateSeriesClicked: () -> Unit,
@@ -722,6 +735,8 @@ fun MangaScreenLargeImpl(
         // The first of the chapters with the same number wins
         state.chapters.asReversed().associate { it.chapter.chapterNumber to it.id }
     }
+
+    val sceneLines = rememberChapterSceneLines(listItem, seriesDetails, chapterGrid)
 
     BackHandler(enabled = isAnySelected) {
         onAllChapterSelected(false)
@@ -1050,6 +1065,8 @@ fun MangaScreenLargeImpl(
                                                 thumbnailRatio = state.chapterThumbnailRatio,
                                                 saved = saved,
                                                 seriesDetails = seriesDetails,
+                                                sceneLines = sceneLines,
+                                                onSceneLinesClicked = onSceneLinesClicked,
                                             )
                                         }
                                     }
@@ -1215,94 +1232,128 @@ private fun LazyListScope.sharedChapterItems(
     thumbnailRatio: Float,
     saved: SavedUi,
     seriesDetails: SeriesDetails?,
+    sceneLines: SceneLines,
+    onSceneLinesClicked: (Chapter) -> Unit,
 ) {
     entryRows(
         values = chapters,
         grid = grid,
-        itemKey = { item ->
-            when (item) {
-                is ChapterList.MissingCount -> "missing-count-${item.id}"
-                is ChapterList.Item -> "chapter-${item.id}"
-            }
-        },
+        itemKey = ChapterList::rowKey,
     ) { item ->
         val haptic = LocalHapticFeedback.current
 
         when (item) {
             is ChapterList.MissingCount -> {
-                MissingChapterCountListItem(count = item.count)
+                Box {
+                    MissingChapterCountListItem(count = item.count)
+                    SceneLinesOverlay(
+                        rowKey = item.rowKey,
+                        lines = sceneLines,
+                        onClick = null,
+                        modifier = Modifier.matchParentSize(),
+                    )
+                }
             }
             is ChapterList.Item -> {
-                MangaChapterListItem(
-                    grid = grid,
-                    title = if (manga.displayMode == Manga.CHAPTER_DISPLAY_NUMBER) {
-                        stringResource(
-                            MR.strings.display_mode_chapter,
-                            formatChapterNumber(item.chapter.chapterNumber),
-                        )
-                    } else {
-                        item.chapter.name
-                    },
-                    date = relativeDateText(item.chapter.dateUpload),
-                    readProgress = item.chapter.lastPageRead
-                        .takeIf { !item.chapter.read && it > 0L }
-                        ?.let {
+                Box {
+                    MangaChapterListItem(
+                        grid = grid,
+                        title = if (manga.displayMode == Manga.CHAPTER_DISPLAY_NUMBER) {
                             stringResource(
-                                MR.strings.chapter_progress,
-                                it + 1,
+                                MR.strings.display_mode_chapter,
+                                formatChapterNumber(item.chapter.chapterNumber),
+                            )
+                        } else {
+                            item.chapter.name
+                        },
+                        date = relativeDateText(item.chapter.dateUpload),
+                        readProgress = item.chapter.lastPageRead
+                            .takeIf { !item.chapter.read && it > 0L }
+                            ?.let {
+                                stringResource(
+                                    MR.strings.chapter_progress,
+                                    it + 1,
+                                )
+                            },
+                        scanlator = item.chapter.scanlator.takeIf { !it.isNullOrBlank() },
+                        thumbnail = if (manga.showChapterThumbnail) {
+                            item.chapter.thumbnail
+                                ?.let { ChapterThumbnailImage(manga.source, it.url) }
+                                ?: manga.asMangaCover()
+                        } else {
+                            null
+                        },
+                        thumbnailRatio = thumbnailRatio,
+                        read = item.chapter.read,
+                        bookmark = item.chapter.bookmark,
+                        selected = item.selected,
+                        downloadIndicatorEnabled = !isAnyChapterSelected && !manga.isLocal(),
+                        downloadStateProvider = { item.downloadState },
+                        downloadProgressProvider = { downloadProgressProvider(item.id) },
+                        chapterSwipeStartAction = chapterSwipeStartAction,
+                        chapterSwipeEndAction = chapterSwipeEndAction,
+                        onLongClick = {
+                            onChapterSelected(item, !item.selected, true)
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        },
+                        onClick = {
+                            onChapterItemClick(
+                                chapterItem = item,
+                                isAnyChapterSelected = isAnyChapterSelected,
+                                onToggleSelection = { onChapterSelected(item, !item.selected, false) },
+                                onChapterClicked = onChapterClicked,
                             )
                         },
-                    scanlator = item.chapter.scanlator.takeIf { !it.isNullOrBlank() },
-                    thumbnail = if (manga.showChapterThumbnail) {
-                        item.chapter.thumbnail
-                            ?.let { ChapterThumbnailImage(manga.source, it.url) }
-                            ?: manga.asMangaCover()
-                    } else {
-                        null
-                    },
-                    thumbnailRatio = thumbnailRatio,
-                    read = item.chapter.read,
-                    bookmark = item.chapter.bookmark,
-                    selected = item.selected,
-                    downloadIndicatorEnabled = !isAnyChapterSelected && !manga.isLocal(),
-                    downloadStateProvider = { item.downloadState },
-                    downloadProgressProvider = { downloadProgressProvider(item.id) },
-                    chapterSwipeStartAction = chapterSwipeStartAction,
-                    chapterSwipeEndAction = chapterSwipeEndAction,
-                    onLongClick = {
-                        onChapterSelected(item, !item.selected, true)
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    },
-                    onClick = {
-                        onChapterItemClick(
-                            chapterItem = item,
-                            isAnyChapterSelected = isAnyChapterSelected,
-                            onToggleSelection = { onChapterSelected(item, !item.selected, false) },
-                            onChapterClicked = onChapterClicked,
-                        )
-                    },
-                    onDownloadClick = if (onDownloadChapter != null) {
-                        { onDownloadChapter(listOf(item), it) }
-                    } else {
-                        null
-                    },
-                    onChapterSwipe = {
-                        onChapterSwipe(item, it)
-                    },
-                    actions = if (isAnyChapterSelected || !item.chapter.isRecognizedNumber) {
-                        null
-                    } else {
-                        {
-                            val savedItem = remember(item.chapter, saved.data, seriesDetails) {
-                                item.chapter.toSavedItemChapter().toSavedItem(manga.id, saved.data, seriesDetails)
+                        onDownloadClick = if (onDownloadChapter != null) {
+                            { onDownloadChapter(listOf(item), it) }
+                        } else {
+                            null
+                        },
+                        onChapterSwipe = {
+                            onChapterSwipe(item, it)
+                        },
+                        startPadding = sceneLines.getContentPadding(item.rowKey),
+                        actions = if (isAnyChapterSelected || !item.chapter.isRecognizedNumber) {
+                            null
+                        } else {
+                            {
+                                val savedItem = remember(item.chapter, saved.data, seriesDetails) {
+                                    item.chapter.toSavedItemChapter().toSavedItem(manga.id, saved.data, seriesDetails)
+                                }
+                                SavedButtons(item = savedItem, saved = saved)
                             }
-                            SavedButtons(item = savedItem, saved = saved)
-                        }
-                    },
-                )
+                        },
+                    )
+                    SceneLinesOverlay(
+                        rowKey = item.rowKey,
+                        lines = sceneLines,
+                        onClick = { onSceneLinesClicked(item.chapter) }.takeUnless { isAnyChapterSelected },
+                        modifier = Modifier.matchParentSize(),
+                    )
+                }
             }
         }
     }
+}
+
+private val ChapterList.rowKey: String
+    get() = when (this) {
+        is ChapterList.MissingCount -> "missing-count-$id"
+        is ChapterList.Item -> "chapter-$id"
+    }
+
+@Composable
+private fun rememberChapterSceneLines(
+    chapters: List<ChapterList>,
+    details: SeriesDetails?,
+    grid: Boolean,
+): SceneLines {
+    val rows = remember(chapters) {
+        chapters.map { item ->
+            item.rowKey to (item as? ChapterList.Item)?.chapter?.takeIf { it.isRecognizedNumber }?.chapterNumber
+        }
+    }
+    return rememberSceneLines(rows = rows, details = details, grid = grid)
 }
 
 private fun Chapter.toSavedItemChapter() = SavedItemChapter(id, name, chapterNumber, read, bookmark)

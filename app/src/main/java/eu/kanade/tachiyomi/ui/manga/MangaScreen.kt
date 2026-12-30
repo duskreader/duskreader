@@ -27,6 +27,7 @@ import eu.kanade.presentation.manga.ChapterSettingsDialog
 import eu.kanade.presentation.manga.DuplicateMangaDialog
 import eu.kanade.presentation.manga.EditCoverAction
 import eu.kanade.presentation.manga.MangaScreen
+import eu.kanade.presentation.manga.components.ChapterScenesSheet
 import eu.kanade.presentation.manga.components.CharacterDialog
 import eu.kanade.presentation.manga.components.DeleteChaptersDialog
 import eu.kanade.presentation.manga.components.MangaCoverDialog
@@ -185,6 +186,7 @@ fun MangaScreen(
         startPaneFraction = startPaneFraction.takeIf { it > 0f },
         onStartPaneFractionChange = { startPanePreference.set(it ?: 0f) },
         onCharacterClicked = viewModel::showCharacterDialog,
+        onSceneLinesClicked = viewModel::showChapterScenesDialog,
         onSeriesLinkClicked = { context.openInBrowser(it) },
         onFindSeriesClicked = viewModel::showSeriesSearchDialog,
         onRateSeriesClicked = viewModel::showSeriesOpinionDialog,
@@ -265,6 +267,17 @@ fun MangaScreen(
 
         is MangaViewModel.Dialog.Character -> {
             CharacterDialog(character = dialog.character, onDismissRequest = onDismissRequest)
+        }
+        is MangaViewModel.Dialog.ChapterScenes -> {
+            ChapterScenesSheet(
+                chapterNumber = dialog.chapter.chapterNumber,
+                details = dialog.details,
+                onOpenChapterClick = {
+                    onDismissRequest()
+                    openChapter(context, dialog.chapter)
+                },
+                onDismissRequest = onDismissRequest,
+            )
         }
         MangaViewModel.Dialog.SeriesSearch -> {
             val galleryTitles by viewModel.galleryTitles.collectAsStateWithLifecycle()

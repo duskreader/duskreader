@@ -1168,6 +1168,7 @@ class MangaViewModel(
         data object SettingsSheet : Dialog
         data object FullCover : Dialog
         data class Character(val character: SeriesCharacter) : Dialog
+        data class ChapterScenes(val chapter: Chapter, val details: SeriesDetails) : Dialog
         data object SeriesSearch : Dialog
         data class SeriesOpinion(val details: SeriesDetails) : Dialog
     }
@@ -1186,6 +1187,10 @@ class MangaViewModel(
 
     fun showCharacterDialog(character: SeriesCharacter) {
         dialog.value = Dialog.Character(character)
+    }
+
+    fun showChapterScenesDialog(chapter: Chapter) {
+        dialog.value = series.value.details?.let { Dialog.ChapterScenes(chapter, it) }
     }
 
     fun showSeriesSearchDialog() {

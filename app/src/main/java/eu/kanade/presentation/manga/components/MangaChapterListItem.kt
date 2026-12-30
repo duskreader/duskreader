@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import eu.kanade.tachiyomi.data.download.model.Download
@@ -72,6 +73,7 @@ fun MangaChapterListItem(
     onDownloadClick: ((ChapterDownloadAction) -> Unit)?,
     onChapterSwipe: (LibraryPreferences.ChapterSwipeAction) -> Unit,
     modifier: Modifier = Modifier,
+    startPadding: Dp = 16.dp,
     /** Buttons that show the bookmark themselves. */
     actions: (@Composable () -> Unit)? = null,
 ) {
@@ -107,7 +109,7 @@ fun MangaChapterListItem(
                     onLongClick = onLongClick,
                 )
                 .padding(
-                    start = 16.dp,
+                    start = startPadding,
                     top = if (thumbnail != null) 4.dp else 12.dp,
                     end = 8.dp,
                     bottom = if (thumbnail != null) 4.dp else 12.dp,
