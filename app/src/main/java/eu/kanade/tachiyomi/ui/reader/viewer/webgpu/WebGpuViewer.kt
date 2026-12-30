@@ -45,6 +45,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.LongStripSettings
 import eu.kanade.tachiyomi.ui.reader.viewer.PagedSettings
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageImageView.ZoomStartPosition
 import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
+import eu.kanade.tachiyomi.ui.reader.viewer.ViewerPosition
 import eu.kanade.tachiyomi.ui.reader.viewer.collectChanges
 import eu.kanade.tachiyomi.ui.reader.viewer.mouseWheelInput
 import eu.kanade.tachiyomi.ui.reader.viewer.position
@@ -1070,6 +1071,10 @@ open class WebGpuViewer(
     @Composable
     override fun Content(modifier: Modifier) {
         ImageViewer(modifier = modifier.mouseWheelInput(this), state = viewerState)
+    }
+
+    override fun getVisiblePosition(): ViewerPosition? {
+        return (currentPage as? ViewerReaderPage)?.let { ViewerPosition(it.page, offset = 0.5f) }
     }
 
     // A step of the library's own pinch, which is private: the page moves by the focus' offset from the screen's

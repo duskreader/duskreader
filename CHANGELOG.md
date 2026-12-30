@@ -12,6 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Added
+- Save what's on screen, a whole page or a cropped part of it to a chapter's images while reading.
 - Group bookmarked chapters and scenes from any series into collections, in your own order.
 - Choose portrait shapes and switch characters, chapters, scenes and saved items between lists and grids.
 - Rate a series, favorite it and read its reviews from an entry.

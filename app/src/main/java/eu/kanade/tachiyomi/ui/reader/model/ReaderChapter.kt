@@ -29,6 +29,9 @@ data class ReaderChapter(private val loadedChapter: Chapter) {
 
     var requestedPage: Int = 0
 
+    /** How far down [requestedPage] to open, from 0 to 1, or null for its start. */
+    var requestedOffset: Float? = null
+
     private var references = 0
 
     fun update(transform: (Chapter) -> Chapter) {

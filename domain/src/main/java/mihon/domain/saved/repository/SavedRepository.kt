@@ -5,6 +5,7 @@ import mihon.domain.saved.model.BookmarkTarget
 import mihon.domain.saved.model.BookmarkType
 import mihon.domain.saved.model.ChapterScreenshot
 import mihon.domain.saved.model.EntryNote
+import mihon.domain.saved.model.PagePosition
 import mihon.domain.saved.model.SavedChapter
 import mihon.domain.saved.model.SavedData
 import java.io.InputStream
@@ -30,7 +31,12 @@ interface SavedRepository {
 
     suspend fun setNote(mangaId: Long, chapterNumber: Double, text: String)
 
-    suspend fun addScreenshot(mangaId: Long, chapterNumber: Double, image: InputStream)
+    suspend fun addScreenshot(
+        mangaId: Long,
+        chapterNumber: Double,
+        image: InputStream,
+        position: PagePosition?,
+    ): ChapterScreenshot
 
     suspend fun deleteScreenshot(screenshot: ChapterScreenshot)
 }

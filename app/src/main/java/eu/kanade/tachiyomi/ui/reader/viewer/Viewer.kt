@@ -45,6 +45,11 @@ interface Viewer {
     fun moveToPage(page: ReaderPage)
 
     /**
+     * What is in the middle of the screen, or null while that isn't a page.
+     */
+    fun getVisiblePosition(): ViewerPosition?
+
+    /**
      * Moves forward through the pages.
      */
     fun moveForward()
@@ -69,6 +74,11 @@ interface Viewer {
      */
     fun scrollBy(distance: Float) {}
 }
+
+/**
+ * @param offset How far down [page] it is, from 0 to 1.
+ */
+data class ViewerPosition(val page: ReaderPage, val offset: Float)
 
 /**
  * The reader's grayscale and inverted colours, for page images only: transition, loading and error pages keep

@@ -1,0 +1,3 @@
+-- Where in the chapter an image was taken, or null for an image the user added
+ALTER TABLE chapter_screenshot ADD COLUMN page INTEGER;
+ALTER TABLE chapter_screenshot ADD COLUMN page_offset REAL;

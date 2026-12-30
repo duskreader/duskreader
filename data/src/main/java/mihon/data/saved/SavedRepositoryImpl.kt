@@ -2,6 +2,7 @@ package mihon.data.saved
 
 import android.content.Context
 import app.cash.sqldelight.async.coroutines.awaitAsList
+import app.cash.sqldelight.async.coroutines.awaitAsOne
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -14,6 +15,7 @@ import mihon.domain.saved.model.BookmarkTarget
 import mihon.domain.saved.model.BookmarkType
 import mihon.domain.saved.model.ChapterScreenshot
 import mihon.domain.saved.model.EntryNote
+import mihon.domain.saved.model.PagePosition
 import mihon.domain.saved.model.SavedChapter
 import mihon.domain.saved.model.SavedData
 import mihon.domain.saved.repository.SavedRepository
@@ -43,15 +45,21 @@ class SavedRepositoryImpl(
             .subscribeToList()
         val notes = database.savedQueries.getNotes(::Triple).subscribeToList()
         val screenshots = database.savedQueries
-            .getScreenshots { id, mangaId, chapterNumber, fileName ->
-                mangaId to ChapterScreenshot(id, chapterNumber, File(screenshotsDir, fileName).path)
+            .getScreenshots { id, mangaId, chapterNumber, fileName, page, pageOffset ->
+                ChapterScreenshot(
+                    id = id,
+                    mangaId = mangaId,
+                    chapterNumber = chapterNumber,
+                    path = File(screenshotsDir, fileName).path,
+                    position = page?.let { PagePosition(it.toInt(), pageOffset?.toFloat() ?: 0f) },
+                )
             }
             .subscribeToList()
 
         return combine(bookmarks, notes, screenshots) { allBookmarks, allNotes, allScreenshots ->
             val bookmarksByManga = allBookmarks.groupBy { (target, _) -> target.mangaId }
             val notesByManga = allNotes.groupBy { (mangaId, _, _) -> mangaId }
-            val screenshotsByManga = allScreenshots.groupBy({ it.first }, { it.second })
+            val screenshotsByManga = allScreenshots.groupBy { it.mangaId }
             (bookmarksByManga.keys + notesByManga.keys + screenshotsByManga.keys).associateWith { mangaId ->
                 SavedData(
                     bookmarks = bookmarksByManga[mangaId].orEmpty()
@@ -145,7 +153,12 @@ class SavedRepositoryImpl(
         }
     }
 
-    override suspend fun addScreenshot(mangaId: Long, chapterNumber: Double, image: InputStream) {
+    override suspend fun addScreenshot(
+        mangaId: Long,
+        chapterNumber: Double,
+        image: InputStream,
+        position: PagePosition?,
+    ): ChapterScreenshot {
         val file = File(screenshotsDir, UUID.randomUUID().toString())
         withContext(Dispatchers.IO) {
             screenshotsDir.mkdirs()
@@ -156,7 +169,16 @@ class SavedRepositoryImpl(
                 throw e
             }
         }
-        database.savedQueries.insertScreenshot(mangaId, chapterNumber, file.name)
+        val id = database.savedQueries
+            .insertScreenshot(
+                mangaId = mangaId,
+                chapterNumber = chapterNumber,
+                fileName = file.name,
+                page = position?.page?.toLong(),
+                pageOffset = position?.offset?.toDouble(),
+            )
+            .awaitAsOne()
+        return ChapterScreenshot(id, mangaId, chapterNumber, file.path, position)
     }
 
     override suspend fun deleteScreenshot(screenshot: ChapterScreenshot) {

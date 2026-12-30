@@ -46,11 +46,26 @@ data class BookmarkTarget(
     }
 }
 
+/**
+ * A place in a chapter.
+ *
+ * @param page The index of the page.
+ * @param offset How far down the page it is, from 0 to 1.
+ */
+@Immutable
+data class PagePosition(
+    val page: Int,
+    val offset: Float,
+)
+
 @Immutable
 data class ChapterScreenshot(
     val id: Long,
+    val mangaId: Long,
     val chapterNumber: Double,
     val path: String,
+    /** Where it was taken, or null when the user added the image. */
+    val position: PagePosition? = null,
 )
 
 /** The bookmarks, notes and screenshots of one library entry. Notes and screenshots are kept by chapter number. */

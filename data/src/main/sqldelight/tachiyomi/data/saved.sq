@@ -36,6 +36,9 @@ CREATE TABLE chapter_screenshot(
     manga_id INTEGER NOT NULL,
     chapter_number REAL NOT NULL,
     file_name TEXT NOT NULL,
+    -- Where in the chapter it was taken, or null for an image the user added
+    page INTEGER,
+    page_offset REAL,
     FOREIGN KEY(manga_id) REFERENCES manga (id)
     ON DELETE CASCADE
 );
@@ -91,13 +94,14 @@ WHERE manga_id = :mangaId
 AND chapter_number = :chapterNumber;
 
 getScreenshots:
-SELECT id, manga_id, chapter_number, file_name
+SELECT id, manga_id, chapter_number, file_name, page, page_offset
 FROM chapter_screenshot
 ORDER BY id;
 
 insertScreenshot:
-INSERT INTO chapter_screenshot(manga_id, chapter_number, file_name)
-VALUES (:mangaId, :chapterNumber, :fileName);
+INSERT INTO chapter_screenshot(manga_id, chapter_number, file_name, page, page_offset)
+VALUES (:mangaId, :chapterNumber, :fileName, :page, :pageOffset)
+RETURNING id;
 
 deleteScreenshot:
 DELETE FROM chapter_screenshot

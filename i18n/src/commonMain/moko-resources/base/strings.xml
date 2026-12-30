@@ -1002,6 +1002,15 @@
 
     <!-- Image notifier -->
     <string name="picture_saved">Picture saved</string>
+    <string name="reader_capture">Save what\'s on screen</string>
+    <string name="reader_capture_button">Show a floating camera button</string>
+    <string name="reader_captured">Saved to the images of chapter %s</string>
+    <string name="reader_capture_error">Couldn\'t save the image</string>
+    <string name="reader_capture_not_loaded">Wait for the page to load first</string>
+    <string name="reader_crop">Crop and save</string>
+    <string name="reader_save_page">Save to chapter images</string>
+    <string name="reader_crop_error">This page can\'t be cropped</string>
+    <string name="action_undo">Undo</string>
     <string name="error_saving_picture">Error saving picture</string>
 
     <!-- Reader activity -->

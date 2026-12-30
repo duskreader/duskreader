@@ -27,6 +27,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.LocalPageColorFilter
 import eu.kanade.tachiyomi.ui.reader.viewer.PagedSettings
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageImageView.ZoomStartPosition
 import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
+import eu.kanade.tachiyomi.ui.reader.viewer.ViewerPosition
 import eu.kanade.tachiyomi.ui.reader.viewer.collectChanges
 import eu.kanade.tachiyomi.ui.reader.viewer.mouseWheelInput
 import eu.kanade.tachiyomi.ui.reader.viewer.position
@@ -250,6 +251,10 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
         } else {
             logcat { "Page $page not found in adapter" }
         }
+    }
+
+    override fun getVisiblePosition(): ViewerPosition? {
+        return (tracker.currentPage as? ReaderPage)?.let { ViewerPosition(it, offset = 0.5f) }
     }
 
     /**

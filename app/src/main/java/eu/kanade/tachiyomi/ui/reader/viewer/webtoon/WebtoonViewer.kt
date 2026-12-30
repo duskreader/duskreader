@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.reader.viewer.webtoon
 
 import android.graphics.ColorFilter
+import android.graphics.Matrix
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import androidx.compose.runtime.Composable
@@ -11,6 +12,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidColorFilter
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.app.ActivityCompat
+import androidx.core.view.doOnNextLayout
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
@@ -24,6 +26,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.LocalPageColorFilter
 import eu.kanade.tachiyomi.ui.reader.viewer.LongStripSettings
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageImageView
 import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
+import eu.kanade.tachiyomi.ui.reader.viewer.ViewerPosition
 import eu.kanade.tachiyomi.ui.reader.viewer.collectChanges
 import eu.kanade.tachiyomi.ui.reader.viewer.mouseWheelInput
 import kotlinx.coroutines.MainScope
@@ -110,6 +113,10 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
         recycler.adapter = adapter
         recycler.addOnScrollListener(
             object : RecyclerView.OnScrollListener() {
+                override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+                    if (newState == RecyclerView.SCROLL_STATE_DRAGGING) pendingPosition = null
+                }
+
                 override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                     onScrolled()
                     tracker.onScrolledBy(
@@ -232,7 +239,9 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
         if (recycler.isGone) {
             logcat { "Recycler first layout" }
             val pages = chapters.currChapter.pages ?: return
-            moveToPage(pages[min(chapters.currChapter.requestedPage, pages.lastIndex)])
+            val page = pages[min(chapters.currChapter.requestedPage, pages.lastIndex)]
+            moveToPage(page)
+            pendingPosition = chapters.currChapter.requestedOffset?.let { ViewerPosition(page, it) }
             recycler.isVisible = true
         }
     }
@@ -250,6 +259,37 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
         } else {
             logcat { "Page $page not found in adapter" }
         }
+    }
+
+    /** Where to move to once its page is loaded, as only then the height of the page is known. */
+    private var pendingPosition: ViewerPosition? = null
+
+    /** Called when the image of [page] is ready to be laid out. */
+    fun onImageLoaded(page: ReaderPage) {
+        val position = pendingPosition?.takeIf { it.page == page } ?: return
+        pendingPosition = null
+        recycler.doOnNextLayout {
+            recycler.post {
+                val index = adapter.items.indexOf(page)
+                val view = layoutManager.findViewByPosition(index) ?: return@post
+                val offset = recycler.height / 2 - (view.height * position.offset).toInt()
+                layoutManager.scrollToPositionWithOffset(index, min(offset, 0))
+            }
+        }
+        recycler.requestLayout()
+    }
+
+    override fun getVisiblePosition(): ViewerPosition? {
+        // The recycler is scaled while zoomed, and the middle of the screen is in its own coordinates
+        val center = floatArrayOf(frame.width / 2f - recycler.left, frame.height / 2f - recycler.top)
+        val inverse = Matrix()
+        if (recycler.matrix.invert(inverse)) inverse.mapPoints(center)
+        val view = recycler.findChildViewUnder(center[0], center[1])
+        val page = view?.let { adapter.items.getOrNull(recycler.getChildAdapterPosition(it)) } as? ReaderPage
+        if (view == null || page == null) {
+            return (tracker.currentPage as? ReaderPage)?.let { ViewerPosition(it, offset = 1f) }
+        }
+        return ViewerPosition(page, ((center[1] - view.top) / view.height).coerceIn(0f, 1f))
     }
 
     private fun onScrolled(pos: Int? = null) {

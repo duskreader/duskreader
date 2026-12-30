@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.ViewConfiguration
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -26,10 +27,19 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -85,10 +95,12 @@ import eu.kanade.presentation.reader.appbars.ReaderAppBars
 import eu.kanade.presentation.reader.components.ChapterNavigatorType
 import eu.kanade.presentation.reader.settings.ReaderSettingsDialog
 import eu.kanade.presentation.util.LEGACY_STORAGE_PERMISSION
+import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.presentation.util.hasLegacyStoragePermission
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
+import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
 import eu.kanade.tachiyomi.ui.main.MainActivity
@@ -114,6 +126,7 @@ import eu.kanade.tachiyomi.util.system.startActivityOrToast
 import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.view.setComposeContent
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -128,6 +141,11 @@ import kotlinx.coroutines.launch
 import logcat.LogPriority
 import mihon.app.di.AppGraph
 import mihon.core.metro.metroGraph
+import mihon.domain.saved.model.ChapterScreenshot
+import mihon.domain.saved.model.PagePosition
+import mihon.feature.pagecrop.PageCropDialog
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.PhotoCamera
 import tachiyomi.core.common.Constants
 import tachiyomi.core.common.i18n.pluralStringResource
 import tachiyomi.core.common.i18n.stringResource
@@ -142,10 +160,19 @@ class ReaderActivity : BaseActivity() {
     private val graph: AppGraph by lazy { metroGraph() }
 
     companion object {
-        fun newIntent(context: Context, mangaId: Long?, chapterId: Long?): Intent {
+        fun newIntent(
+            context: Context,
+            mangaId: Long?,
+            chapterId: Long?,
+            position: PagePosition? = null,
+        ): Intent {
             return Intent(context, ReaderActivity::class.java).apply {
                 putExtra("manga", mangaId)
                 putExtra("chapter", chapterId)
+                if (position != null) {
+                    putExtra("page", position.page)
+                    putExtra("page_offset", position.offset)
+                }
                 addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
             }
         }
@@ -167,6 +194,8 @@ class ReaderActivity : BaseActivity() {
     private val navigationOverlayState = ReaderNavigationOverlayState()
 
     private val windowInsetsController by lazy { WindowInsetsControllerCompat(window, window.decorView) }
+
+    private val snackbarHostState = SnackbarHostState()
 
     private var isLoadingViewer by mutableStateOf(false)
 
@@ -214,6 +243,10 @@ class ReaderActivity : BaseActivity() {
             val state by viewModel.state.collectAsState()
             val general by settingsViewModel.general.collectAsState()
             val showPageNumber by readerPreferences.showPageNumber.collectAsState()
+            val showCaptureButton by readerPreferences.showCaptureButton.collectAsState()
+            val pageCapture = rememberPageCapture()
+            val captureScope = rememberCoroutineScope()
+            val onCapture = { val _ = captureScope.launch { capture(pageCapture) } }
             val flashOnPageChange by readerPreferences.flashOnPageChange.collectAsState()
             val colorOverlayEnabled by readerPreferences.colorFilter.collectAsState()
             val colorOverlay by readerPreferences.colorFilterValue.collectAsState()
@@ -277,7 +310,7 @@ class ReaderActivity : BaseActivity() {
                     }
                     .then(if (general.keepScreenOn || isAutoScrolling) Modifier.keepScreenOn() else Modifier),
             ) {
-                ReaderViewer()
+                ReaderViewer(with(pageCapture) { Modifier.captured(backgroundColor) })
 
                 if (isAutoScrolling) {
                     AutoScroll()
@@ -310,7 +343,30 @@ class ReaderActivity : BaseActivity() {
 
                 ReaderNavigationOverlay(state = navigationOverlayState)
 
-                AppBars(state = state)
+                if (showCaptureButton && !state.menuVisible) {
+                    FilledTonalIconButton(
+                        onClick = onCapture,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .safeDrawingPadding()
+                            .padding(16.dp)
+                            .size(48.dp),
+                    ) {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.PhotoCamera,
+                            contentDescription = stringResource(MR.strings.reader_capture),
+                        )
+                    }
+                }
+
+                AppBars(state = state, onCapture = onCapture)
+
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .safeDrawingPadding(),
+                )
             }
 
             if (state.isLoadingAdjacentChapter) {
@@ -374,6 +430,22 @@ class ReaderActivity : BaseActivity() {
                                 requestStoragePermission.launch(LEGACY_STORAGE_PERMISSION)
                             }
                         },
+                        onCrop = {
+                            val position = viewer?.getVisiblePosition()?.takeIf { it.page == dialog.page }
+                            viewModel.openCropDialog(dialog.page, position?.offset ?: 0.5f)
+                        },
+                        onSaveToChapter = { viewModel.savePageToChapter(dialog.page) },
+                    )
+                }
+                is ReaderViewModel.Dialog.Crop -> {
+                    PageCropDialog(
+                        page = dialog.page,
+                        initialOffset = dialog.offset,
+                        onSave = { region, offset ->
+                            viewModel.saveCrop(dialog.page, region, offset)
+                            onDismissRequest()
+                        },
+                        onDismissRequest = onDismissRequest,
                     )
                 }
                 null -> {}
@@ -440,6 +512,9 @@ class ReaderActivity : BaseActivity() {
                     }
                     is ReaderViewModel.Event.CopyImage -> {
                         onCopyImageResult(event.uri)
+                    }
+                    is ReaderViewModel.Event.AddedChapterImage -> {
+                        onChapterImageAdded(event.screenshot)
                     }
                     is ReaderViewModel.Event.SetCoverResult -> {
                         onSetAsCoverResult(event.result)
@@ -511,7 +586,7 @@ class ReaderActivity : BaseActivity() {
     }
 
     @Composable
-    private fun ReaderViewer() {
+    private fun ReaderViewer(modifier: Modifier) {
         val viewer by viewerFlow.collectAsState()
         val general by settingsViewModel.general.collectAsState()
         val insets = when {
@@ -527,7 +602,7 @@ class ReaderActivity : BaseActivity() {
         CompositionLocalProvider(LocalPageColorFilter provides colorFilter) {
             key(viewer) {
                 viewer?.Content(
-                    modifier = Modifier
+                    modifier = modifier
                         .fillMaxSize()
                         .windowInsetsPadding(insets),
                 )
@@ -676,7 +751,7 @@ class ReaderActivity : BaseActivity() {
     }
 
     @Composable
-    fun AppBars(state: ReaderViewModel.State) {
+    fun AppBars(state: ReaderViewModel.State, onCapture: () -> Unit) {
         val isHttpSource = state.source is HttpSource
         val readingMode = ReadingMode.fromPreference(viewModel.getMangaReadingMode())
 
@@ -703,6 +778,7 @@ class ReaderActivity : BaseActivity() {
         }
 
         ReaderAppBars(
+            onCapture = onCapture,
             onShowCharacters = if (cast != null) ({ showCharacters = true }) else null,
             visible = state.menuVisible,
 
@@ -982,6 +1058,42 @@ class ReaderActivity : BaseActivity() {
         val clipboardManager = applicationContext.getSystemService<ClipboardManager>() ?: return
         val clipData = ClipData.newUri(applicationContext.contentResolver, "", uri)
         clipboardManager.setPrimaryClip(clipData)
+    }
+
+    private suspend fun capture(pageCapture: PageCapture) {
+        val position = viewer?.getVisiblePosition()
+        if (position == null || position.page.status != Page.State.Ready) {
+            toast(MR.strings.reader_capture_not_loaded)
+            return
+        }
+        try {
+            viewModel.saveCapture(pageCapture.capture(window.decorView as ViewGroup), position)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logcat(LogPriority.ERROR, e)
+            toast(MR.strings.reader_capture_error)
+        }
+    }
+
+    private fun onChapterImageAdded(screenshot: ChapterScreenshot?) {
+        if (screenshot == null) {
+            toast(MR.strings.reader_capture_error)
+            return
+        }
+        snackbarHostState.currentSnackbarData?.dismiss()
+        // Not in the caller, which handles the events one by one
+        lifecycleScope.launch {
+            val result = snackbarHostState.showSnackbar(
+                message = stringResource(
+                    MR.strings.reader_captured,
+                    formatChapterNumber(screenshot.chapterNumber),
+                ),
+                actionLabel = stringResource(MR.strings.action_undo),
+                duration = SnackbarDuration.Short,
+            )
+            if (result == SnackbarResult.ActionPerformed) viewModel.removeChapterImage(screenshot)
+        }
     }
 
     /**

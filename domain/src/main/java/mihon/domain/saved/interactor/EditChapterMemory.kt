@@ -2,6 +2,7 @@ package mihon.domain.saved.interactor
 
 import dev.zacsweers.metro.Inject
 import mihon.domain.saved.model.ChapterScreenshot
+import mihon.domain.saved.model.PagePosition
 import mihon.domain.saved.repository.SavedRepository
 import java.io.InputStream
 
@@ -15,8 +16,13 @@ class EditChapterMemory(
         repository.setNote(mangaId, chapterNumber, text.trim())
     }
 
-    suspend fun addScreenshot(mangaId: Long, chapterNumber: Double, image: InputStream) {
-        repository.addScreenshot(mangaId, chapterNumber, image)
+    suspend fun addScreenshot(
+        mangaId: Long,
+        chapterNumber: Double,
+        image: InputStream,
+        position: PagePosition? = null,
+    ): ChapterScreenshot {
+        return repository.addScreenshot(mangaId, chapterNumber, image, position)
     }
 
     suspend fun deleteScreenshot(screenshot: ChapterScreenshot) {

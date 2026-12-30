@@ -8,6 +8,7 @@ import eu.kanade.presentation.components.AppBarActions
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Bookmark
 import mihon.icons.materialsymbols.rounded.Group
+import mihon.icons.materialsymbols.rounded.PhotoCamera
 import mihon.icons.materialsymbols.roundedfilled.Bookmark
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -23,6 +24,7 @@ fun ReaderTopBar(
     onOpenInWebView: (() -> Unit)?,
     onOpenInBrowser: (() -> Unit)?,
     onShare: (() -> Unit)?,
+    onCapture: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     AppBar(
@@ -49,6 +51,13 @@ fun ReaderTopBar(
                                 MaterialSymbols.Rounded.Bookmark
                             },
                             onClick = onToggleBookmarked,
+                        ),
+                    )
+                    add(
+                        AppBar.Action(
+                            title = stringResource(MR.strings.reader_capture),
+                            icon = MaterialSymbols.Rounded.PhotoCamera,
+                            onClick = onCapture,
                         ),
                     )
                     if (onShowCharacters != null) {
