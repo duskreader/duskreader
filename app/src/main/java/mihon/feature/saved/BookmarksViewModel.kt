@@ -54,6 +54,41 @@ class BookmarksViewModel(
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    val notes = combine(entries, getSaved.subscribeEntryNotes(), getSaved.subscribe()) { loaded, entryNotes, saved ->
+        if (loaded == null) return@combine null
+        buildList<Note> {
+            for (note in entryNotes) {
+                add(Note(note.mangaId, note.title, note.text))
+            }
+            for (entry in loaded) {
+                val mangaId = entry.cover.mangaId
+                val chapterNotes = saved[mangaId]?.notes ?: continue
+                for (chapter in entry.chapters.distinctBy { it.number }) {
+                    val text = chapterNotes[chapter.number] ?: continue
+                    add(Note(mangaId, entry.title, text, chapter))
+                }
+            }
+        }
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    data class Note(
+        val mangaId: Long,
+        val title: String,
+        val text: String,
+        val chapter: SavedItemChapter? = null,
+    ) {
+        fun matchingText(query: String): String? {
+            if (query.isEmpty()) return text
+            val index = text.indexOf(query, ignoreCase = true)
+            if (index < 0) return null
+            val start = text.lastIndexOf('\n', startIndex = index - 1) + 1
+            val end = text.indexOf('\n', startIndex = index + query.length)
+            return text.substring(start, if (end < 0) text.length else end)
+        }
+    }
+
     private fun SavedChapter.toItemChapter() = SavedItemChapter(chapterId, name, chapterNumber, read, bookmark)
 
     @Immutable

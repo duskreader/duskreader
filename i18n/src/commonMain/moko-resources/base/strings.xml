@@ -872,6 +872,10 @@
     <!-- Tracking Screen -->
     <string name="manga_tracking_tab">Tracking</string>
     <string name="saved_tab">Saved</string>
+    <string name="saved_search_notes">Search notes</string>
+    <string name="saved_no_notes">Your series and chapter notes will appear here</string>
+    <string name="saved_chapter_note">Chapter note · %1$s</string>
+    <string name="saved_entry_note">Series note</string>
     <string name="saved_images">Images</string>
     <string name="saved_add_images">Add images</string>
     <string name="saved_add_image_error">Couldn\'t add the image</string>

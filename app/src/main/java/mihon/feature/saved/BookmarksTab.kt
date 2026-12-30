@@ -1,5 +1,6 @@
 package mihon.feature.saved
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,7 +30,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.result.ResultEffect
 import dev.zacsweers.metrox.viewmodel.metroViewModel
-import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.components.AppBarTitle
+import eu.kanade.presentation.components.SearchToolbar
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.manga.components.getChapterRange
 import eu.kanade.tachiyomi.ui.home.TopLevelRoute
@@ -55,7 +58,10 @@ fun BookmarksTab() {
     val scope = rememberCoroutineScope()
     val savedViewModel = metroViewModel<SavedViewModel>()
     val savedState by savedViewModel.state.collectAsStateWithLifecycle()
-    val entries by metroViewModel<BookmarksViewModel>().entries.collectAsStateWithLifecycle()
+    val viewModel = metroViewModel<BookmarksViewModel>()
+    var query by rememberSaveable { mutableStateOf<String?>(null) }
+    BackHandler(enabled = query != null) { query = null }
+    val entries by viewModel.entries.collectAsStateWithLifecycle()
     var filter by rememberSaveable { mutableStateOf<Long?>(null) }
     val listState = rememberLazyListState()
 
@@ -64,7 +70,15 @@ fun BookmarksTab() {
     }
 
     Scaffold(
-        topBar = { AppBar(title = stringResource(MR.strings.label_bookmarks), scrollBehavior = it) },
+        topBar = {
+            SearchToolbar(
+                titleContent = { AppBarTitle(stringResource(MR.strings.label_bookmarks)) },
+                searchQuery = query,
+                onChangeSearchQuery = { query = it },
+                placeholderText = stringResource(MR.strings.saved_search_notes),
+                scrollBehavior = it,
+            )
+        },
     ) { contentPadding ->
         val loadedEntries = entries
         if (loadedEntries == null) {
@@ -72,6 +86,25 @@ fun BookmarksTab() {
             return@Scaffold
         }
         LaunchedEffect(Unit) { (context as? MainActivity)?.ready = true }
+
+        val search = query
+        if (search != null) {
+            val notes by viewModel.notes.collectAsStateWithLifecycle()
+            NoteResults(
+                notes = notes,
+                query = search,
+                padding = contentPadding,
+                onOpen = { note ->
+                    val chapter = note.chapter
+                    if (chapter == null) {
+                        navigator.push(MangaRoute(note.mangaId))
+                    } else {
+                        onOpenChapter(note.mangaId, chapter.id)
+                    }
+                },
+            )
+            return@Scaffold
+        }
 
         val chapterRangeFormat = getChapterRange()
         val itemsByEntry = remember(loadedEntries, savedState.saved, filter) {
@@ -147,5 +180,42 @@ private fun EntryHeader(
             text = entry.title,
             style = MaterialTheme.typography.titleMedium,
         )
+    }
+}
+
+@Composable
+private fun NoteResults(
+    notes: List<BookmarksViewModel.Note>?,
+    query: String,
+    padding: PaddingValues,
+    onOpen: (BookmarksViewModel.Note) -> Unit,
+) {
+    if (notes == null) {
+        LoadingScreen(Modifier.padding(padding))
+        return
+    }
+    val matches = remember(notes, query) {
+        notes.mapNotNull { note -> note.matchingText(query)?.let { note to it } }
+    }
+    when {
+        notes.isEmpty() -> EmptyScreen(MR.strings.saved_no_notes)
+        matches.isEmpty() -> EmptyScreen(MR.strings.error_no_match)
+        else -> LazyColumn(contentPadding = padding) {
+            items(matches) { (note, match) ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpen(note) }
+                        .padding(16.dp),
+                ) {
+                    Text(note.title, style = MaterialTheme.typography.titleMedium)
+                    val label = note.chapter?.let {
+                        stringResource(MR.strings.saved_chapter_note, it.name)
+                    } ?: stringResource(MR.strings.saved_entry_note)
+                    Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Text(match, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
     }
 }
