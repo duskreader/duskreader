@@ -60,7 +60,7 @@
 
   <section>
     <div class="container saved">
-      <img class="shot" src="img/saved.webp" width="600" height="886" loading="lazy" alt="The Saved tab with bookmarked chapters and scenes, filters and notes">
+      <video class="tour" src="img/tour.mp4" poster="img/tour.webp" width="720" height="1280" muted loop playsinline controls preload="none" aria-label="A 40 second tour of Duskreader without sound: character lines beside the chapters, saving a panel, the image viewer, character lookup, collections and private categories"></video>
       <div>
         <h2>Keep the parts you go back to</h2>
         <p class="lead">Bookmark chapters and scenes with types you name yourself. Add notes and your own images. The Bookmarks tab collects them all.</p>
@@ -188,6 +188,20 @@
     const inside = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
     if (!inside) dialog.close();
   });
+
+  const tour = document.querySelector('.tour');
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    let playing = false;
+    new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        // Play once in view, but leave it alone after the visitor pauses it
+        if (!playing) tour.play().then(() => { playing = true; }, () => {});
+      } else if (!tour.paused) {
+        tour.pause();
+        playing = false;
+      }
+    }, { threshold: 0.4 }).observe(tour);
+  }
 </script>
 </body>
 </html>

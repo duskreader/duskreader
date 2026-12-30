@@ -62,7 +62,7 @@ section { padding-top: var(--section-gap-s); }
 .rows dd { margin: 0; }
 
 .saved { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--space-2xl); align-items: center; }
-.saved .shot { width: 100%; max-width: 540px; }
+.tour { width: 100%; max-width: 420px; justify-self: center; border: var(--rule-hair) solid var(--color-rule-2); }
 .saved .lead { margin-top: var(--space-lg); }
 
 .band { margin-top: var(--section-gap-s); padding-block: var(--section-gap-s); background: var(--color-paper-2); }
@@ -97,7 +97,7 @@ footer :focus-visible { outline-color: var(--color-paper); }
   .hero .container, .scene, .saved, .steps > li, .facts, footer .container { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); }
   .hero .shot { max-height: none; width: 100%; max-width: 620px; margin-inline: 0; }
   .scene .shot { max-width: 460px; width: 100%; }
-  .saved .shot { order: 1; }
+  .tour { order: 1; }
 }
 @media (max-width: 40rem) {
   .rows > div { grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); }
