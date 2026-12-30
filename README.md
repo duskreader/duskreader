@@ -54,8 +54,8 @@ Everyone needs their own free API key. Never share yours or post it in an issue.
 ### 1. Create a key
 
 1. Create an account on [pornhwadb.com](https://pornhwadb.com) and sign in.
-2. Open your [profile settings](https://pornhwadb.com/profile?tab=settings&section=developer) and find **API Keys**.
-3. Choose the permissions:
+2. Open your [profile settings](https://pornhwadb.com/profile?tab=settings&section=developer) and find **API keys**. Click **Create API key**.
+3. Type a name (1) and tick the permissions (2):
 
    | Permission | Needed for |
    | --- | --- |
@@ -63,12 +63,22 @@ Everyone needs their own free API key. Never share yours or post it in an issue.
    | `library:read` | Reading sync and library upload |
    | `library:write` | Reading sync and library upload |
 
-4. Create the key and copy it straight away. The site shows it only once.
+4. Click **Create API key** (3) and copy the key straight away. The site shows it only once.
+
+<img src="docs/guide/create-key.png" alt="The key form on pornhwadb.com with the name, the three permissions and the Create API key button numbered 1 to 3" width="480">
 
 ### 2. Add it to the app
 
-1. Open **More → Settings → Tracking**.
-2. Under **Pornhwa Database**, tap **API key** and paste your key.
+1. Open **More → Settings → Tracking** (1).
+2. Scroll down to **Pornhwa Database** and tap **API key** (2).
+
+   <img src="docs/guide/open-api-key.png" alt="Settings with Tracking marked 1 and API key marked 2" width="560">
+
+3. Paste your key (1) and tap **Save** (2).
+
+   <img src="docs/guide/paste-key.png" alt="The API key window with the key field marked 1 and Save marked 2" width="420">
+
+**API key** now says **Added**, and more options appear below it.
 
 ### 3. Turn on the two-pane layout
 
@@ -82,15 +92,33 @@ The app looks the series up by its title. If it finds no match, tap **Find serie
 
 **Sync reading progress** sends the latest chapter you read. New entries stay hidden from your public profile unless you turn off **Keep new entries private**.
 
-**Upload library** adds series you have already read:
-
-1. Choose the categories to upload.
-2. Wait while the app finds the matches. You can leave the screen.
-3. For each series, choose **Completed**, **Read so far** or **None**, then upload.
-
-The site limits how fast an account can upload. The app waits and continues by itself, so a large library takes a while. Try one small category first.
-
 **Block ads in the gallery** uses the [EasyList](https://easylist.to) filter list. Turn it off if you want to support the site.
+
+## Upload your library
+
+This adds series you have already read to your Pornhwa Database account. Your key needs `library:read` and `library:write`. Try one small category first.
+
+1. Open **More → Settings → Tracking** and tap **Upload library** (1), below your API key.
+
+   <img src="docs/guide/upload-open.png" alt="The Pornhwa Database settings with Upload library marked 1" width="340">
+
+2. Tick the categories to upload (1) and tap **Find matches** (2). The app sends the titles to the site to find them. Nothing is added to your account yet.
+
+   <img src="docs/guide/upload-categories.png" alt="The category list marked 1 and the Find matches button marked 2" width="340">
+
+3. Choose what to upload. Use the top row for all entries (1), or the buttons under a cover for one entry (2):
+
+   | Choice | What it does |
+   | --- | --- |
+   | **Completed** | Marks the series as completed |
+   | **Read so far** | Saves the latest chapter you read |
+   | **None** | Leaves the series out |
+
+4. Tap **Upload** (3).
+
+   <img src="docs/guide/upload-choose.png" alt="Sample covers with the choices for all entries marked 1, for one entry marked 2, and the Upload button marked 3" width="560">
+
+You can leave the screen while it works. The site limits how fast an account can upload, so the app may pause and continue by itself. A large library takes a while.
 
 ## If something doesn't work
 
