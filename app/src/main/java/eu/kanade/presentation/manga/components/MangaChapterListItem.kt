@@ -52,6 +52,7 @@ import tachiyomi.presentation.core.util.selectedBackground
 
 @Composable
 fun MangaChapterListItem(
+    grid: Boolean,
     title: String,
     date: String?,
     readProgress: String?,
@@ -202,6 +203,7 @@ fun MangaChapterListItem(
                         }
                     }
                 }
+                if (!grid) actions?.invoke()
                 ChapterDownloadIndicator(
                     enabled = downloadIndicatorEnabled,
                     modifier = Modifier.padding(start = 4.dp),
@@ -210,7 +212,7 @@ fun MangaChapterListItem(
                     onClick = { onDownloadClick?.invoke(it) },
                 )
             }
-            actions?.invoke()
+            if (grid) actions?.invoke()
         }
     }
 }

@@ -451,8 +451,11 @@ private fun SceneListItem(
                     )
                 }
             }
+            if (!grid) SavedButtons(item = item, saved = saved)
         }
-        SavedButtons(item = item, saved = saved, modifier = Modifier.padding(horizontal = 8.dp))
+        if (grid) {
+            SavedButtons(item = item, saved = saved, modifier = Modifier.padding(horizontal = 8.dp))
+        }
         HorizontalDivider()
     }
 }
