@@ -45,7 +45,8 @@ section { padding-top: var(--section-gap-s); }
 .hero { padding-top: 0; }
 .hero h1 { font-size: clamp(3.25rem, 10vw, 9.5rem); max-width: none; }
 .hero .container { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2xl); align-items: center; padding-block: var(--space-xl); }
-.hero .lead { margin-top: var(--space-lg); max-width: 32ch; color: var(--color-ink); }
+.hero .lead { margin-top: var(--space-lg); max-width: 38ch; text-wrap: balance; color: var(--color-ink); }
+.nowrap { white-space: nowrap; }
 .actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-xl); }
 .adult { margin-top: var(--space-lg); font-size: var(--text-md); max-width: 46ch; }
 .shot { border: var(--rule-hair) solid var(--color-rule-2); }
