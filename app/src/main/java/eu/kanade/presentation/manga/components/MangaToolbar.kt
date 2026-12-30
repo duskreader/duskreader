@@ -48,6 +48,10 @@ fun MangaToolbar(
     backgroundAlphaProvider: () -> Float,
     modifier: Modifier = Modifier,
 ) {
+    var layoutDialog by remember { mutableStateOf(false) }
+    if (layoutDialog) {
+        EntryLayoutSheet(onDismiss = { layoutDialog = false })
+    }
     val isActionMode = actionModeCounter > 0
     AppBar(
         titleContent = {
@@ -108,6 +112,12 @@ fun MangaToolbar(
                             icon = MaterialSymbols.Rounded.FilterList,
                             iconTint = filterTint,
                             onClick = onClickFilter,
+                        ),
+                    )
+                    add(
+                        AppBar.OverflowAction(
+                            title = stringResource(MR.strings.entry_layout),
+                            onClick = { layoutDialog = true },
                         ),
                     )
                     add(

@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -48,9 +47,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import eu.kanade.domain.ui.PortraitStyle
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.tachiyomi.ui.manga.MangaViewModel
+import mihon.app.di.appGraph
 import mihon.domain.pornhwadb.model.SeriesCharacter
 import mihon.domain.pornhwadb.model.SeriesDetails
 import mihon.domain.pornhwadb.model.SeriesScene
@@ -66,6 +67,7 @@ import mihon.icons.materialsymbols.rounded.Search
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.presentation.core.util.secondaryItemAlpha
 
 private const val MAX_FACES = 3
@@ -131,6 +133,7 @@ fun FindSeriesButton(
 fun LazyListScope.seriesCharacters(
     details: SeriesDetails,
     width: Dp,
+    grid: Boolean,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     onCharacterClick: (SeriesCharacter) -> Unit,
@@ -143,7 +146,22 @@ fun LazyListScope.seriesCharacters(
             CharactersHeader(count = characters.size, expanded = expanded, onExpandedChange = onExpandedChange)
         }
     }
-    if (expanded) {
+    if (expanded && !grid) {
+        items(count = characters.size, key = { "person-${characters[it].id}" }) { index ->
+            val character = characters[index]
+            Row(
+                modifier = Modifier.fillMaxWidth().clickable { onCharacterClick(character) }.padding(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                CharacterPortrait(character, Modifier.width(72.dp))
+                Column {
+                    Text(character.name, style = MaterialTheme.typography.titleMedium)
+                    character.role?.let { Text(it, style = MaterialTheme.typography.labelLarge) }
+                    character.description?.let { Text(it) }
+                }
+            }
+        }
+    } else if (expanded) {
         val rowWidth = width - CHARACTERS_PADDING * 2 + CHARACTER_SPACING
         val columns = (rowWidth / (MIN_CHARACTER_WIDTH + CHARACTER_SPACING)).toInt().coerceAtLeast(1)
         items(
@@ -249,13 +267,7 @@ private fun CharacterCell(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         CharacterPeek(characters = characters, index = index) {
-            Portrait(
-                character = character,
-                shape = MaterialTheme.shapes.medium,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(3f / 4f),
-            )
+            CharacterPortrait(character, Modifier.fillMaxWidth())
         }
         Text(
             text = character.name,
@@ -273,12 +285,24 @@ private fun CharacterCell(
     }
 }
 
+@Composable
+fun CharacterPortrait(character: SeriesCharacter, modifier: Modifier = Modifier) {
+    val style = LocalContext.current.appGraph.uiPreferences.portraitStyle.collectAsState().value
+    Portrait(
+        character = character,
+        shape = if (style == PortraitStyle.Circle) CircleShape else MaterialTheme.shapes.medium,
+        modifier = modifier.aspectRatio(if (style == PortraitStyle.Full) 3f / 4f else 1f),
+        contentScale = if (style == PortraitStyle.Full) ContentScale.Fit else ContentScale.Crop,
+    )
+}
+
 /** The character's image over their initial, which shows while there is no image. */
 @Composable
 fun Portrait(
     character: SeriesCharacter,
     shape: Shape,
     modifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.Crop,
 ) {
     Box(
         modifier = modifier
@@ -294,7 +318,7 @@ fun Portrait(
         AsyncImage(
             model = character.image,
             contentDescription = null,
-            contentScale = ContentScale.Crop,
+            contentScale = contentScale,
             alignment = Alignment.TopCenter,
             modifier = Modifier.fillMaxSize(),
         )
@@ -362,6 +386,7 @@ fun SceneCharacterFilter(
 }
 
 fun LazyListScope.sceneItems(
+    grid: Boolean,
     details: SeriesDetails,
     characterId: Long?,
     saved: SavedUi,
@@ -370,7 +395,7 @@ fun LazyListScope.sceneItems(
 ) {
     val charactersById = details.characters.associateBy { it.id }
     val scenes = details.scenes.filter { characterId == null || characterId in it.characterIds }
-    items(items = scenes, key = { "scene-${it.id}" }, contentType = { "scene" }) { scene ->
+    entryRows(scenes, grid, { "scene-${it.id}" }) { scene ->
         val item = getSavedItem(scene)
         SceneListItem(
             scene = scene,
@@ -381,13 +406,14 @@ fun LazyListScope.sceneItems(
                 // The source might not have the chapter
                 if (item.chapterId != null) onOpenChapter(item.chapterId) else saved.actions.onOpen(item)
             },
-            modifier = Modifier.animateItem(),
+            grid = grid,
         )
     }
 }
 
 @Composable
 private fun SceneListItem(
+    grid: Boolean,
     scene: SeriesScene,
     characters: List<SeriesCharacter>,
     item: SavedItem,
@@ -403,7 +429,11 @@ private fun SceneListItem(
                 .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            SceneFaces(characters = characters, modifier = Modifier.width(84.dp))
+            if (grid) {
+                SceneFaces(characters = characters, modifier = Modifier.width(48.dp))
+            } else {
+                SceneFaces(characters = characters, modifier = Modifier.width(84.dp))
+            }
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = item.title, style = MaterialTheme.typography.titleSmall)
                 if (characters.isNotEmpty()) {
@@ -421,8 +451,8 @@ private fun SceneListItem(
                     )
                 }
             }
-            SavedButtons(item = item, saved = saved)
         }
+        SavedButtons(item = item, saved = saved, modifier = Modifier.padding(horizontal = 8.dp))
         HorizontalDivider()
     }
 }

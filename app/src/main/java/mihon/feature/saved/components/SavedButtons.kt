@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
@@ -75,7 +76,7 @@ fun SavedButtons(
     val notes = item.getNotes(saved.data)
     val onOpen = { saved.actions.onOpen(item) }
 
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+    FlowRow(modifier = modifier) {
         if (item.scene != null) {
             HoldIconButton(
                 imageVector = MaterialSymbols.Rounded.Info,

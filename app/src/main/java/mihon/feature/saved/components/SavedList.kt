@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -24,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import eu.kanade.presentation.manga.components.entryRows
 import mihon.domain.saved.model.BookmarkType
 import mihon.domain.saved.model.SavedData
 import mihon.feature.saved.SavedItem
@@ -75,14 +75,15 @@ private fun Filter(
 }
 
 fun LazyListScope.savedItems(
+    grid: Boolean,
     items: List<SavedItem>,
     saved: SavedUi,
     onOpenChapter: (mangaId: Long, chapterId: Long) -> Unit,
 ) {
-    items(
-        items = items,
-        key = { "saved-${it.target.mangaId}-${it.target.sceneId}-${it.target.chapterNumber}-${it.chapterId}" },
-        contentType = { "saved" },
+    entryRows(
+        values = items,
+        grid = grid,
+        itemKey = { "saved-${it.target.mangaId}-${it.target.sceneId}-${it.target.chapterNumber}-${it.chapterId}" },
     ) { item ->
         SavedRow(
             item = item,
@@ -94,7 +95,6 @@ fun LazyListScope.savedItems(
                     saved.actions.onOpen(item)
                 }
             },
-            modifier = Modifier.animateItem(),
         )
     }
 }
@@ -149,8 +149,8 @@ private fun SavedRow(
                     )
                 }
             }
-            SavedButtons(item = item, saved = saved)
         }
+        SavedButtons(item = item, saved = saved)
         HorizontalDivider()
     }
 }

@@ -872,6 +872,14 @@
     <!-- Tracking Screen -->
     <string name="manga_tracking_tab">Tracking</string>
     <string name="saved_tab">Saved</string>
+    <string name="reader_characters">Characters</string>
+    <string name="entry_layout">Reading layout</string>
+    <string name="entry_portraits">Character portraits</string>
+    <string name="entry_circle">Circle</string>
+    <string name="entry_square">Square</string>
+    <string name="entry_full">Full picture</string>
+    <string name="entry_list">List</string>
+    <string name="entry_grid">Grid</string>
     <string name="saved_search_notes">Search notes</string>
     <string name="saved_no_notes">Your series and chapter notes will appear here</string>
     <string name="saved_chapter_note">Chapter note · %1$s</string>

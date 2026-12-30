@@ -32,7 +32,6 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
@@ -65,6 +64,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -89,6 +89,7 @@ import eu.kanade.presentation.manga.components.SceneCharacterFilter
 import eu.kanade.presentation.manga.components.SceneListStatus
 import eu.kanade.presentation.manga.components.SeriesGallery
 import eu.kanade.presentation.manga.components.SeriesGalleryButton
+import eu.kanade.presentation.manga.components.entryRows
 import eu.kanade.presentation.manga.components.getChapterRange
 import eu.kanade.presentation.manga.components.sceneItems
 import eu.kanade.presentation.manga.components.seriesCharacters
@@ -100,6 +101,7 @@ import eu.kanade.tachiyomi.ui.manga.ChapterList
 import eu.kanade.tachiyomi.ui.manga.MangaViewModel
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import kotlinx.datetime.LocalDate
+import mihon.app.di.appGraph
 import mihon.domain.pornhwadb.model.SeriesCharacter
 import mihon.domain.pornhwadb.model.SeriesDetails
 import mihon.feature.saved.SavedItemChapter
@@ -123,6 +125,7 @@ import tachiyomi.presentation.core.components.VerticalFastScroller
 import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.presentation.core.util.shouldExpandFAB
 import tachiyomi.source.local.isLocal
 
@@ -209,7 +212,10 @@ fun MangaScreen(
             onWebViewLongClicked = onWebViewLongClicked,
             onTrackingClicked = onTrackingClicked,
             saved = saved,
-            seriesDetails = series.details,
+            seriesDetails = series.details.takeIf { series.enabled },
+            onCharacterClicked = onCharacterClicked,
+            onSeriesLinkClicked = onSeriesLinkClicked,
+            onFindSeriesClicked = onFindSeriesClicked,
             onTagSearch = onTagSearch,
             onCopyTagToClipboard = onCopyTagToClipboard,
             onFilterClicked = onFilterButtonClicked,
@@ -297,6 +303,9 @@ private fun MangaScreenSmallImpl(
     onTrackingClicked: () -> Unit,
     saved: SavedUi,
     seriesDetails: SeriesDetails?,
+    onCharacterClicked: (SeriesCharacter) -> Unit,
+    onSeriesLinkClicked: (String) -> Unit,
+    onFindSeriesClicked: () -> Unit,
 
     // For tags menu
     onTagSearch: (String) -> Unit,
@@ -332,6 +341,15 @@ private fun MangaScreenSmallImpl(
     onAllChapterSelected: (Boolean) -> Unit,
     onInvertSelection: () -> Unit,
 ) {
+    var selectedTab by rememberSaveable { mutableStateOf(MangaTab.Chapters) }
+    var charactersExpanded by rememberSaveable { mutableStateOf(false) }
+    val getSceneTitle = getChapterRange()
+    val phoneWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+    val preferences = LocalContext.current.appGraph.uiPreferences
+    val characterGrid by preferences.characterGrid.collectAsState()
+    val chapterGrid by preferences.chapterGrid.collectAsState()
+    val sceneGrid by preferences.sceneGrid.collectAsState()
+    val savedGrid by preferences.savedGrid.collectAsState()
     val chapterListState = rememberLazyListState()
 
     val (chapters, listItem, isAnySelected) = remember(state) {
@@ -484,6 +502,70 @@ private fun MangaScreenSmallImpl(
                         )
                     }
 
+                    if (seriesDetails != null) {
+                        seriesCharacters(
+                            grid = characterGrid,
+                            details = seriesDetails,
+                            width = phoneWidth,
+                            expanded = charactersExpanded,
+                            onExpandedChange = { charactersExpanded = it },
+                            onCharacterClick = onCharacterClicked,
+                            onCreditClick = { onSeriesLinkClicked(seriesDetails.url) },
+                            onChangeMatchClick = onFindSeriesClicked,
+                        )
+                    }
+                    item {
+                        MangaTabs(
+                            tabs = listOfNotNull(
+                                MangaTab.Chapters,
+                                MangaTab.Scenes.takeIf { !seriesDetails?.scenes.isNullOrEmpty() },
+                                MangaTab.Saved,
+                            ),
+                            sceneCount = seriesDetails?.scenes?.size,
+                            selected = selectedTab,
+                            onSelect = { if (!isAnySelected) selectedTab = it },
+                        )
+                    }
+                    if (selectedTab == MangaTab.Saved) {
+                        val savedEntries = getSavedItems(
+                            mangaId = state.manga.id,
+                            data = saved.data,
+                            chapters = state.chapters.map { it.chapter.toSavedItemChapter() },
+                            series = seriesDetails,
+                            getSceneTitle = getSceneTitle,
+                            includeUnbookmarked = true,
+                        )
+                        if (savedEntries.isEmpty()) {
+                            item { Text(stringResource(MR.strings.saved_empty_entry), Modifier.padding(16.dp)) }
+                        }
+                        savedItems(grid = savedGrid, items = savedEntries, saved = saved) { _, id ->
+                            state.chapters.find { it.id == id }?.let { onChapterClicked(it.chapter) }
+                        }
+                        return@LazyColumn
+                    }
+                    if (selectedTab == MangaTab.Scenes && seriesDetails != null) {
+                        sceneItems(
+                            grid = sceneGrid,
+                            details = seriesDetails,
+                            characterId = null,
+                            saved = saved,
+                            getSavedItem = { scene ->
+                                scene.toSavedItem(
+                                    mangaId = state.manga.id,
+                                    title = getSceneTitle(scene),
+                                    data = saved.data,
+                                    series = seriesDetails,
+                                    chapterId = state.chapters.find {
+                                        it.chapter.chapterNumber == scene.chapterStart
+                                    }?.id,
+                                )
+                            },
+                            onOpenChapter = { id ->
+                                state.chapters.find { it.id == id }?.let { onChapterClicked(it.chapter) }
+                            },
+                        )
+                        return@LazyColumn
+                    }
                     item(
                         key = MangaScreenItem.CHAPTER_HEADER,
                         contentType = MangaScreenItem.CHAPTER_HEADER,
@@ -497,6 +579,7 @@ private fun MangaScreenSmallImpl(
                     }
 
                     sharedChapterItems(
+                        grid = chapterGrid,
                         manga = state.manga,
                         chapters = listItem,
                         isAnyChapterSelected = state.selectedChapters.isNotEmpty(),
@@ -593,6 +676,11 @@ fun MangaScreenLargeImpl(
     val insetPadding = WindowInsets.systemBars.only(WindowInsetsSides.Horizontal).asPaddingValues()
     var topBarHeight by remember { mutableIntStateOf(0) }
 
+    val preferences = LocalContext.current.appGraph.uiPreferences
+    val characterGrid by preferences.characterGrid.collectAsState()
+    val chapterGrid by preferences.chapterGrid.collectAsState()
+    val sceneGrid by preferences.sceneGrid.collectAsState()
+    val savedGrid by preferences.savedGrid.collectAsState()
     val chapterListState = rememberLazyListState()
     val sceneListState = rememberLazyListState()
     val savedListState = rememberLazyListState()
@@ -736,6 +824,7 @@ fun MangaScreenLargeImpl(
                             }
                             if (seriesDetails != null) {
                                 seriesCharacters(
+                                    grid = characterGrid,
                                     details = seriesDetails,
                                     width = paneWidth,
                                     expanded = charactersExpanded,
@@ -822,6 +911,7 @@ fun MangaScreenLargeImpl(
                                                 }
                                             }
                                             savedItems(
+                                                grid = savedGrid,
                                                 items = items,
                                                 saved = saved,
                                                 onOpenChapter = { _, chapterId ->
@@ -860,6 +950,7 @@ fun MangaScreenLargeImpl(
                                                 )
                                             }
                                             sceneItems(
+                                                grid = sceneGrid,
                                                 details = seriesDetails,
                                                 characterId = sceneCharacterId,
                                                 saved = saved,
@@ -905,6 +996,7 @@ fun MangaScreenLargeImpl(
                                             }
 
                                             sharedChapterItems(
+                                                grid = chapterGrid,
                                                 manga = state.manga,
                                                 chapters = listItem,
                                                 isAnyChapterSelected = state.selectedChapters.isNotEmpty(),
@@ -1061,6 +1153,7 @@ private fun SharedMangaBottomActionMenu(
 }
 
 private fun LazyListScope.sharedChapterItems(
+    grid: Boolean,
     manga: Manga,
     chapters: List<ChapterList>,
     isAnyChapterSelected: Boolean,
@@ -1075,15 +1168,15 @@ private fun LazyListScope.sharedChapterItems(
     saved: SavedUi,
     seriesDetails: SeriesDetails?,
 ) {
-    items(
-        items = chapters,
-        key = { item ->
+    entryRows(
+        values = chapters,
+        grid = grid,
+        itemKey = { item ->
             when (item) {
                 is ChapterList.MissingCount -> "missing-count-${item.id}"
                 is ChapterList.Item -> "chapter-${item.id}"
             }
         },
-        contentType = { MangaScreenItem.CHAPTER },
     ) { item ->
         val haptic = LocalHapticFeedback.current
 

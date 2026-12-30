@@ -38,6 +38,7 @@ import eu.kanade.tachiyomi.ui.home.TopLevelRoute
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import kotlinx.coroutines.launch
+import mihon.app.di.appGraph
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MangaRoute
 import mihon.domain.saved.model.SavedData
@@ -49,11 +50,13 @@ import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
+import tachiyomi.presentation.core.util.collectAsState
 
 /** The bookmarked chapters and scenes of all entries. */
 @Composable
 fun BookmarksTab() {
     val context = LocalContext.current
+    val savedGrid by context.appGraph.uiPreferences.savedGrid.collectAsState()
     val navigator = LocalNavigator.current
     val scope = rememberCoroutineScope()
     val savedViewModel = metroViewModel<SavedViewModel>()
@@ -141,6 +144,7 @@ fun BookmarksTab() {
                         EntryHeader(entry = entry, onClick = { navigator.push(MangaRoute(mangaId)) })
                     }
                     savedItems(
+                        grid = savedGrid,
                         items = items,
                         saved = SavedUi(
                             data = savedState.saved[mangaId] ?: SavedData(),
