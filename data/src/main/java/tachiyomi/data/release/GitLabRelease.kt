@@ -10,7 +10,7 @@ private const val UNIVERSAL = "universal"
 data class GitLabRelease(
     @SerialName("tag_name")
     val version: String,
-    val description: String,
+    val description: String? = null,
     val assets: Assets,
     @SerialName("_links")
     val links: Links,
@@ -23,12 +23,12 @@ data class GitLabRelease(
      */
     fun toRelease(supportedAbis: List<String>): Release? {
         val apk = (supportedAbis + UNIVERSAL).firstNotNullOfOrNull { abi ->
-            assets.links.find { it.name.endsWith("-$abi.apk") }
+            assets.links.find { it.name.endsWith("-$abi.apk") && it.url.startsWith("https://") }
         }
         return apk?.let {
             Release(
                 version = version,
-                info = description,
+                info = description.orEmpty(),
                 releaseLink = links.self,
                 downloadLink = it.url,
             )

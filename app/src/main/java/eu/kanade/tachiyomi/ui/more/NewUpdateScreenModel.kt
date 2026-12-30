@@ -99,7 +99,12 @@ class NewUpdateScreenModel(
             }
         }
 
-        val response = network.client.newCachelessCallWithProgress(GET(downloadLink), progressListener).awaitSuccess()
+        // A slow connection can take longer than a request normally may
+        val client = network.client.newBuilder()
+            .callTimeout(Duration.ZERO)
+            .followSslRedirects(false)
+            .build()
+        val response = client.newCachelessCallWithProgress(GET(downloadLink), progressListener).awaitSuccess()
         response.body.source().saveTo(apkFile)
     }
 
