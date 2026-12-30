@@ -2,6 +2,8 @@ package mihon.domain.pornhwadb.service
 
 import mihon.domain.pornhwadb.model.ReadingProgress
 import mihon.domain.pornhwadb.model.SeriesDetails
+import mihon.domain.pornhwadb.model.SeriesRating
+import mihon.domain.pornhwadb.model.SeriesReview
 import mihon.domain.pornhwadb.model.SeriesSearchResult
 import mihon.domain.pornhwadb.model.SimilarSeries
 
@@ -26,4 +28,18 @@ interface PornhwaDbService {
     suspend fun getReadingProgress(seriesId: Long): ReadingProgress?
 
     suspend fun setReadingProgress(seriesId: Long, progress: ReadingProgress)
+
+    suspend fun getRating(seriesId: Long): SeriesRating
+
+    /** @param value from 0.5 to 5, in steps of 0.5. */
+    suspend fun setRating(seriesId: Long, value: Double): SeriesRating
+
+    suspend fun deleteRating(seriesId: Long)
+
+    suspend fun isFavorite(seriesId: Long): Boolean
+
+    suspend fun setFavorite(seriesId: Long, isFavorite: Boolean)
+
+    /** What others wrote about a series, the newest first. */
+    suspend fun getReviews(seriesId: Long, page: Int): List<SeriesReview>
 }

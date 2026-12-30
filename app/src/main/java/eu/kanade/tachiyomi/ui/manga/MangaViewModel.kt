@@ -1169,6 +1169,7 @@ class MangaViewModel(
         data object FullCover : Dialog
         data class Character(val character: SeriesCharacter) : Dialog
         data object SeriesSearch : Dialog
+        data class SeriesOpinion(val details: SeriesDetails) : Dialog
     }
 
     fun dismissDialog() {
@@ -1189,6 +1190,10 @@ class MangaViewModel(
 
     fun showSeriesSearchDialog() {
         dialog.value = Dialog.SeriesSearch
+    }
+
+    fun showSeriesOpinionDialog() {
+        dialog.value = series.value.details?.let(Dialog::SeriesOpinion)
     }
 
     fun showCoverDialog() {

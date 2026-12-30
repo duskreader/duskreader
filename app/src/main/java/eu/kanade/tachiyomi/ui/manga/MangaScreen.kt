@@ -31,6 +31,7 @@ import eu.kanade.presentation.manga.components.CharacterDialog
 import eu.kanade.presentation.manga.components.DeleteChaptersDialog
 import eu.kanade.presentation.manga.components.MangaCoverDialog
 import eu.kanade.presentation.manga.components.ScanlatorFilterDialog
+import eu.kanade.presentation.manga.components.SeriesOpinionSheet
 import eu.kanade.presentation.manga.components.SeriesSearchDialog
 import eu.kanade.presentation.manga.components.SetIntervalDialog
 import eu.kanade.presentation.manga.components.SimilarSeriesUi
@@ -65,6 +66,7 @@ import mihon.core.navigation.MangaNotesRoute
 import mihon.core.navigation.MangaRoute
 import mihon.core.navigation.MigrationConfigRoute
 import mihon.core.navigation.Navigator
+import mihon.core.navigation.SiteRoute
 import mihon.core.navigation.TrackInfoDialogRoute
 import mihon.core.navigation.WebViewRoute
 import mihon.domain.pornhwadb.model.withoutBracketedNotes
@@ -185,6 +187,7 @@ fun MangaScreen(
         onCharacterClicked = viewModel::showCharacterDialog,
         onSeriesLinkClicked = { context.openInBrowser(it) },
         onFindSeriesClicked = viewModel::showSeriesSearchDialog,
+        onRateSeriesClicked = viewModel::showSeriesOpinionDialog,
         onRetrySeriesClicked = viewModel::retrySeriesSync,
         similar = SimilarSeriesUi(
             state = similarState,
@@ -272,6 +275,17 @@ fun MangaScreen(
                 onSelect = {
                     viewModel.linkSeries(it.id)
                     onDismissRequest()
+                },
+                onDismissRequest = onDismissRequest,
+            )
+        }
+
+        is MangaViewModel.Dialog.SeriesOpinion -> {
+            SeriesOpinionSheet(
+                details = dialog.details,
+                onOpenWebsite = {
+                    onDismissRequest()
+                    navigator.push(SiteRoute(dialog.details.url))
                 },
                 onDismissRequest = onDismissRequest,
             )

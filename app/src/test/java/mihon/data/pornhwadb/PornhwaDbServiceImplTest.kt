@@ -11,6 +11,8 @@ import kotlinx.coroutines.test.runTest
 import mihon.domain.pornhwadb.model.ReadingProgress
 import mihon.domain.pornhwadb.model.ReadingStatus
 import mihon.domain.pornhwadb.model.SeriesCharacter
+import mihon.domain.pornhwadb.model.SeriesRating
+import mihon.domain.pornhwadb.model.SeriesReview
 import mihon.domain.pornhwadb.model.SeriesScene
 import mihon.domain.pornhwadb.model.SeriesSearchResult
 import mihon.domain.pornhwadb.model.SimilarSeries
@@ -19,11 +21,22 @@ import okhttp3.Interceptor
 import okio.Buffer
 import org.junit.jupiter.api.Test
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 class PornhwaDbServiceImplTest {
 
     private val server = FakeTrackerServer { request ->
-        if ("tracking" in request.url.encodedPath) {
+        val path = request.url.encodedPath
+        if (path.endsWith("/rating") && request.method == "GET") {
+            """{"data": {"rating": 4, "pendingRating": 4.5}}"""
+        } else if (path.endsWith("/rating")) {
+            """{"data": {"rating": 3.5, "moderationStatus": "accepted"}}"""
+        } else if (path.endsWith("/favorite")) {
+            """{"data": {"favorited": true}}"""
+        } else if (path.endsWith("/reviews")) {
+            """{"data": [{"id": 1, "reviewText": "Good", "isEdited": false, "userDisplayName": "Reader",
+                "userRating": 4.5, "createdAt": "2026-01-01T00:00:00Z", "updatedAt": "2026-01-01T00:00:00Z"}]}"""
+        } else if ("tracking" in path) {
             """{"data": [{"pornhwa": {"id": 7}, "status": "plan_to_read", "currentChapter": null, "isPrivate": true}]}"""
         } else if (request.url.encodedPath.endsWith("/similar")) {
             """{"data": [{"id": 8, "title": "Other", "coverImage": null, "authors": ["Author"], "artists": [],
@@ -77,6 +90,32 @@ class PornhwaDbServiceImplTest {
         server.lastRequest.url.toString() shouldBe "https://pornhwadb.com/api/v1/me/tracking/7"
         val body = Buffer().also { server.lastRequest.body!!.writeTo(it) }.readUtf8()
         body shouldBe """{"status":"reading","currentChapter":12,"isPrivate":true}"""
+    }
+
+    @Test
+    fun `reads and sends what the user thinks of a series`() = runTest {
+        service.getRating(7) shouldBe SeriesRating(4.5, isPending = true)
+        service.isFavorite(7) shouldBe true
+
+        service.setRating(7, 3.5) shouldBe SeriesRating(3.5, isPending = false)
+        server.lastRequest.method shouldBe "PATCH"
+        server.lastRequest.url.encodedPath shouldBe "/api/v1/me/tracking/7/rating"
+        Buffer().also { server.lastRequest.body!!.writeTo(it) }.readUtf8() shouldBe """{"rating":3.5}"""
+
+        service.setFavorite(7, isFavorite = true)
+        server.lastRequest.method shouldBe "PUT"
+        service.setFavorite(7, isFavorite = false)
+        server.lastRequest.method shouldBe "DELETE"
+        // The API rejects a body for these
+        server.lastRequest.body?.contentLength() shouldBe 0
+    }
+
+    @Test
+    fun `reads reviews`() = runTest {
+        service.getReviews(7, page = 2) shouldContainExactly listOf(
+            SeriesReview(1, "Good", "Reader", 4.5, Instant.parse("2026-01-01T00:00:00Z")),
+        )
+        server.lastRequest.url.queryParameter("page") shouldBe "2"
     }
 
     @Test

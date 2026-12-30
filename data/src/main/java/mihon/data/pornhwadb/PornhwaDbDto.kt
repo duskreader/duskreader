@@ -4,9 +4,12 @@ import kotlinx.serialization.Serializable
 import mihon.domain.pornhwadb.model.ReadingProgress
 import mihon.domain.pornhwadb.model.ReadingStatus
 import mihon.domain.pornhwadb.model.SeriesCharacter
+import mihon.domain.pornhwadb.model.SeriesRating
+import mihon.domain.pornhwadb.model.SeriesReview
 import mihon.domain.pornhwadb.model.SeriesScene
 import mihon.domain.pornhwadb.model.SeriesSearchResult
 import mihon.domain.pornhwadb.model.SimilarSeries
+import kotlin.time.Instant
 
 @Serializable
 internal data class PornhwaDbResponse<T>(val data: T)
@@ -68,6 +71,33 @@ internal data class ReadingProgressUpdateDto(
     val currentChapter: Int?,
     val isPrivate: Boolean,
 )
+
+@Serializable
+internal data class RatingDto(val rating: Double? = null, val pendingRating: Double? = null) {
+    fun toSeriesRating() = SeriesRating(value = pendingRating ?: rating, isPending = pendingRating != null)
+}
+
+@Serializable
+internal data class RatingUpdateDto(val rating: Double)
+
+@Serializable
+internal data class RatingUpdateResultDto(val rating: Double, val moderationStatus: String) {
+    fun toSeriesRating() = SeriesRating(value = rating, isPending = moderationStatus == "pending")
+}
+
+@Serializable
+internal data class FavoriteDto(val favorited: Boolean)
+
+@Serializable
+internal data class ReviewDto(
+    val id: Long,
+    val reviewText: String,
+    val userDisplayName: String? = null,
+    val userRating: Double? = null,
+    val createdAt: Instant,
+) {
+    fun toSeriesReview() = SeriesReview(id, reviewText, userDisplayName, userRating, createdAt)
+}
 
 @Serializable
 internal data class SeriesDto(

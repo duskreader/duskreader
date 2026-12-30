@@ -5,6 +5,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import mihon.domain.pornhwadb.model.ReadingProgress
 import mihon.domain.pornhwadb.model.SeriesDetails
+import mihon.domain.pornhwadb.model.SeriesRating
+import mihon.domain.pornhwadb.model.SeriesReview
 import mihon.domain.pornhwadb.model.SeriesSearchResult
 import mihon.domain.pornhwadb.model.SimilarSeries
 import mihon.domain.pornhwadb.repository.SeriesDetailsRepository
@@ -41,6 +43,8 @@ internal class FakePornhwaDbService : PornhwaDbService {
     var lastQuery: String? = null
     var detailsRequests = 0
     val progress = mutableMapOf<Long, ReadingProgress>()
+    private val ratings = mutableMapOf<Long, Double>()
+    private val favorites = mutableSetOf<Long>()
 
     override suspend fun search(query: String): List<SeriesSearchResult> {
         lastQuery = query
@@ -65,6 +69,25 @@ internal class FakePornhwaDbService : PornhwaDbService {
     override suspend fun setReadingProgress(seriesId: Long, progress: ReadingProgress) {
         this.progress[seriesId] = progress
     }
+
+    override suspend fun getRating(seriesId: Long): SeriesRating = SeriesRating(ratings[seriesId], isPending = false)
+
+    override suspend fun setRating(seriesId: Long, value: Double): SeriesRating {
+        ratings[seriesId] = value
+        return getRating(seriesId)
+    }
+
+    override suspend fun deleteRating(seriesId: Long) {
+        ratings -= seriesId
+    }
+
+    override suspend fun isFavorite(seriesId: Long): Boolean = seriesId in favorites
+
+    override suspend fun setFavorite(seriesId: Long, isFavorite: Boolean) {
+        if (isFavorite) favorites += seriesId else favorites -= seriesId
+    }
+
+    override suspend fun getReviews(seriesId: Long, page: Int): List<SeriesReview> = emptyList()
 }
 
 internal fun seriesDetails(seriesId: Long, fetchedAt: Instant) = SeriesDetails(

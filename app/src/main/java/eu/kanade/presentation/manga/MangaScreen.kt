@@ -158,6 +158,7 @@ fun MangaScreen(
     onCharacterClicked: (SeriesCharacter) -> Unit,
     onSeriesLinkClicked: (url: String) -> Unit,
     onFindSeriesClicked: () -> Unit,
+    onRateSeriesClicked: () -> Unit,
     onRetrySeriesClicked: () -> Unit,
     similar: SimilarSeriesUi,
 
@@ -223,6 +224,7 @@ fun MangaScreen(
             onCharacterClicked = onCharacterClicked,
             onSeriesLinkClicked = onSeriesLinkClicked,
             onFindSeriesClicked = onFindSeriesClicked,
+            onRateSeriesClicked = onRateSeriesClicked,
             onTagSearch = onTagSearch,
             onCopyTagToClipboard = onCopyTagToClipboard,
             onFilterClicked = onFilterButtonClicked,
@@ -267,6 +269,7 @@ fun MangaScreen(
             onCharacterClicked = onCharacterClicked,
             onSeriesLinkClicked = onSeriesLinkClicked,
             onFindSeriesClicked = onFindSeriesClicked,
+            onRateSeriesClicked = onRateSeriesClicked,
             onRetrySeriesClicked = onRetrySeriesClicked,
             similar = similar,
             onTagSearch = onTagSearch,
@@ -316,6 +319,7 @@ private fun MangaScreenSmallImpl(
     onCharacterClicked: (SeriesCharacter) -> Unit,
     onSeriesLinkClicked: (String) -> Unit,
     onFindSeriesClicked: () -> Unit,
+    onRateSeriesClicked: () -> Unit,
 
     // For tags menu
     onTagSearch: (String) -> Unit,
@@ -524,6 +528,7 @@ private fun MangaScreenSmallImpl(
                             expanded = charactersExpanded,
                             onExpandedChange = { charactersExpanded = it },
                             onCharacterClick = onCharacterClicked,
+                            onRateClick = onRateSeriesClicked,
                             onCreditClick = { onSeriesLinkClicked(seriesDetails.url) },
                             onChangeMatchClick = onFindSeriesClicked,
                         )
@@ -643,6 +648,7 @@ fun MangaScreenLargeImpl(
     onCharacterClicked: (SeriesCharacter) -> Unit,
     onSeriesLinkClicked: (url: String) -> Unit,
     onFindSeriesClicked: () -> Unit,
+    onRateSeriesClicked: () -> Unit,
     onRetrySeriesClicked: () -> Unit,
     similar: SimilarSeriesUi,
 
@@ -852,6 +858,7 @@ fun MangaScreenLargeImpl(
                                     expanded = charactersExpanded,
                                     onExpandedChange = { charactersExpanded = it },
                                     onCharacterClick = onCharacterClicked,
+                                    onRateClick = onRateSeriesClicked,
                                     onCreditClick = { onSeriesLinkClicked(seriesDetails.url) },
                                     onChangeMatchClick = onFindSeriesClicked,
                                 )

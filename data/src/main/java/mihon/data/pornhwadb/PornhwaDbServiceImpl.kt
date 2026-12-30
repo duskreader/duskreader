@@ -4,6 +4,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import eu.kanade.tachiyomi.network.DELETE
 import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.network.NetworkHelper
@@ -17,6 +18,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import mihon.domain.pornhwadb.model.ReadingProgress
 import mihon.domain.pornhwadb.model.SeriesDetails
+import mihon.domain.pornhwadb.model.SeriesRating
+import mihon.domain.pornhwadb.model.SeriesReview
 import mihon.domain.pornhwadb.model.SeriesSearchResult
 import mihon.domain.pornhwadb.model.SimilarSeries
 import mihon.domain.pornhwadb.service.PornhwaDbPreferences
@@ -127,6 +130,59 @@ class PornhwaDbServiceImpl(
             body = json.encodeToString(update).toRequestBody(jsonMime),
             cache = CacheControl.FORCE_NETWORK,
         )
+        send(request)
+    }
+
+    override suspend fun getRating(seriesId: Long): SeriesRating {
+        return get<RatingDto>(trackingUrl(seriesId, "rating")).toSeriesRating()
+    }
+
+    override suspend fun setRating(seriesId: Long, value: Double): SeriesRating {
+        val request = Request.Builder()
+            .url(trackingUrl(seriesId, "rating"))
+            .headers(headers())
+            .patch(json.encodeToString(RatingUpdateDto(value)).toRequestBody(jsonMime))
+            .build()
+        return withContext(Dispatchers.IO) {
+            with(json) {
+                trackingClient.awaitResponse(request)
+                    .parseAs<PornhwaDbResponse<RatingUpdateResultDto>>()
+                    .data
+                    .toSeriesRating()
+            }
+        }
+    }
+
+    override suspend fun deleteRating(seriesId: Long) {
+        send(DELETE(trackingUrl(seriesId, "rating").toString(), headers()))
+    }
+
+    override suspend fun isFavorite(seriesId: Long): Boolean {
+        return get<FavoriteDto>(trackingUrl(seriesId, "favorite")).favorited
+    }
+
+    override suspend fun setFavorite(seriesId: Long, isFavorite: Boolean) {
+        val url = trackingUrl(seriesId, "favorite").toString()
+        send(if (isFavorite) PUT(url, headers(), "{}".toRequestBody(jsonMime)) else DELETE(url, headers()))
+    }
+
+    override suspend fun getReviews(seriesId: Long, page: Int): List<SeriesReview> {
+        val url = SERIES_URL.newBuilder()
+            .addPathSegment(seriesId.toString())
+            .addPathSegment("reviews")
+            .addQueryParameter("page", page.toString())
+            .addQueryParameter("limit", REVIEW_PAGE_SIZE.toString())
+            .addQueryParameter("sort", "date")
+            .addQueryParameter("order", "desc")
+            .build()
+        return get<List<ReviewDto>>(url).map { it.toSeriesReview() }
+    }
+
+    private fun trackingUrl(seriesId: Long, path: String): HttpUrl {
+        return TRACKING_URL.newBuilder().addPathSegment(seriesId.toString()).addPathSegment(path).build()
+    }
+
+    private suspend fun send(request: Request) {
         withContext(Dispatchers.IO) { trackingClient.awaitResponse(request).close() }
     }
 
@@ -179,6 +235,7 @@ class PornhwaDbServiceImpl(
         private const val MAX_QUERY_LENGTH = 200
         private const val PAGE_SIZE = 100
         private const val MAX_SIMILAR_SERIES = 30
+        private const val REVIEW_PAGE_SIZE = 20
         private const val HTTP_TOO_MANY_REQUESTS = 429
     }
 }

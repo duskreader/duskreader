@@ -66,6 +66,7 @@ import mihon.icons.materialsymbols.rounded.KeyboardArrowDown
 import mihon.icons.materialsymbols.rounded.KeyboardArrowUp
 import mihon.icons.materialsymbols.rounded.Photo
 import mihon.icons.materialsymbols.rounded.Search
+import mihon.icons.materialsymbols.rounded.Star
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -140,6 +141,7 @@ fun LazyListScope.seriesCharacters(
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     onCharacterClick: (SeriesCharacter) -> Unit,
+    onRateClick: () -> Unit,
     onCreditClick: () -> Unit,
     onChangeMatchClick: () -> Unit,
 ) {
@@ -187,6 +189,14 @@ fun LazyListScope.seriesCharacters(
                 .animateItem()
                 .padding(horizontal = 4.dp),
         ) {
+            TextButton(onClick = onRateClick) {
+                Icon(
+                    imageVector = MaterialSymbols.Rounded.Star,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Text(text = stringResource(MR.strings.series_rate), modifier = Modifier.padding(start = 8.dp))
+            }
             TextButton(onClick = onCreditClick) {
                 Text(text = stringResource(MR.strings.series_credit))
             }
