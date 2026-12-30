@@ -14,9 +14,11 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ### Added
 - Make a category private: its entries are hidden everywhere in the app until you unlock them with your fingerprint or screen lock.
 - Coloured lines in the chapter list show which characters have a scene in which chapters. Hold them for the names, tap them for the scene.
+- In tablet UI, tap a character to see only the chapters they have a scene in, and tap again to see all chapters.
 - The statistics show the tags, characters and artists you read the most, this month, this year or in total.
-- See all saved images in one place, full screen, and go back to the exact page they were taken from.
-- Save what's on screen, a whole page or a cropped part of it to a chapter's images while reading.
+- See all saved images in one place, or those of an entry in its Images tab, full screen, and go back to the exact page they were taken from.
+- Save a panel to a chapter's images while reading, even if it runs on over several pages, or a whole page or the whole screen.
+- Add images from the device to the chapter you are reading.
 - Group bookmarked chapters and scenes from any series into collections, in your own order.
 - Choose portrait shapes and switch characters, chapters, scenes and saved items between lists and grids.
 - Rate a series, favorite it and read its reviews from an entry.

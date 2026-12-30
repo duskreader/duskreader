@@ -1,6 +1,6 @@
 package mihon.feature.pagecrop
 
-import android.graphics.PointF
+import androidx.compose.animation.core.animate
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,136 +20,138 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.util.lerp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.davemorrissey.labs.subscaleview.ImageSource
-import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.math.roundToInt
-import android.graphics.Rect as AndroidRect
 
-/**
- * Lets the user pick a part of [page].
- *
- * @param initialOffset How far down the page to start, from 0 to 1, as a page can be many screens tall.
- */
+/** What to crop from: [page], where it was open, and the pages around it that a selection can run on into. */
+@Immutable
+data class PageCrop(
+    val page: ReaderPage,
+    val pages: List<ReaderPage>,
+    /** How far down [page] to start, from 0 to 1, as a page can be many screens tall. */
+    val offset: Float,
+    /** Whether to start with all that a screen shows. */
+    val startsWithScreen: Boolean,
+)
+
+/** Lets the user pick a part of the pages in [crop]. */
 @Composable
 fun PageCropDialog(
-    page: ReaderPage,
-    initialOffset: Float,
-    onSave: (region: AndroidRect, offset: Float) -> Unit,
+    crop: PageCrop,
+    onSave: (region: IntRect) -> Unit,
     onDismissRequest: () -> Unit,
 ) {
     Dialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        val context = LocalContext.current
-        val state = rememberSaveable(page, saver = PageCropState.Saver) { PageCropState(initialOffset) }
-        var failed by remember(page) { mutableStateOf(false) }
-        // Zooming a page that was split or rotated for reading would crop something else, so this shows the page as it is
-        val imageView = remember(page) {
-            SubsamplingScaleImageView(context).apply {
-                setMinimumScaleType(SubsamplingScaleImageView.SCALE_TYPE_CUSTOM)
-                setPanLimit(SubsamplingScaleImageView.PAN_LIMIT_CENTER)
-                setOnImageEventListener(
-                    object : SubsamplingScaleImageView.DefaultOnImageEventListener() {
-                        override fun onReady() {
-                            state.setImageSize(Size(sWidth.toFloat(), sHeight.toFloat()))
-                        }
-
-                        override fun onImageLoadError(e: Exception) {
-                            logcat(LogPriority.ERROR, e)
-                            failed = true
-                        }
-                    },
-                )
-            }
-        }
-        DisposableEffect(imageView) { onDispose { imageView.recycle() } }
-        LaunchedEffect(imageView) {
+        val state = rememberSaveable(crop, saver = PageCropState.Saver) { PageCropState() }
+        val windowSize = LocalWindowInfo.current.containerSize
+        var strip by remember(crop) { mutableStateOf<PageStrip?>(null) }
+        var failed by remember(crop) { mutableStateOf(false) }
+        LaunchedEffect(crop) {
+            var opened: PageStrip? = null
             try {
-                val bytes = withContext(Dispatchers.IO) { page.stream!!().use { it.readBytes() } }
-                imageView.setImage(ImageSource.inputStream(bytes.inputStream()))
+                withContext(Dispatchers.IO) { opened = PageStrip.open(crop.pages, crop.page) }
+                opened?.let {
+                    state.setImageSize(
+                        size = Size(it.width.toFloat(), it.height),
+                        startCenter = it.getTop(crop.page, crop.offset),
+                        startSize = if (crop.startsWithScreen) 1f else INITIAL_SIZE,
+                        screenRatio = windowSize.height / windowSize.width.toFloat(),
+                    )
+                    strip = it
+                }
+                awaitCancellation()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e)
                 failed = true
+            } finally {
+                withContext(NonCancellable + Dispatchers.IO) { opened?.close() }
             }
         }
 
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.Black)
-                .onSizeChanged { state.setViewSize(Size(it.width.toFloat(), it.height.toFloat())) },
+                .systemBarsPadding(),
         ) {
-            AndroidView(
-                factory = { imageView },
-                modifier = Modifier.fillMaxSize(),
-                update = {
-                    if (state.isReady) {
-                        it.setMinScale(state.minScale)
-                        it.maxScale = state.maxScale
-                        it.setScaleAndCenter(state.scale, PointF(state.center.x, state.center.y))
-                    }
-                },
-            )
-            if (state.isReady) {
-                CropArea(state)
-            }
-            if (failed) {
-                Text(
-                    text = stringResource(MR.strings.reader_crop_error),
-                    color = Color.White,
-                    modifier = Modifier.align(Alignment.Center).padding(32.dp),
-                )
-            }
-            Row(
+            Box(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .systemBarsPadding()
-                    .padding(16.dp),
+                    .weight(1f)
+                    .clipToBounds()
+                    .onSizeChanged { state.setViewSize(Size(it.width.toFloat(), it.height.toFloat())) },
             ) {
+                strip?.let {
+                    if (state.isReady) {
+                        StripImage(it, state)
+                        CropArea(state)
+                    }
+                }
+                if (failed) {
+                    Text(
+                        text = stringResource(MR.strings.reader_crop_error),
+                        color = Color.White,
+                        modifier = Modifier.align(Alignment.Center).padding(32.dp),
+                    )
+                }
+            }
+            Row(modifier = Modifier.padding(16.dp)) {
                 FilledTonalButton(onClick = onDismissRequest) {
                     Text(text = stringResource(MR.strings.action_cancel))
                 }
                 Box(modifier = Modifier.weight(1f))
                 Button(
-                    onClick = {
-                        val region = state.region
-                        onSave(region, region.exactCenterY() / state.imageHeight)
-                    },
-                    enabled = state.isReady && !state.region.isEmpty,
+                    onClick = { onSave(state.region) },
+                    enabled = strip != null && state.isReady && !state.region.isEmpty,
                 ) {
                     Text(text = stringResource(MR.strings.action_save))
                 }
@@ -157,18 +160,87 @@ fun PageCropDialog(
     }
 }
 
-/** The part to keep, with everything around it darkened. One finger changes it, two move and zoom the page. */
+/** A piece of a page that is loaded by itself, as a whole page can be too large to draw at once. */
+private data class Tile(val index: Int, val row: Int, val sampleSize: Int) {
+    fun getSource(part: StripPart): IntRect {
+        val height = TILE_HEIGHT * sampleSize
+        return IntRect(0, row * height, part.width, minOf((row + 1) * height, part.height))
+    }
+}
+
+private const val TILE_HEIGHT = 1024
+
+@Composable
+private fun StripImage(strip: PageStrip, state: PageCropState) {
+    val loaded = remember(strip) { mutableStateMapOf<Tile, ImageBitmap>() }
+    val visible by remember(strip, state) { derivedStateOf { strip.parts.getTiles(state) } }
+    LaunchedEffect(strip, visible) {
+        for (tile in visible - loaded.keys) {
+            val bitmap = try {
+                withContext(Dispatchers.IO) {
+                    strip.decode(tile.index, tile.getSource(strip.parts[tile.index]), tile.sampleSize)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logcat(LogPriority.ERROR, e)
+                null
+            }
+            if (bitmap != null) loaded[tile] = bitmap.asImageBitmap()
+        }
+        // Until then the old ones fill in for those that are on their way
+        loaded.keys.retainAll(visible.toSet())
+    }
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        for ((tile, bitmap) in loaded.entries.sortedByDescending { it.key.sampleSize }) {
+            val part = strip.parts[tile.index]
+            val source = tile.getSource(part)
+            val topLeft = state.toView(Offset(0f, part.top + source.top * part.scale))
+            val bottomRight = state.toView(Offset(part.width * part.scale, part.top + source.bottom * part.scale))
+            val position = IntOffset(topLeft.x.roundToInt(), topLeft.y.roundToInt())
+            drawImage(
+                image = bitmap,
+                dstOffset = position,
+                // From the rounded edges, so no line shows between two tiles
+                dstSize = IntSize(
+                    width = bottomRight.x.roundToInt() - position.x,
+                    height = bottomRight.y.roundToInt() - position.y,
+                ),
+                filterQuality = FilterQuality.Medium,
+            )
+        }
+    }
+}
+
+private fun List<StripPart>.getTiles(state: PageCropState): List<Tile> = flatMapIndexed { index, part ->
+    val visible = state.visiblePageArea
+    if (part.bottom <= visible.top || part.top >= visible.bottom) return@flatMapIndexed emptyList()
+    var sampleSize = 1
+    while (state.scale * part.scale * sampleSize * 2 <= 1f) sampleSize *= 2
+    val height = TILE_HEIGHT * sampleSize
+    val top = ((visible.top - part.top) / part.scale).toInt().coerceIn(0, part.height - 1)
+    val bottom = ((visible.bottom - part.top) / part.scale).toInt().coerceIn(0, part.height - 1)
+    (top / height..bottom / height).map { Tile(index, it, sampleSize) }
+}
+
+/**
+ * The part to keep, with everything around it darkened. One finger changes it, two move and zoom the page. After an edge
+ * was moved there is room around it again, so it can go on past the end of the screen.
+ */
 @Composable
 private fun CropArea(state: PageCropState) {
     val handleColor = MaterialTheme.colorScheme.primaryContainer
+    val scope = rememberCoroutineScope()
     Canvas(
         modifier = Modifier
             .fillMaxSize()
             .pointerInput(state) {
                 val reach = 28.dp.toPx()
                 val minSize = 48.dp.toPx()
+                var fitting: Job? = null
                 awaitEachGesture {
                     val down = awaitFirstDown()
+                    fitting?.cancel()
                     val grab = state.grabAt(down.position, reach)
                     var isZooming = false
                     do {
@@ -187,6 +259,7 @@ private fun CropArea(state: PageCropState) {
                         }
                         event.changes.forEach { it.consume() }
                     } while (event.changes.any { it.pressed })
+                    if (grab != null && !grab.isWhole && !isZooming) fitting = scope.launch { state.fitArea() }
                 }
             },
     ) {
@@ -204,13 +277,18 @@ private fun CropArea(state: PageCropState) {
 }
 
 /** Which edges of the area a finger holds. It moves as a whole when it holds all of them. */
-internal data class CropGrab(val left: Boolean, val top: Boolean, val right: Boolean, val bottom: Boolean)
+internal data class CropGrab(val left: Boolean, val top: Boolean, val right: Boolean, val bottom: Boolean) {
+    val isWhole get() = left && top && right && bottom
+}
 
 /** Where the page is on the screen, and the [area] of the screen to keep. */
-internal class PageCropState(private val initialOffset: Float, private val initialPageArea: Rect? = null) {
+internal class PageCropState(private val initialPageArea: Rect? = null) {
 
     private var viewSize = Size.Zero
     private var imageSize = Size.Zero
+    private var startCenter = 0f
+    private var startSize = 1f
+    private var screenRatio = 1f
 
     var isReady by mutableStateOf(false)
         private set
@@ -223,14 +301,20 @@ internal class PageCropState(private val initialOffset: Float, private val initi
     var area by mutableStateOf(Rect.Zero)
         private set
 
-    val minScale get() = minOf(viewSize.width / imageSize.width, viewSize.height / imageSize.height)
-    val maxScale get() = maxOf(MAX_ZOOM, minScale * MAX_ZOOM)
-    val imageHeight get() = imageSize.height
+    /** Shows all of the page at once, unless that would make it too narrow to see anything. */
+    private val minScale: Float
+        get() {
+            val height = minOf(imageSize.height, imageSize.width * MAX_VISIBLE_RATIO)
+            return minOf(viewSize.width / imageSize.width, viewSize.height / height)
+        }
+    private val maxScale get() = maxOf(MAX_ZOOM, minScale * MAX_ZOOM)
+
+    val visiblePageArea get() = Rect(toPage(Offset.Zero), toPage(Offset(viewSize.width, viewSize.height)))
 
     /** The part of the page in [area]. */
-    val region: AndroidRect
+    val region: IntRect
         get() = getPageArea().let {
-            AndroidRect(
+            IntRect(
                 it.left.roundToInt().coerceIn(0, imageSize.width.toInt()),
                 it.top.roundToInt().coerceIn(0, imageSize.height.toInt()),
                 it.right.roundToInt().coerceIn(0, imageSize.width.toInt()),
@@ -238,8 +322,16 @@ internal class PageCropState(private val initialOffset: Float, private val initi
             )
         }
 
-    fun setImageSize(size: Size) {
+    /**
+     * It starts [startCenter] down the page, with [startSize] of what a screen shows.
+     *
+     * @param screenRatio the height of the screen by its width. The crop itself has less room.
+     */
+    fun setImageSize(size: Size, startCenter: Float, startSize: Float, screenRatio: Float) {
         imageSize = size
+        this.startCenter = startCenter
+        this.startSize = startSize
+        this.screenRatio = screenRatio
         if (viewSize != Size.Zero) start()
     }
 
@@ -259,27 +351,38 @@ internal class PageCropState(private val initialOffset: Float, private val initi
             isReady = true
             return
         }
-        val screenHeight = imageSize.width * viewSize.height / viewSize.width
-        val height = minOf(imageSize.height, screenHeight) * INITIAL_SIZE
-        val top = (imageSize.height * initialOffset - height / 2).coerceIn(0f, imageSize.height - height)
-        val width = imageSize.width * INITIAL_SIZE
+        val screenHeight = imageSize.width * screenRatio
+        val height = minOf(imageSize.height, screenHeight) * startSize
+        val top = (startCenter - height / 2).coerceIn(0f, imageSize.height - height)
+        val width = imageSize.width * startSize
         show(Rect(Offset((imageSize.width - width) / 2, top), Size(width, height)))
         isReady = true
     }
 
     private fun show(pageArea: Rect) {
-        scale = minOf(
-            viewSize.width * INITIAL_SIZE / pageArea.width,
-            viewSize.height * INITIAL_SIZE / pageArea.height,
-        ).coerceIn(minScale, maxScale)
-        center = pageArea.center
-        area = Rect(
-            offset = Offset(
-                viewSize.width,
-                viewSize.height,
-            ) / 2f - Offset(pageArea.width, pageArea.height) * scale / 2f,
-            size = pageArea.size * scale,
-        )
+        val shown = pageArea.intersect(Rect(Offset.Zero, imageSize)).takeUnless { it.isEmpty } ?: pageArea
+        scale = getFittingScale(shown)
+        center = shown.center
+        area = toView(shown)
+    }
+
+    private fun getFittingScale(pageArea: Rect): Float = minOf(
+        viewSize.width * INITIAL_SIZE / pageArea.width,
+        viewSize.height * INITIAL_SIZE / pageArea.height,
+    ).coerceIn(minScale, maxScale)
+
+    /** Moves the page so that [area] is in the middle again, without what lies outside of the page. */
+    suspend fun fitArea() {
+        val pageArea = getPageArea().intersect(Rect(Offset.Zero, imageSize))
+        if (pageArea.isEmpty) return
+        val oldScale = scale
+        val oldCenter = center
+        val newScale = getFittingScale(pageArea)
+        animate(initialValue = 0f, targetValue = 1f) { progress, _ ->
+            scale = lerp(oldScale, newScale, progress)
+            center = lerp(oldCenter, pageArea.center, progress)
+            area = toView(pageArea)
+        }
     }
 
     private fun getPageArea(): Rect = Rect(toPage(area.topLeft), toPage(area.bottomRight))
@@ -287,6 +390,10 @@ internal class PageCropState(private val initialOffset: Float, private val initi
     private fun toPage(point: Offset): Offset {
         return center + (point - Offset(viewSize.width, viewSize.height) / 2f) / scale
     }
+
+    fun toView(point: Offset): Offset = (point - center) * scale + Offset(viewSize.width, viewSize.height) / 2f
+
+    private fun toView(pageArea: Rect): Rect = Rect(toView(pageArea.topLeft), toView(pageArea.bottomRight))
 
     /** Null outside of [area], where a finger moves the page. */
     fun grabAt(point: Offset, reach: Float): CropGrab? {
@@ -302,10 +409,10 @@ internal class PageCropState(private val initialOffset: Float, private val initi
     }
 
     fun drag(grab: CropGrab, pan: Offset, minSize: Float) {
-        if (grab.left && grab.right && grab.top && grab.bottom) {
+        if (grab.isWhole) {
             area = area.translate(
-                translateX = pan.x.coerceIn(-area.left, viewSize.width - area.right),
-                translateY = pan.y.coerceIn(-area.top, viewSize.height - area.bottom),
+                translateX = pan.x.coerceIn(minOf(-area.left, 0f), maxOf(viewSize.width - area.right, 0f)),
+                translateY = pan.y.coerceIn(minOf(-area.top, 0f), maxOf(viewSize.height - area.bottom, 0f)),
             )
             return
         }
@@ -330,18 +437,19 @@ internal class PageCropState(private val initialOffset: Float, private val initi
 
     companion object {
         private const val MAX_ZOOM = 8f
-        private const val INITIAL_SIZE = 0.8f
+        private const val MAX_VISIBLE_RATIO = 5f
 
         val Saver = listSaver<PageCropState, Float>(
             save = { state ->
                 val pageArea = if (state.isReady) state.getPageArea() else state.initialPageArea
-                listOf(state.initialOffset) +
-                    pageArea?.let { listOf(it.left, it.top, it.right, it.bottom) }.orEmpty()
+                pageArea?.let { listOf(it.left, it.top, it.right, it.bottom) }.orEmpty()
             },
             restore = { saved ->
-                val pageArea = if (saved.size > 1) Rect(saved[1], saved[2], saved[3], saved[4]) else null
-                PageCropState(saved[0], pageArea)
+                PageCropState(Rect(saved[0], saved[1], saved[2], saved[3]))
             },
         )
     }
 }
+
+/** How much of the screen what is picked takes up. */
+private const val INITIAL_SIZE = 0.8f

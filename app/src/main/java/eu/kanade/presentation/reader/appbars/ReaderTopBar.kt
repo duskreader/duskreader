@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Color
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.AddImage
 import mihon.icons.materialsymbols.rounded.Bookmark
 import mihon.icons.materialsymbols.rounded.Group
 import mihon.icons.materialsymbols.rounded.PhotoCamera
@@ -25,6 +26,7 @@ fun ReaderTopBar(
     onOpenInBrowser: (() -> Unit)?,
     onShare: (() -> Unit)?,
     onCapture: () -> Unit,
+    onAddImages: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     AppBar(
@@ -55,9 +57,16 @@ fun ReaderTopBar(
                     )
                     add(
                         AppBar.Action(
-                            title = stringResource(MR.strings.reader_capture),
+                            title = stringResource(MR.strings.reader_crop),
                             icon = MaterialSymbols.Rounded.PhotoCamera,
                             onClick = onCapture,
+                        ),
+                    )
+                    add(
+                        AppBar.Action(
+                            title = stringResource(MR.strings.saved_add_images),
+                            icon = MaterialSymbols.Rounded.AddImage,
+                            onClick = onAddImages,
                         ),
                     )
                     if (onShowCharacters != null) {

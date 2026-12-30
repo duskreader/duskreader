@@ -14,6 +14,7 @@ import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.background
@@ -34,8 +35,6 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -119,6 +118,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
 import eu.kanade.tachiyomi.ui.reader.viewer.ViewerEasing
 import eu.kanade.tachiyomi.ui.reader.viewer.ViewerNavigation.Action
 import eu.kanade.tachiyomi.ui.reader.viewer.ViewerNavigation.NavigationRegion
+import eu.kanade.tachiyomi.ui.reader.viewer.ViewerPosition
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.readerBackgroundColor
@@ -141,12 +141,14 @@ import kotlinx.coroutines.launch
 import logcat.LogPriority
 import mihon.app.di.AppGraph
 import mihon.core.metro.metroGraph
+import mihon.domain.privacy.service.PrivateCategoriesLock
 import mihon.domain.saved.model.ChapterScreenshot
 import mihon.domain.saved.model.PagePosition
+import mihon.feature.pagecrop.CaptureButton
+import mihon.feature.pagecrop.PageCrop
 import mihon.feature.pagecrop.PageCropDialog
+import mihon.feature.pagecrop.withNeighbours
 import mihon.feature.privacy.PrivateEntries
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.PhotoCamera
 import tachiyomi.core.common.Constants
 import tachiyomi.core.common.i18n.pluralStringResource
 import tachiyomi.core.common.i18n.stringResource
@@ -182,6 +184,8 @@ class ReaderActivity : BaseActivity() {
     @Inject private lateinit var readerPreferences: ReaderPreferences
 
     @Inject private lateinit var privateEntries: PrivateEntries
+
+    @Inject private lateinit var privateCategoriesLock: PrivateCategoriesLock
 
     @Inject private lateinit var preferences: BasePreferences
 
@@ -249,7 +253,10 @@ class ReaderActivity : BaseActivity() {
             val showCaptureButton by readerPreferences.showCaptureButton.collectAsState()
             val pageCapture = rememberPageCapture()
             val captureScope = rememberCoroutineScope()
-            val onCapture = { val _ = captureScope.launch { capture(pageCapture) } }
+            val onCaptureNow = { val _ = captureScope.launch { capture(pageCapture) } }
+            val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) {
+                if (it.isNotEmpty()) viewModel.addImagesToChapter(it)
+            }
             val flashOnPageChange by readerPreferences.flashOnPageChange.collectAsState()
             val colorOverlayEnabled by readerPreferences.colorFilter.collectAsState()
             val colorOverlay by readerPreferences.colorFilterValue.collectAsState()
@@ -347,22 +354,24 @@ class ReaderActivity : BaseActivity() {
                 ReaderNavigationOverlay(state = navigationOverlayState)
 
                 if (showCaptureButton && !state.menuVisible) {
-                    FilledTonalIconButton(
-                        onClick = onCapture,
+                    CaptureButton(
+                        onClick = ::openCapture,
+                        onLongClick = onCaptureNow,
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .safeDrawingPadding()
-                            .padding(16.dp)
-                            .size(48.dp),
-                    ) {
-                        Icon(
-                            imageVector = MaterialSymbols.Rounded.PhotoCamera,
-                            contentDescription = stringResource(MR.strings.reader_capture),
-                        )
-                    }
+                            .padding(16.dp),
+                    )
                 }
 
-                AppBars(state = state, onCapture = onCapture)
+                AppBars(
+                    state = state,
+                    onCapture = ::openCapture,
+                    onAddImages = {
+                        privateCategoriesLock.expectReturn()
+                        imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    },
+                )
 
                 SnackbarHost(
                     hostState = snackbarHostState,
@@ -435,17 +444,16 @@ class ReaderActivity : BaseActivity() {
                         },
                         onCrop = {
                             val position = viewer?.getVisiblePosition()?.takeIf { it.page == dialog.page }
-                            viewModel.openCropDialog(dialog.page, position?.offset ?: 0.5f)
+                            openCrop(dialog.page, position?.offset ?: 0.5f, startsWithScreen = false)
                         },
                         onSaveToChapter = { viewModel.savePageToChapter(dialog.page) },
                     )
                 }
                 is ReaderViewModel.Dialog.Crop -> {
                     PageCropDialog(
-                        page = dialog.page,
-                        initialOffset = dialog.offset,
-                        onSave = { region, offset ->
-                            viewModel.saveCrop(dialog.page, region, offset)
+                        crop = dialog.crop,
+                        onSave = { region ->
+                            viewModel.saveCrop(dialog.crop, region)
                             onDismissRequest()
                         },
                         onDismissRequest = onDismissRequest,
@@ -521,8 +529,8 @@ class ReaderActivity : BaseActivity() {
                     is ReaderViewModel.Event.CopyImage -> {
                         onCopyImageResult(event.uri)
                     }
-                    is ReaderViewModel.Event.AddedChapterImage -> {
-                        onChapterImageAdded(event.screenshot)
+                    is ReaderViewModel.Event.AddedChapterImages -> {
+                        onChapterImagesAdded(event.screenshots)
                     }
                     is ReaderViewModel.Event.SetCoverResult -> {
                         onSetAsCoverResult(event.result)
@@ -759,7 +767,7 @@ class ReaderActivity : BaseActivity() {
     }
 
     @Composable
-    fun AppBars(state: ReaderViewModel.State, onCapture: () -> Unit) {
+    fun AppBars(state: ReaderViewModel.State, onCapture: () -> Unit, onAddImages: () -> Unit) {
         val isHttpSource = state.source is HttpSource
         val readingMode = ReadingMode.fromPreference(viewModel.getMangaReadingMode())
 
@@ -787,6 +795,7 @@ class ReaderActivity : BaseActivity() {
 
         ReaderAppBars(
             onCapture = onCapture,
+            onAddImages = onAddImages,
             onShowCharacters = if (cast != null) ({ showCharacters = true }) else null,
             visible = state.menuVisible,
 
@@ -1068,12 +1077,26 @@ class ReaderActivity : BaseActivity() {
         clipboardManager.setPrimaryClip(clipData)
     }
 
+    /** What to capture, or null with a message while it isn't loaded. */
+    private fun getCapturePosition(): ViewerPosition? {
+        val position = viewer?.getVisiblePosition()?.takeIf { it.page.status == Page.State.Ready }
+        if (position == null) toast(MR.strings.reader_capture_not_loaded)
+        return position
+    }
+
+    private fun openCapture() {
+        val position = getCapturePosition() ?: return
+        openCrop(position.page, position.offset, startsWithScreen = true)
+    }
+
+    private fun openCrop(page: ReaderPage, offset: Float, startsWithScreen: Boolean) {
+        // Pages that are turned rather than scrolled through don't continue each other
+        val pages = if (viewer?.isScrollable == true) page.withNeighbours() else listOf(page)
+        viewModel.openCropDialog(PageCrop(page, pages, offset, startsWithScreen))
+    }
+
     private suspend fun capture(pageCapture: PageCapture) {
-        val position = viewer?.getVisiblePosition()
-        if (position == null || position.page.status != Page.State.Ready) {
-            toast(MR.strings.reader_capture_not_loaded)
-            return
-        }
+        val position = getCapturePosition() ?: return
         try {
             viewModel.saveCapture(pageCapture.capture(window.decorView as ViewGroup), position)
         } catch (e: CancellationException) {
@@ -1084,8 +1107,8 @@ class ReaderActivity : BaseActivity() {
         }
     }
 
-    private fun onChapterImageAdded(screenshot: ChapterScreenshot?) {
-        if (screenshot == null) {
+    private fun onChapterImagesAdded(screenshots: List<ChapterScreenshot>) {
+        if (screenshots.isEmpty()) {
             toast(MR.strings.reader_capture_error)
             return
         }
@@ -1095,12 +1118,12 @@ class ReaderActivity : BaseActivity() {
             val result = snackbarHostState.showSnackbar(
                 message = stringResource(
                     MR.strings.reader_captured,
-                    formatChapterNumber(screenshot.chapterNumber),
+                    formatChapterNumber(screenshots.first().chapterNumber),
                 ),
                 actionLabel = stringResource(MR.strings.action_undo),
                 duration = SnackbarDuration.Short,
             )
-            if (result == SnackbarResult.ActionPerformed) viewModel.removeChapterImage(screenshot)
+            if (result == SnackbarResult.ActionPerformed) viewModel.removeChapterImages(screenshots)
         }
     }
 

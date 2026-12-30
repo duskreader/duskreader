@@ -2,15 +2,14 @@ package eu.kanade.tachiyomi.ui.reader
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Rect
 import android.net.Uri
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.unit.IntRect
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
-import ca.mpreg.imagedecoder.ImageDecoder
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -87,6 +86,9 @@ import mihon.domain.pornhwadb.service.PornhwaDbPreferences
 import mihon.domain.saved.interactor.EditChapterMemory
 import mihon.domain.saved.model.ChapterScreenshot
 import mihon.domain.saved.model.PagePosition
+import mihon.feature.pagecrop.PageCrop
+import mihon.feature.pagecrop.PageStrip
+import mihon.feature.privacy.PrivateEntries
 import tachiyomi.core.common.preference.toggle
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
@@ -145,6 +147,7 @@ class ReaderViewModel(
     private val chapterCache: ChapterCache,
     private val downloadCache: DownloadCache,
     private val editChapterMemory: EditChapterMemory,
+    private val privateEntries: PrivateEntries,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -958,8 +961,8 @@ class ReaderViewModel(
         mutableState.update { it.copy(dialog = Dialog.PageActions(page)) }
     }
 
-    fun openCropDialog(page: ReaderPage, offset: Float) {
-        mutableState.update { it.copy(dialog = Dialog.Crop(page, offset)) }
+    fun openCropDialog(crop: PageCrop) {
+        mutableState.update { it.copy(dialog = Dialog.Crop(crop)) }
     }
 
     fun openSettingsDialog() {
@@ -1003,7 +1006,9 @@ class ReaderViewModel(
                             location = Location.Pictures.create(relativePath),
                         ),
                     )
-                    withContext(Dispatchers.Main) { notifier.onComplete(uri) }
+                    if (!privateEntries.isPrivate(manga.id)) {
+                        withContext(Dispatchers.Main) { notifier.onComplete(uri) }
+                    }
                     SaveImageResult.Success(uri)
                 } catch (e: Throwable) {
                     notifier.onError(e.message)
@@ -1016,21 +1021,51 @@ class ReaderViewModel(
 
     /** Keeps [bitmap], which shows [position], with the images of its chapter. */
     fun saveCapture(bitmap: Bitmap, position: ViewerPosition) {
-        addChapterImage(position.page, position.offset) { bitmap.toJpeg() }
+        addChapterImage(position.page) { ChapterImage(bitmap.toJpeg(), position.page, position.offset) }
     }
 
     fun savePageToChapter(page: ReaderPage) {
         val stream = page.stream?.takeIf { page.status == Page.State.Ready } ?: return
-        addChapterImage(page, offset = 0f, image = stream)
+        addChapterImage(page) { ChapterImage(stream(), page, offset = 0f) }
     }
 
-    /** Keeps the [region] of [page] with the images of its chapter. [offset] is how far down the page that is. */
-    fun saveCrop(page: ReaderPage, region: Rect, offset: Float) {
-        val stream = page.stream ?: return
-        addChapterImage(page, offset) {
-            stream().use { ImageDecoder.open(it).use { decoder -> decoder.decodeToBitmap(region) } }.toJpeg()
+    /** Keeps the [region] of the pages in [crop] with the images of their chapter. */
+    fun saveCrop(crop: PageCrop, region: IntRect) {
+        addChapterImage(crop.page) {
+            PageStrip.open(crop.pages, crop.page).use { strip ->
+                val (page, offset) = strip.getPosition(region.top + region.height / 2f)
+                ChapterImage(strip.cut(region).toJpeg(), page, offset)
+            }
         }
     }
+
+    /** Keeps copies of the images at [uris] with those of the current chapter. */
+    fun addImagesToChapter(uris: List<Uri>) {
+        viewModelScope.launch {
+            // When the app was closed while the images were picked, the chapter has to load first
+            val loaded = state.first { it.manga != null && it.viewerChapters != null }
+            val mangaId = loaded.manga?.id ?: return@launch
+            val chapterNumber = loaded.currentChapter?.chapter?.chapterNumber ?: return@launch
+            addChapterImages { uris.mapNotNull { addChapterImage(mangaId, chapterNumber, it) } }
+        }
+    }
+
+    /** Null when the image can't be read, so that it doesn't keep the others from being added. */
+    private suspend fun addChapterImage(mangaId: Long, chapterNumber: Double, uri: Uri): ChapterScreenshot? {
+        return try {
+            context.contentResolver.openInputStream(uri)!!.use {
+                editChapterMemory.addScreenshot(mangaId, chapterNumber, it)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logcat(LogPriority.ERROR, e)
+            null
+        }
+    }
+
+    /** An image of what is [offset] down [page], from 0 to 1. */
+    private class ChapterImage(val stream: InputStream, val page: ReaderPage, val offset: Float)
 
     private fun Bitmap.toJpeg(): InputStream {
         val output = ByteArrayOutputStream()
@@ -1038,29 +1073,35 @@ class ReaderViewModel(
         return output.toByteArray().inputStream()
     }
 
-    private fun addChapterImage(page: ReaderPage, offset: Float, image: () -> InputStream) {
+    private fun addChapterImage(page: ReaderPage, getImage: () -> ChapterImage) {
         val mangaId = manga?.id ?: return
         val chapterNumber = page.chapter.chapter.chapterNumber
+        addChapterImages {
+            val image = getImage()
+            val position = PagePosition(image.page.index, image.offset)
+            listOf(image.stream.use { editChapterMemory.addScreenshot(mangaId, chapterNumber, it, position) })
+        }
+    }
+
+    private fun addChapterImages(add: suspend () -> List<ChapterScreenshot>) {
         // Like saving to the device, it outlives the reader
         viewModelScope.launch {
-            val screenshot = appScope.async(Dispatchers.IO) {
+            val screenshots = appScope.async(Dispatchers.IO) {
                 try {
-                    image().use {
-                        editChapterMemory.addScreenshot(mangaId, chapterNumber, it, PagePosition(page.index, offset))
-                    }
+                    add()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     logcat(LogPriority.ERROR, e)
-                    null
+                    emptyList()
                 }
             }.await()
-            eventChannel.send(Event.AddedChapterImage(screenshot))
+            eventChannel.send(Event.AddedChapterImages(screenshots))
         }
     }
 
-    fun removeChapterImage(screenshot: ChapterScreenshot) {
-        appScope.launch { editChapterMemory.deleteScreenshot(screenshot) }
+    fun removeChapterImages(screenshots: List<ChapterScreenshot>) {
+        appScope.launch { screenshots.forEach { editChapterMemory.deleteScreenshot(it) } }
     }
 
     /**
@@ -1205,7 +1246,7 @@ class ReaderViewModel(
         data object ReadingModeSelect : Dialog
         data object OrientationModeSelect : Dialog
         data class PageActions(val page: ReaderPage) : Dialog
-        data class Crop(val page: ReaderPage, val offset: Float) : Dialog
+        data class Crop(val crop: PageCrop) : Dialog
     }
 
     sealed interface Event {
@@ -1219,7 +1260,8 @@ class ReaderViewModel(
         data class CopyImage(val uri: Uri) : Event
 
         /** [screenshot] is null when it couldn't be saved. */
-        data class AddedChapterImage(val screenshot: ChapterScreenshot?) : Event
+        // Without screenshots when it failed
+        data class AddedChapterImages(val screenshots: List<ChapterScreenshot>) : Event
     }
 }
 

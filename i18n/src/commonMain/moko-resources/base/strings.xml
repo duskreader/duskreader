@@ -941,6 +941,7 @@
     <string name="series_scenes">Scenes (%d)</string>
     <string name="series_scenes_unknown">Scenes</string>
     <string name="series_characters">Characters (%d)</string>
+    <string name="character_about">About %s</string>
     <string name="series_scenes_empty">No scenes listed yet</string>
     <string name="series_scene_chapter">Ch %s</string>
     <string name="series_scene_chapters">Ch %1$s–%2$s</string>
@@ -1018,7 +1019,7 @@
     <!-- Image notifier -->
     <string name="picture_saved">Picture saved</string>
     <string name="reader_capture">Save what\'s on screen</string>
-    <string name="reader_capture_button">Show a floating camera button</string>
+    <string name="reader_capture_button">Floating camera button (hold it to save the screen right away)</string>
     <string name="reader_captured">Saved to the images of chapter %s</string>
     <string name="reader_capture_error">Couldn\'t save the image</string>
     <string name="reader_capture_not_loaded">Wait for the page to load first</string>
