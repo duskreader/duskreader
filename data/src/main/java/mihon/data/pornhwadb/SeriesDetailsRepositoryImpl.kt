@@ -6,6 +6,7 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import mihon.domain.pornhwadb.model.SeriesDetails
 import mihon.domain.pornhwadb.repository.SeriesDetailsRepository
@@ -31,6 +32,14 @@ class SeriesDetailsRepositoryImpl(
             }
             .subscribeToList()
             .map { it.toMap() }
+    }
+
+    override fun getSeriesIdsAsFlow(): Flow<Map<Long, Long>> {
+        return database.series_detailsQueries
+            .getSeriesIds { mangaId, seriesId -> mangaId to seriesId }
+            .subscribeToList()
+            .map { it.toMap() }
+            .distinctUntilChanged()
     }
 
     override suspend fun getByMangaId(mangaId: Long): SeriesDetails? {

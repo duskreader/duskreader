@@ -6,6 +6,7 @@ import mihon.domain.pornhwadb.model.ReadingStatus
 import mihon.domain.pornhwadb.model.SeriesCharacter
 import mihon.domain.pornhwadb.model.SeriesScene
 import mihon.domain.pornhwadb.model.SeriesSearchResult
+import mihon.domain.pornhwadb.model.SimilarSeries
 
 @Serializable
 internal data class PornhwaDbResponse<T>(val data: T)
@@ -26,6 +27,25 @@ internal data class SeriesSearchResultDto(
         title = title,
         coverUrl = coverImage,
         creators = (authors.orEmpty() + artists.orEmpty()).distinct(),
+    )
+}
+
+@Serializable
+internal data class SimilarSeriesDto(
+    val id: Long,
+    val title: String,
+    val coverImage: String? = null,
+    val authors: List<String>? = null,
+    val artists: List<String>? = null,
+    val sharedTags: Int = 0,
+    val hasSharedAuthor: Boolean = false,
+    val hasSharedArtist: Boolean = false,
+) {
+    fun toSimilarSeries() = SimilarSeries(
+        series = SeriesSearchResultDto(id, title, coverImage, authors, artists).toSearchResult(),
+        sharedTags = sharedTags,
+        hasSharedAuthor = hasSharedAuthor,
+        hasSharedArtist = hasSharedArtist,
     )
 }
 

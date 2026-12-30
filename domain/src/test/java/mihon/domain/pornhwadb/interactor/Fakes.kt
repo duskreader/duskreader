@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.map
 import mihon.domain.pornhwadb.model.ReadingProgress
 import mihon.domain.pornhwadb.model.SeriesDetails
 import mihon.domain.pornhwadb.model.SeriesSearchResult
+import mihon.domain.pornhwadb.model.SimilarSeries
 import mihon.domain.pornhwadb.repository.SeriesDetailsRepository
 import mihon.domain.pornhwadb.service.PornhwaDbService
 import kotlin.time.Clock
@@ -18,6 +19,10 @@ internal class FakeSeriesDetailsRepository : SeriesDetailsRepository {
 
     override fun getByMangaIdsAsFlow(mangaIds: Collection<Long>): Flow<Map<Long, SeriesDetails>> {
         return stored.map { it.filterKeys(mangaIds::contains) }
+    }
+
+    override fun getSeriesIdsAsFlow(): Flow<Map<Long, Long>> {
+        return stored.map { stored -> stored.mapValues { it.value.seriesId } }
     }
 
     override suspend fun getByMangaId(mangaId: Long): SeriesDetails? = stored.value[mangaId]
@@ -48,6 +53,8 @@ internal class FakePornhwaDbService : PornhwaDbService {
         detailsRequests++
         return seriesDetails(seriesId, Clock.System.now())
     }
+
+    override suspend fun getSimilarSeries(seriesId: Long): List<SimilarSeries> = emptyList()
 
     override suspend fun getSeriesWithGallery(): List<SeriesSearchResult> = results
 

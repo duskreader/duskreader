@@ -27,6 +27,10 @@ SELECT manga_id, series_id, slug, title, has_gallery, characters, scenes, fetche
 FROM series_details
 WHERE manga_id IN :mangaIds;
 
+getSeriesIds:
+SELECT manga_id, series_id
+FROM series_details;
+
 upsert:
 INSERT INTO series_details(manga_id, series_id, slug, title, has_gallery, characters, scenes, fetched_at)
 VALUES (:mangaId, :seriesId, :slug, :title, :hasGallery, :characters, :scenes, :fetchedAt)

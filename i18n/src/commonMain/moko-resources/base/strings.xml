@@ -920,6 +920,10 @@
     <string name="add_tracking">Add tracking</string>
     <string name="action_track">Track</string>
     <string name="unread">Unread</string>
+    <string name="series_similar">Similar</string>
+    <string name="series_similar_empty">No similar series found</string>
+    <string name="series_shared_author">Same author</string>
+    <string name="series_shared_artist">Same artist</string>
     <string name="reading">Reading</string>
     <string name="completed">Completed</string>
     <string name="dropped">Dropped</string>

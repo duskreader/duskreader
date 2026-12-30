@@ -39,13 +39,13 @@ import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.presentation.manga.DownloadAction
 import eu.kanade.presentation.manga.components.ChapterDownloadAction
 import eu.kanade.presentation.util.formattedMessage
+import eu.kanade.presentation.util.seriesErrorMessage
 import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.download.DownloadCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.track.EnhancedTracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
-import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.getNameForMangaInfo
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
@@ -393,14 +393,7 @@ class MangaViewModel(
             throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)
-            val isKeyRejected = e is HttpException && e.code in listOf(401, 403)
-            SeriesSync.Failed(
-                if (isKeyRejected) {
-                    context.stringResource(MR.strings.pornhwadb_api_key_rejected)
-                } else {
-                    with(context) { e.formattedMessage }
-                },
-            )
+            SeriesSync.Failed(with(context) { e.seriesErrorMessage })
         }
     }
 

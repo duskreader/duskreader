@@ -18,6 +18,7 @@ import kotlinx.serialization.json.Json
 import mihon.domain.pornhwadb.model.ReadingProgress
 import mihon.domain.pornhwadb.model.SeriesDetails
 import mihon.domain.pornhwadb.model.SeriesSearchResult
+import mihon.domain.pornhwadb.model.SimilarSeries
 import mihon.domain.pornhwadb.service.PornhwaDbPreferences
 import mihon.domain.pornhwadb.service.PornhwaDbService
 import mihon.domain.pornhwadb.service.RateLimitException
@@ -80,6 +81,15 @@ class PornhwaDbServiceImpl(
             scenes = series.chapters.orEmpty().map { it.toScene() }.sortedBy { it.chapterStart },
             fetchedAt = Clock.System.now(),
         )
+    }
+
+    override suspend fun getSimilarSeries(seriesId: Long): List<SimilarSeries> {
+        val url = SERIES_URL.newBuilder()
+            .addPathSegment(seriesId.toString())
+            .addPathSegment("similar")
+            .addQueryParameter("limit", MAX_SIMILAR_SERIES.toString())
+            .build()
+        return get<List<SimilarSeriesDto>>(url).map { it.toSimilarSeries() }
     }
 
     override suspend fun getSeriesWithGallery(): List<SeriesSearchResult> {
@@ -168,6 +178,7 @@ class PornhwaDbServiceImpl(
         private val TRACKING_URL = "https://pornhwadb.com/api/v1/me/tracking".toHttpUrl()
         private const val MAX_QUERY_LENGTH = 200
         private const val PAGE_SIZE = 100
+        private const val MAX_SIMILAR_SERIES = 30
         private const val HTTP_TOO_MANY_REQUESTS = 429
     }
 }

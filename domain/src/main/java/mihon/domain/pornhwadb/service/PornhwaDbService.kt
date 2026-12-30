@@ -3,6 +3,7 @@ package mihon.domain.pornhwadb.service
 import mihon.domain.pornhwadb.model.ReadingProgress
 import mihon.domain.pornhwadb.model.SeriesDetails
 import mihon.domain.pornhwadb.model.SeriesSearchResult
+import mihon.domain.pornhwadb.model.SimilarSeries
 
 interface PornhwaDbService {
 
@@ -12,6 +13,9 @@ interface PornhwaDbService {
     suspend fun getAlternativeTitles(seriesId: Long): List<String>
 
     suspend fun getDetails(seriesId: Long): SeriesDetails
+
+    /** What to read after a series, the one with the most in common first. */
+    suspend fun getSimilarSeries(seriesId: Long): List<SimilarSeries>
 
     suspend fun getSeriesWithGallery(): List<SeriesSearchResult>
 

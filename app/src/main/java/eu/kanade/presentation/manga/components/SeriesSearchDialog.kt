@@ -1,13 +1,9 @@
 package eu.kanade.presentation.manga.components
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
@@ -28,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.util.formattedMessage
@@ -40,7 +35,6 @@ import mihon.domain.pornhwadb.interactor.GalleryTitles
 import mihon.domain.pornhwadb.model.SeriesSearchResult
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.util.secondaryItemAlpha
 import kotlin.time.Duration.Companion.milliseconds
 
 private val TYPING_PAUSE = 400.milliseconds
@@ -105,55 +99,20 @@ fun SeriesSearchDialog(
                 )
                 else -> LazyColumn(modifier = Modifier.heightIn(max = 480.dp)) {
                     items(items = found, key = { it.id }) {
-                        SeriesSearchItem(
-                            result = it,
-                            hasGallery = it.title in galleryTitles,
+                        val hasGallery = it.title in galleryTitles
+                        SeriesRow(
+                            series = it,
+                            notes = if (hasGallery) {
+                                listOf(
+                                    stringResource(MR.strings.series_has_gallery),
+                                )
+                            } else {
+                                emptyList()
+                            },
                             onClick = { onSelect(it) },
                         )
                     }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SeriesSearchItem(
-    result: SeriesSearchResult,
-    hasGallery: Boolean,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        MangaCover.Book(data = result.coverUrl, modifier = Modifier.width(56.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = result.title,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (result.creators.isNotEmpty()) {
-                Text(
-                    text = result.creators.joinToString(),
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.secondaryItemAlpha(),
-                )
-            }
-            if (hasGallery) {
-                Text(
-                    text = stringResource(MR.strings.series_has_gallery),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
             }
         }
     }

@@ -139,4 +139,12 @@
         <item quantity="one">%1$d non-library entry in database</item>
         <item quantity="other">%1$d non-library entries in database</item>
     </plurals>
+
+    <plurals name="series_shared_tags">
+        <item quantity="one">%1$d shared tag</item>
+        <item quantity="other">%1$d shared tags</item>
+    </plurals>
+
+
+
 </resources>

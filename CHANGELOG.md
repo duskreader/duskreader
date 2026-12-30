@@ -13,6 +13,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 ### Added
 - Choose portrait shapes and switch characters, chapters, scenes and saved items between lists and grids.
+- See similar series on an entry, with what they have in common.
 - Look up characters while reading, with characters in the current chapter listed first.
 - Search series and chapter notes from Bookmarks.
 - Add experimental high quality reader renderer (Settings → Advanced → Use high quality renderer) with better image scaling, page transition animations, dual page view and display cutout handling ([@wwww-wwww](https://github.com/wwww-wwww)) ([#3388](https://github.com/mihonapp/mihon/pull/3388))

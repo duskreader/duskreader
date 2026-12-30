@@ -13,6 +13,7 @@ import mihon.domain.pornhwadb.model.ReadingStatus
 import mihon.domain.pornhwadb.model.SeriesCharacter
 import mihon.domain.pornhwadb.model.SeriesScene
 import mihon.domain.pornhwadb.model.SeriesSearchResult
+import mihon.domain.pornhwadb.model.SimilarSeries
 import mihon.domain.pornhwadb.service.RateLimitException
 import okhttp3.Interceptor
 import okio.Buffer
@@ -24,6 +25,9 @@ class PornhwaDbServiceImplTest {
     private val server = FakeTrackerServer { request ->
         if ("tracking" in request.url.encodedPath) {
             """{"data": [{"pornhwa": {"id": 7}, "status": "plan_to_read", "currentChapter": null, "isPrivate": true}]}"""
+        } else if (request.url.encodedPath.endsWith("/similar")) {
+            """{"data": [{"id": 8, "title": "Other", "coverImage": null, "authors": ["Author"], "artists": [],
+                "sharedTags": 3, "hasSharedAuthor": true, "hasSharedArtist": false, "matchScore": 7.5}]}"""
         } else if (request.url.queryParameter("hasGallery") == "true") {
             """{"data": [{"id": 7}]}"""
         } else if (request.url.queryParameter("search") != null) {
@@ -102,6 +106,18 @@ class PornhwaDbServiceImplTest {
         )
 
         shouldThrow<RateLimitException> { limitedService.search("Title") }.retryAfter shouldBe 90.seconds
+    }
+
+    @Test
+    fun `reads similar series`() = runTest {
+        service.getSimilarSeries(7) shouldContainExactly listOf(
+            SimilarSeries(
+                series = SeriesSearchResult(8, "Other", coverUrl = null, creators = listOf("Author")),
+                sharedTags = 3,
+                hasSharedAuthor = true,
+                hasSharedArtist = false,
+            ),
+        )
     }
 
     @Test

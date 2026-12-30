@@ -32,3 +32,12 @@ val Throwable.formattedMessage: String
             else -> "$className: $message"
         }
     }
+
+/** For requests to Pornhwa Database, which answers with these when the API key is wrong. */
+context(context: Context)
+val Throwable.seriesErrorMessage: String
+    get() = if (this is HttpException && code in listOf(401, 403)) {
+        context.stringResource(MR.strings.pornhwadb_api_key_rejected)
+    } else {
+        formattedMessage
+    }

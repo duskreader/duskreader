@@ -46,6 +46,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -68,6 +69,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -89,10 +91,12 @@ import eu.kanade.presentation.manga.components.SceneCharacterFilter
 import eu.kanade.presentation.manga.components.SceneListStatus
 import eu.kanade.presentation.manga.components.SeriesGallery
 import eu.kanade.presentation.manga.components.SeriesGalleryButton
+import eu.kanade.presentation.manga.components.SimilarSeriesUi
 import eu.kanade.presentation.manga.components.entryRows
 import eu.kanade.presentation.manga.components.getChapterRange
 import eu.kanade.presentation.manga.components.sceneItems
 import eu.kanade.presentation.manga.components.seriesCharacters
+import eu.kanade.presentation.manga.components.similarSeries
 import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.tachiyomi.data.coil.ChapterThumbnailImage
 import eu.kanade.tachiyomi.data.download.model.Download
@@ -155,6 +159,7 @@ fun MangaScreen(
     onSeriesLinkClicked: (url: String) -> Unit,
     onFindSeriesClicked: () -> Unit,
     onRetrySeriesClicked: () -> Unit,
+    similar: SimilarSeriesUi,
 
     // For tags menu
     onTagSearch: (String) -> Unit,
@@ -214,6 +219,7 @@ fun MangaScreen(
             saved = saved,
             seriesDetails = series.details.takeIf { series.enabled },
             isMatchMissing = series.isMatchMissing,
+            similar = similar,
             onCharacterClicked = onCharacterClicked,
             onSeriesLinkClicked = onSeriesLinkClicked,
             onFindSeriesClicked = onFindSeriesClicked,
@@ -262,6 +268,7 @@ fun MangaScreen(
             onSeriesLinkClicked = onSeriesLinkClicked,
             onFindSeriesClicked = onFindSeriesClicked,
             onRetrySeriesClicked = onRetrySeriesClicked,
+            similar = similar,
             onTagSearch = onTagSearch,
             onCopyTagToClipboard = onCopyTagToClipboard,
             onFilterButtonClicked = onFilterButtonClicked,
@@ -305,6 +312,7 @@ private fun MangaScreenSmallImpl(
     saved: SavedUi,
     seriesDetails: SeriesDetails?,
     isMatchMissing: Boolean,
+    similar: SimilarSeriesUi,
     onCharacterClicked: (SeriesCharacter) -> Unit,
     onSeriesLinkClicked: (String) -> Unit,
     onFindSeriesClicked: () -> Unit,
@@ -344,6 +352,7 @@ private fun MangaScreenSmallImpl(
     onInvertSelection: () -> Unit,
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(MangaTab.Chapters) }
+    LoadSimilarSeries(similar, seriesDetails.takeIf { selectedTab == MangaTab.Similar })
     var charactersExpanded by rememberSaveable { mutableStateOf(false) }
     val getSceneTitle = getChapterRange()
     val phoneWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
@@ -524,6 +533,7 @@ private fun MangaScreenSmallImpl(
                             tabs = listOfNotNull(
                                 MangaTab.Chapters,
                                 MangaTab.Scenes.takeIf { !seriesDetails?.scenes.isNullOrEmpty() },
+                                MangaTab.Similar.takeIf { seriesDetails != null },
                                 MangaTab.Saved,
                             ),
                             sceneCount = seriesDetails?.scenes?.size,
@@ -546,6 +556,10 @@ private fun MangaScreenSmallImpl(
                         savedItems(grid = savedGrid, items = savedEntries, saved = saved) { _, id ->
                             state.chapters.find { it.id == id }?.let { onChapterClicked(it.chapter) }
                         }
+                        return@LazyColumn
+                    }
+                    if (selectedTab == MangaTab.Similar && seriesDetails != null) {
+                        similarSeries(similar)
                         return@LazyColumn
                     }
                     if (selectedTab == MangaTab.Scenes && seriesDetails != null) {
@@ -630,6 +644,7 @@ fun MangaScreenLargeImpl(
     onSeriesLinkClicked: (url: String) -> Unit,
     onFindSeriesClicked: () -> Unit,
     onRetrySeriesClicked: () -> Unit,
+    similar: SimilarSeriesUi,
 
     // For tags menu
     onTagSearch: (String) -> Unit,
@@ -688,8 +703,10 @@ fun MangaScreenLargeImpl(
     val savedGrid by preferences.savedGrid.collectAsState()
     val chapterListState = rememberLazyListState()
     val sceneListState = rememberLazyListState()
+    val similarListState = rememberLazyListState()
     val savedListState = rememberLazyListState()
     var selectedTab by rememberSaveable { mutableStateOf(MangaTab.Chapters) }
+    LoadSimilarSeries(similar, seriesDetails.takeIf { selectedTab == MangaTab.Similar })
     var sceneCharacterId by rememberSaveable { mutableStateOf<Long?>(null) }
     var charactersExpanded by rememberSaveable { mutableStateOf(true) }
     var savedFilter by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -862,6 +879,7 @@ fun MangaScreenLargeImpl(
                                 when (it) {
                                     MangaTab.Scenes -> series.enabled
                                     MangaTab.Gallery -> seriesDetails?.hasGallery == true
+                                    MangaTab.Similar -> seriesDetails != null
                                     else -> true
                                 }
                             },
@@ -930,6 +948,16 @@ fun MangaScreenLargeImpl(
                                 } else if (tab == MangaTab.Gallery) {
                                     // The gallery is drawn over this, as web pages can't be animated without flashing
                                     Box(modifier = Modifier.fillMaxSize())
+                                } else if (tab == MangaTab.Similar && seriesDetails != null) {
+                                    LazyColumn(
+                                        modifier = Modifier.fillMaxSize(),
+                                        state = similarListState,
+                                        contentPadding = PaddingValues(
+                                            bottom = contentPadding.calculateBottomPadding(),
+                                        ),
+                                    ) {
+                                        similarSeries(similar)
+                                    }
                                 } else if (tab == MangaTab.Scenes) {
                                     LazyColumn(
                                         modifier = Modifier.fillMaxSize(),
@@ -1035,7 +1063,13 @@ fun MangaScreenLargeImpl(
     }
 }
 
-private enum class MangaTab { Chapters, Scenes, Gallery, Saved }
+private enum class MangaTab { Chapters, Scenes, Gallery, Similar, Saved }
+
+@Composable
+private fun LoadSimilarSeries(similar: SimilarSeriesUi, details: SeriesDetails?) {
+    val seriesId = details?.seriesId ?: return
+    LaunchedEffect(seriesId) { similar.onLoad(seriesId) }
+}
 
 @Composable
 private fun MangaTabs(
@@ -1066,9 +1100,11 @@ private fun MangaTabs(
                             }
                             MangaTab.Scenes -> stringResource(MR.strings.series_scenes_unknown)
                             MangaTab.Gallery -> stringResource(MR.strings.series_gallery_tab)
+                            MangaTab.Similar -> stringResource(MR.strings.series_similar)
                             MangaTab.Saved -> stringResource(MR.strings.saved_tab)
                         },
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
             )

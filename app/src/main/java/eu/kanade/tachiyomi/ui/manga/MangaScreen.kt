@@ -33,6 +33,7 @@ import eu.kanade.presentation.manga.components.MangaCoverDialog
 import eu.kanade.presentation.manga.components.ScanlatorFilterDialog
 import eu.kanade.presentation.manga.components.SeriesSearchDialog
 import eu.kanade.presentation.manga.components.SetIntervalDialog
+import eu.kanade.presentation.manga.components.SimilarSeriesUi
 import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
 import eu.kanade.presentation.more.settings.screen.openSettings
 import eu.kanade.presentation.util.LEGACY_STORAGE_PERMISSION
@@ -105,6 +106,8 @@ fun MangaScreen(
 
     val successState = state as MangaViewModel.State.Success
     val series by viewModel.series.collectAsStateWithLifecycle()
+    val similarViewModel = metroViewModel<SimilarSeriesViewModel>()
+    val similarState by similarViewModel.state.collectAsStateWithLifecycle()
     val savedViewModel = metroViewModel<SavedViewModel>()
     val savedState by savedViewModel.state.collectAsStateWithLifecycle()
     val startPanePreference = remember { context.appGraph.uiPreferences.mangaStartPaneFraction }
@@ -183,6 +186,14 @@ fun MangaScreen(
         onSeriesLinkClicked = { context.openInBrowser(it) },
         onFindSeriesClicked = viewModel::showSeriesSearchDialog,
         onRetrySeriesClicked = viewModel::retrySeriesSync,
+        similar = SimilarSeriesUi(
+            state = similarState,
+            onLoad = similarViewModel::load,
+            onRetry = similarViewModel::retry,
+            onOpen = { item ->
+                navigator.push(item.mangaId?.let { MangaRoute(it) } ?: GlobalSearchRoute(item.similar.series.title))
+            },
+        ),
         onTagSearch = { performGenreSearch(navigator, resultEventBus, it, viewModel.source!!) },
         onFilterButtonClicked = viewModel::showSettingsDialog,
         onRefresh = viewModel::fetchAllFromSource,
