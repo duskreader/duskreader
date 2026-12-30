@@ -110,3 +110,7 @@ footer :focus-visible { outline-color: var(--color-paper); }
   tbody td.size { text-align: right; align-self: center; }
   tbody td.get { grid-column: 1 / -1; text-align: left; }
 }
+
+.guide-head { padding-top: var(--space-2xl); }
+.guide-head .lead, .after-head { margin-top: var(--space-lg); }
+.guide-head + section { padding-top: var(--space-2xl); }

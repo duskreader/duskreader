@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duskreader guide</title>
+<meta name="description" content="How to install Duskreader, add a PornhwaDB API key and upload your library. For adults only.">
+<meta name="rating" content="adult">
+<meta name="theme-color" content="#FAF5EA">
+<link rel="icon" type="image/png" href="img/icon.png">
+<link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script defer src="https://duskreader-counter.vercel.app/script.js" data-website-id="6fdfa846-07c2-42df-b5ee-3812523080c5"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="container">
+    <a class="brand" href="./"><img src="img/icon.png" alt="" width="192" height="192">Duskreader</a>
+    <nav class="nav-links" aria-label="Page">
+      <a href="#install">Install</a>
+      <a href="#key">Key</a>
+      <a href="#upload">Upload</a>
+      <a href="#help">Help</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <section class="guide-head">
+    <div class="container">
+      <h1>Set up Duskreader</h1>
+      <p class="lead">Install it, add your key, then upload what you have read</p>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="container facts">
+      <h2>Install the app</h2>
+      <dl class="rows">
+        <div><dt>Download</dt><dd>Pick your file in <a href="./#files">the file list</a>. Not sure? Take <code>arm64-v8a</code>.</dd></div>
+        <div><dt>Install</dt><dd>Open the file on your device. Android asks you to allow installs from your browser or file manager. Then choose a folder for the app’s data.</dd></div>
+        <div><dt>It won’t install</dt><dd>Try <code>armeabi-v7a</code> or <code>universal</code>. A wrong file doesn’t harm your device. An app such as CPU-Z shows which type yours supports.</dd></div>
+        <div><dt>Coming from Mihon</dt><dd>Make a backup in Mihon under <strong>Settings</strong>, <strong>Data and storage</strong>, and restore it in Duskreader.</dd></div>
+        <div><dt>Updates</dt><dd>The app doesn’t check for them. New versions appear on <a href="https://gitlab.com/duskreader/duskreader/-/releases">the releases page</a>.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section id="key">
+    <div class="container">
+      <h2 class="opens">Add your own key</h2>
+      <ol class="steps">
+        <li>
+          <div>
+            <h3>Create a key</h3>
+            <p>Make an account on <a href="https://pornhwadb.com">pornhwadb.com</a>, sign in and open <a href="https://pornhwadb.com/profile?tab=settings&amp;section=developer">its developer settings</a>. Name the key and tick the permissions.</p>
+            <p><code>catalogue:read</code> shows characters, scenes and galleries. <code>library:read</code> and <code>library:write</code> are for reading sync and uploads.</p>
+            <p>Copy the key straight away. The site shows it only once. Never share it.</p>
+          </div>
+          <img class="shot" src="img/create-key.webp" width="1016" height="836" loading="lazy" alt="The key form on pornhwadb.com: name marked 1, three permissions marked 2, Create API key marked 3">
+        </li>
+        <li>
+          <div>
+            <h3>Open the key setting</h3>
+            <p>Go to <strong>More</strong>, <strong>Settings</strong>, <strong>Tracking</strong>. Scroll down and tap <strong>API key</strong>.</p>
+          </div>
+          <img class="shot" src="img/open-api-key.webp" width="1200" height="1250" loading="lazy" alt="Settings with Tracking marked 1 and API key marked 2">
+        </li>
+        <li>
+          <div>
+            <h3>Paste and save</h3>
+            <p>Paste your key and tap <strong>Save</strong>. The setting then says <strong>Added</strong>, and more options appear below it.</p>
+          </div>
+          <img class="shot" src="img/paste-key.webp" width="900" height="400" loading="lazy" alt="The API key window with the key field marked 1 and Save marked 2">
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <div class="container facts">
+      <h2>Good to know</h2>
+      <dl class="rows">
+        <div><dt>Two panes</dt><dd>If you don’t see characters and scenes, set <strong>Tablet UI</strong> to <strong>Always</strong> under <strong>Settings</strong>, <strong>Appearance</strong>.</dd></div>
+        <div><dt>Matching</dt><dd>The app finds a series by its title. If it can’t, tap <strong>Find series</strong> in the <strong>Scenes</strong> tab and pick it yourself.</dd></div>
+        <div><dt>Reading sync</dt><dd><strong>Sync reading progress</strong> sends the latest chapter you read. New entries stay off your public profile unless you turn off <strong>Keep new entries private</strong>.</dd></div>
+        <div><dt>Ads</dt><dd><strong>Block ads in the gallery</strong> uses the EasyList filter list. Turn it off if you want to support the site.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section id="upload">
+    <div class="container">
+      <h2 class="opens">Upload your library</h2>
+      <p class="lead after-head">This adds series you have already read to your PornhwaDB account. Try one small category first.</p>
+      <ol class="steps">
+        <li>
+          <div>
+            <h3>Open the upload screen</h3>
+            <p>Go to <strong>More</strong>, <strong>Settings</strong>, <strong>Tracking</strong> and tap <strong>Upload library</strong> below your key.</p>
+          </div>
+          <img class="shot shot--small" src="img/upload-open.webp" width="600" height="680" loading="lazy" alt="The Pornhwa Database settings with Upload library marked 1">
+        </li>
+        <li>
+          <div>
+            <h3>Choose categories</h3>
+            <p>Tick what to upload and tap <strong>Find matches</strong>. The app sends the titles to the site to find them. Nothing is added to your account yet.</p>
+          </div>
+          <img class="shot shot--small" src="img/upload-categories.webp" width="600" height="761" loading="lazy" alt="The category list marked 1 and the Find matches button marked 2">
+        </li>
+        <li>
+          <div>
+            <h3>Check and upload</h3>
+            <p>Use the top row for all entries, or the buttons under a cover for one. Then tap <strong>Upload</strong>.</p>
+            <p><strong>Completed</strong> marks a series as completed. <strong>Read so far</strong> saves your latest chapter. <strong>None</strong> leaves it out.</p>
+            <p>You can leave the screen while it works. The site limits how fast you can upload, so the app may pause and carry on by itself.</p>
+          </div>
+          <img class="shot" src="img/upload-choose.webp" width="1200" height="951" loading="lazy" alt="Sample covers with the choices for all entries marked 1, for one entry marked 2, and the Upload button marked 3">
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="help">
+    <div class="container facts">
+      <h2>If something doesn’t work</h2>
+      <dl class="rows">
+        <div><dt>Key rejected</dt><dd>Copy the whole key again, without spaces. It starts with <code>pwdb_</code>.</dd></div>
+        <div><dt>Sync or upload fails</dt><dd>The key lacks <code>library:read</code> or <code>library:write</code>. Change its permissions on the site and use the new key.</dd></div>
+        <div><dt>Only Chapters and Saved</dt><dd>Add an API key first.</dd></div>
+        <div><dt>No Gallery tab</dt><dd>The series has no gallery on the site.</dd></div>
+        <div><dt>Old gallery</dt><dd>Tap the refresh button at the top of the tab.</dd></div>
+      </dl>
+    </div>
+  </section>
+</main>
+<footer>
+  <div class="container">
+    <div>
+      <p>Duskreader is a fork of <a href="https://github.com/mihonapp/mihon">Mihon</a>, under the Apache License 2.0. The series shown here is made up.</p>
+      <p>Set in Bricolage Grotesque (<a href="fonts/bricolage-OFL.txt">licence</a>) and Source Serif 4 (<a href="fonts/source-serif-OFL.txt">licence</a>).</p>
+    </div>
+    <nav class="foot-links" aria-label="Project">
+      <a href="https://gitlab.com/duskreader/duskreader">Source code</a>
+      <a href="guide.html">Guide</a>
+      <a href="guide.html#help">Troubleshooting</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>
