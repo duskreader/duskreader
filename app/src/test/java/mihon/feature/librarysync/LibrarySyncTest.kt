@@ -1,5 +1,6 @@
 package mihon.feature.librarysync
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.Test
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.manga.model.Manga
+import java.io.IOException
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -42,7 +44,8 @@ class LibrarySyncTest {
         }
     }
 
-    // The manga ids are the ids of their series too
+    private val matches = mutableMapOf(1L to 1L, 2L to 2L)
+
     private val librarySync = LibrarySync(
         getLibraryManga = mockk {
             coEvery { await() } returns listOf(
@@ -58,11 +61,25 @@ class LibrarySyncTest {
         },
         getSeriesDetails = mockk {
             every { subscribe(any<Long>()) } answers {
-                val id = firstArg<Long>()
-                flowOf(mockk { every { seriesId } returns id })
+                val id = matches[firstArg()]
+                flowOf(
+                    id?.let {
+                        mockk {
+                            every { seriesId } returns it
+                            every { title } returns "Series $it"
+                        }
+                    },
+                )
             }
         },
-        syncSeriesDetails = mockk(),
+        syncSeriesDetails = mockk {
+            coEvery { await(any(), any()) } returns false
+            coEvery { link(any(), any()) } coAnswers {
+                delay(1.seconds)
+                if (secondArg<Long>() == BROKEN_SERIES) throw IOException()
+                matches[firstArg()] = secondArg()
+            }
+        },
         syncReadingProgress = SyncReadingProgress(mockk(), service, preferences),
         preferences = preferences,
     )
@@ -138,6 +155,63 @@ class LibrarySyncTest {
         librarySync.state.value shouldBe LibrarySync.State.Done(uploadedCount = 1, failedCount = 0)
     }
 
+    @Test
+    fun `uploads to the series picked for a wrong match`() = runTest {
+        librarySync.match(review().titles.first { it.seriesId == 1L }.entries, seriesId = 7)
+        upload()
+
+        sent.map { it.first } shouldContainExactly listOf(7L, 2L)
+    }
+
+    @Test
+    fun `adds an unmatched entry once its series is picked`() = runTest {
+        matches -= 1
+        val review = review()
+        review.titles.map { it.seriesId } shouldContainExactly listOf(2L)
+        librarySync.match(review.unmatched, seriesId = 7)
+
+        val matched = librarySync.state.value as LibrarySync.State.Review
+        matched.titles.map { it.seriesTitle } shouldContainExactly listOf("Series 7", "Series 2")
+        matched.unmatched shouldBe emptyList()
+    }
+
+    @Test
+    fun `joins entries matched with the same series`() = runTest {
+        matches -= 1
+        librarySync.match(review().unmatched, seriesId = 2)
+
+        val title = (librarySync.state.value as LibrarySync.State.Review).titles.single()
+        title.entries.map { it.id } shouldContainExactly listOf(2L, 1L)
+    }
+
+    @Test
+    fun `keeps a corrected entry in its place`() = runTest {
+        librarySync.match(review().titles.last().entries, seriesId = 7)
+
+        val titles = (librarySync.state.value as LibrarySync.State.Review).titles
+        titles.map { it.seriesId } shouldContainExactly listOf(1L, 7L)
+    }
+
+    @Test
+    fun `uploads nothing while a match is being changed`() = runTest {
+        val title = review().titles.first()
+        val matching = launch { librarySync.match(title.entries, seriesId = 7) }
+        advanceTimeBy(0.5.seconds)
+        upload()
+        sent shouldBe emptyList()
+
+        matching.join()
+        (librarySync.state.value as LibrarySync.State.Review).isMatching shouldBe false
+    }
+
+    @Test
+    fun `keeps the list when a match can't be changed`() = runTest {
+        val review = review()
+        shouldThrow<IOException> { librarySync.match(review.titles.first().entries, BROKEN_SERIES) }
+
+        librarySync.state.value shouldBe review
+    }
+
     private suspend fun review(): LibrarySync.State.Review {
         librarySync.prepareFinding()
         librarySync.run()
@@ -159,4 +233,8 @@ class LibrarySyncTest {
         chapterFetchedAt = null,
         lastRead = null,
     )
+
+    private companion object {
+        const val BROKEN_SERIES = 99L
+    }
 }

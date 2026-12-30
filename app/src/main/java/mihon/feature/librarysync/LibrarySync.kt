@@ -52,6 +52,7 @@ class LibrarySync(
         field = MutableStateFlow<State>(State.Categories)
 
     private var job: Job? = null
+    private var remote = emptyMap<Long, ReadingProgress>()
 
     fun prepareFinding() {
         state.value = State.Finding(0, 0)
@@ -59,6 +60,7 @@ class LibrarySync(
 
     fun prepareUpload() {
         val review = state.value as? State.Review ?: return
+        if (review.isMatching) return
         state.value = State.Uploading(review.uploads)
     }
 
@@ -69,6 +71,35 @@ class LibrarySync(
     fun choose(seriesId: Long, choice: Choice) = updateTitles { if (it.seriesId == seriesId) it.choose(choice) else it }
 
     fun chooseAll(choice: Choice) = updateTitles { it.choose(choice) }
+
+    /** Matches [entries] with the series the user picked, instead of the one they were matched with before, if any. */
+    suspend fun match(entries: List<Manga>, seriesId: Long) {
+        // Nothing can be uploaded meanwhile, so that the progress never goes to the series the user just rejected
+        updateReview { it.copy(isMatching = true) }
+        try {
+            entries.forEach { syncSeriesDetails.link(it.id, seriesId) }
+            val review = state.value as? State.Review ?: return
+            val previous = review.titles.find { it.entries == entries }
+            val sameSeries = review.titles.find { it.seriesId == seriesId && it != previous }
+            val title = getTitle(seriesId, sameSeries?.entries.orEmpty() + entries)
+            val replacedId = (previous ?: sameSeries)?.seriesId
+            updateReview {
+                val titles = it.titles.mapNotNull { other ->
+                    when (other.seriesId) {
+                        replacedId -> title
+                        seriesId -> null
+                        else -> other
+                    }
+                }
+                it.copy(
+                    titles = if (replacedId == null) listOfNotNull(title) + titles else titles,
+                    unmatched = it.unmatched - entries.toSet(),
+                )
+            }
+        } finally {
+            updateReview { it.copy(isMatching = false) }
+        }
+    }
 
     /** Does what was prepared. When this is stopped from outside, the next call goes on with it. */
     suspend fun run() = coroutineScope {
@@ -99,24 +130,24 @@ class LibrarySync(
                 .filter { it.hasStarted && it.isIn(excludedCategories) }
                 .map { it.manga }
             // Asked for first, so a rejected API key stops this before any title is sent
-            val remote = retrying { syncReadingProgress.getAllRemote() }
+            remote = retrying { syncReadingProgress.getAllRemote() }
 
             val matches = mutableMapOf<Long, MutableList<Manga>>()
-            var unmatchedCount = 0
+            val unmatched = mutableListOf<Manga>()
             readManga.forEachIndexed { index, manga ->
                 state.value = State.Finding(index + 1, readManga.size)
                 val seriesId = findSeriesId(manga)
                 if (seriesId == null) {
-                    unmatchedCount++
+                    unmatched += manga
                 } else {
                     matches.getOrPut(seriesId, ::mutableListOf) += manga
                 }
             }
             state.value = State.Review(
                 titles = matches
-                    .mapNotNull { (seriesId, entries) -> getTitle(seriesId, entries, remote[seriesId]) }
+                    .mapNotNull { (seriesId, entries) -> getTitle(seriesId, entries) }
                     .sortedBy { it.readSoFar == null },
-                unmatchedCount = unmatchedCount,
+                unmatched = unmatched,
             )
         } catch (e: CancellationException) {
             throw e
@@ -138,18 +169,18 @@ class LibrarySync(
         return getSeriesDetails.subscribe(manga.id).first()?.seriesId
     }
 
-    /** @param entries the library entries of the series, which can be there from several sources. */
-    private suspend fun getTitle(seriesId: Long, entries: List<Manga>, remote: ReadingProgress?): Title? {
+    private suspend fun getTitle(seriesId: Long, entries: List<Manga>): Title? {
         val chapters = entries.flatMap { getChaptersByMangaId.await(it.id) }.filter { it.isRecognizedNumber }
         val lastChapter = chapters.maxOfOrNull { it.chapterNumber } ?: return null
         val lastRead = chapters.filter { it.read }.maxOfOrNull { it.chapterNumber } ?: return null
-        val readSoFar = syncReadingProgress.getUpdate(remote, lastRead)
-        val completed = syncReadingProgress.getCompletion(remote, lastChapter)
+        val readSoFar = syncReadingProgress.getUpdate(remote[seriesId], lastRead)
+        val completed = syncReadingProgress.getCompletion(remote[seriesId], lastChapter)
         if (readSoFar == null && completed == null) return null
         return Title(
-            manga = entries.first(),
+            entries = entries,
             seriesId = seriesId,
-            remoteChapter = remote?.currentChapter,
+            seriesTitle = getSeriesDetails.subscribe(entries.first().id).first()?.title.orEmpty(),
+            remoteChapter = remote[seriesId]?.currentChapter,
             readChapter = lastRead.toInt(),
             lastChapter = lastChapter.toInt(),
             readSoFar = readSoFar,
@@ -196,7 +227,11 @@ class LibrarySync(
     }
 
     private fun updateTitles(transform: (Title) -> Title) {
-        state.update { if (it is State.Review) it.copy(titles = it.titles.map(transform)) else it }
+        updateReview { it.copy(titles = it.titles.map(transform)) }
+    }
+
+    private fun updateReview(transform: (State.Review) -> State.Review) {
+        state.update { if (it is State.Review) transform(it) else it }
     }
 
     enum class Choice { Completed, ReadSoFar, None }
@@ -204,13 +239,16 @@ class LibrarySync(
     data class Upload(val seriesId: Long, val progress: ReadingProgress)
 
     /**
+     * @param entries the library entries of the series, which can be there from several sources.
+     * @param seriesTitle the title on the website, so the user can tell when the match is wrong.
      * @param readSoFar what [Choice.ReadSoFar] sends, or null when the user's library there is already up to date.
      * @param completed what [Choice.Completed] sends, or null when the series is already completed there.
      */
     @Immutable
     data class Title(
-        val manga: Manga,
+        val entries: List<Manga>,
         val seriesId: Long,
+        val seriesTitle: String,
         val remoteChapter: Int?,
         val readChapter: Int,
         val lastChapter: Int,
@@ -218,6 +256,7 @@ class LibrarySync(
         val completed: ReadingProgress?,
         val choice: Choice,
     ) {
+        val manga = entries.first()
         val choices = Choice.entries.filter { it == Choice.None || getProgress(it) != null }
         val upload = getProgress(choice)?.let { Upload(seriesId, it) }
 
@@ -235,7 +274,11 @@ class LibrarySync(
     sealed interface State {
         data object Categories : State
         data class Finding(val current: Int, val total: Int) : State
-        data class Review(val titles: List<Title>, val unmatchedCount: Int) : State {
+        data class Review(
+            val titles: List<Title>,
+            val unmatched: List<Manga>,
+            val isMatching: Boolean = false,
+        ) : State {
             val uploads = titles.mapNotNull { it.upload }
         }
         data class Uploading(

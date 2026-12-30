@@ -1,5 +1,6 @@
 package mihon.feature.librarysync
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,11 +10,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
@@ -30,6 +33,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -43,13 +50,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.category.visualName
 import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.manga.components.FindSeriesButton
 import eu.kanade.presentation.manga.components.MangaCover
+import eu.kanade.presentation.manga.components.SeriesSearchDialog
 import eu.kanade.presentation.util.formattedMessage
+import kotlinx.coroutines.launch
 import mihon.core.navigation.LocalNavigator
+import mihon.domain.pornhwadb.model.withoutBracketedNotes
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Book
 import mihon.icons.materialsymbols.rounded.Close
 import mihon.icons.materialsymbols.rounded.DoneAll
+import mihon.icons.materialsymbols.rounded.Search
+import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.asMangaCover
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.Scaffold
@@ -64,6 +77,7 @@ fun LibrarySyncScreen() {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
     val isReview = state is LibrarySync.State.Review
+    var entriesToMatch by remember { mutableStateOf<List<Manga>?>(null) }
 
     Scaffold(
         topBar = {
@@ -109,6 +123,7 @@ fun LibrarySyncScreen() {
                 state = currentState,
                 onChoose = viewModel::choose,
                 onChooseAll = viewModel::chooseAll,
+                onFindSeries = { entriesToMatch = it },
                 onUpload = { viewModel.upload(context) },
                 modifier = modifier,
             )
@@ -149,6 +164,20 @@ fun LibrarySyncScreen() {
                 modifier = modifier,
             )
         }
+    }
+
+    entriesToMatch?.let { entries ->
+        val galleryTitles by viewModel.galleryTitles.collectAsStateWithLifecycle()
+        SeriesSearchDialog(
+            initialQuery = entries.first().title.withoutBracketedNotes(),
+            galleryTitles = galleryTitles,
+            search = viewModel::searchSeries,
+            onSelect = {
+                viewModel.match(context, entries, it.id)
+                entriesToMatch = null
+            },
+            onDismissRequest = { entriesToMatch = null },
+        )
     }
 }
 
@@ -269,17 +298,30 @@ private fun Review(
     state: LibrarySync.State.Review,
     onChoose: (LibrarySync.Title, LibrarySync.Choice) -> Unit,
     onChooseAll: (LibrarySync.Choice) -> Unit,
+    onFindSeries: (List<Manga>) -> Unit,
     onUpload: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val gridState = rememberLazyGridState()
+    val scope = rememberCoroutineScope()
     Column(modifier = modifier) {
         if (state.titles.isNotEmpty()) {
             Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    Text(
-                        text = stringResource(MR.strings.library_sync_all_titles),
-                        style = MaterialTheme.typography.titleSmall,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = stringResource(MR.strings.library_sync_all_titles),
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (state.unmatched.isNotEmpty()) {
+                            TextButton(
+                                onClick = { scope.launch { gridState.animateScrollToItem(state.titles.size) } },
+                            ) {
+                                Text(text = stringResource(MR.strings.library_sync_not_matched, state.unmatched.size))
+                            }
+                        }
+                    }
                     ChoiceButtons(
                         choices = LibrarySync.Choice.entries,
                         selected = state.titles.first().choice
@@ -293,32 +335,45 @@ private fun Review(
         LazyVerticalGrid(
             columns = GridCells.Adaptive(MIN_TITLE_WIDTH),
             modifier = Modifier.weight(1f),
+            state = gridState,
             contentPadding = PaddingValues(16.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            if (state.titles.isEmpty()) {
+            if (state.titles.isEmpty() && state.unmatched.isEmpty()) {
                 item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
                     Text(text = stringResource(MR.strings.library_sync_nothing))
                 }
             }
             items(items = state.titles, key = { it.seriesId }, contentType = { "title" }) { title ->
-                TitleItem(title = title, onChoose = { onChoose(title, it) })
+                TitleItem(
+                    title = title,
+                    canFindSeries = !state.isMatching,
+                    onChoose = { onChoose(title, it) },
+                    onFindSeries = { onFindSeries(title.entries) },
+                )
             }
-            if (state.unmatchedCount > 0) {
+            if (state.unmatched.isNotEmpty()) {
                 item(key = "unmatched", span = { GridItemSpan(maxLineSpan) }) {
                     Text(
-                        text = stringResource(MR.strings.library_sync_unmatched, state.unmatchedCount),
+                        text = stringResource(MR.strings.library_sync_unmatched, state.unmatched.size),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.secondaryItemAlpha(),
                     )
                 }
             }
+            items(items = state.unmatched, key = { "unmatched-${it.id}" }, contentType = { "unmatched" }) { manga ->
+                UnmatchedItem(
+                    manga = manga,
+                    canFindSeries = !state.isMatching,
+                    onFindSeries = { onFindSeries(listOf(manga)) },
+                )
+            }
         }
         if (state.titles.isNotEmpty()) {
             BottomButton(
                 text = stringResource(MR.strings.library_sync_upload, state.uploads.size),
-                enabled = state.uploads.isNotEmpty(),
+                enabled = state.uploads.isNotEmpty() && !state.isMatching,
                 onClick = onUpload,
             )
         }
@@ -328,7 +383,9 @@ private fun Review(
 @Composable
 private fun TitleItem(
     title: LibrarySync.Title,
+    canFindSeries: Boolean,
     onChoose: (LibrarySync.Choice) -> Unit,
+    onFindSeries: () -> Unit,
 ) {
     Column {
         Box {
@@ -378,11 +435,63 @@ private fun TitleItem(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.secondaryItemAlpha(),
         )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(
+                    enabled = canFindSeries,
+                    onClickLabel = stringResource(MR.strings.series_change),
+                    role = Role.Button,
+                    onClick = onFindSeries,
+                )
+                .heightIn(min = 48.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = MaterialSymbols.Rounded.Search,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text = title.seriesTitle,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         ChoiceButtons(
             choices = title.choices,
             selected = title.choice,
             onChoose = onChoose,
             showNames = false,
+        )
+    }
+}
+
+@Composable
+private fun UnmatchedItem(
+    manga: Manga,
+    canFindSeries: Boolean,
+    onFindSeries: () -> Unit,
+) {
+    Column {
+        MangaCover.Book(
+            data = manga.asMangaCover(),
+            shape = MaterialTheme.shapes.small,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            text = manga.title,
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(vertical = 6.dp),
+        )
+        FindSeriesButton(
+            onClick = onFindSeries,
+            enabled = canFindSeries,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }

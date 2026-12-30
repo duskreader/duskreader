@@ -640,7 +640,8 @@
     <string name="library_sync_new">New • %1$d of %2$d</string>
     <string name="library_sync_up_to_date">Up to date at chapter %s</string>
     <string name="library_sync_change">Chapter %1$s → %2$s</string>
-    <string name="library_sync_unmatched">%d entries weren\'t matched and are left out. Open one and use Find series to match it.</string>
+    <string name="library_sync_unmatched">Not matched and left out: %d. Find their series to add them.</string>
+    <string name="library_sync_not_matched">Not matched (%d)</string>
     <string name="library_sync_nothing">Your Pornhwa Database library is up to date</string>
     <string name="library_sync_done">%1$d uploaded, %2$d failed</string>
     <string name="pornhwadb_rate_limited">Pornhwa Database can\'t take more requests right now. Try again in a few minutes.</string>

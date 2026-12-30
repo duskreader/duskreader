@@ -9,16 +9,27 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import eu.kanade.presentation.util.formattedMessage
+import eu.kanade.tachiyomi.util.system.toast
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import logcat.LogPriority
+import mihon.domain.pornhwadb.interactor.GalleryTitles
+import mihon.domain.pornhwadb.interactor.GetGalleryTitles
+import mihon.domain.pornhwadb.interactor.SearchSeries
+import mihon.domain.pornhwadb.model.SeriesSearchResult
 import mihon.domain.pornhwadb.service.PornhwaDbPreferences
 import tachiyomi.core.common.preference.getAndSet
+import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.category.interactor.GetCategories
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.manga.interactor.GetLibraryManga
+import tachiyomi.domain.manga.model.Manga
 
 @Inject
 @ViewModelKey
@@ -26,7 +37,9 @@ import tachiyomi.domain.manga.interactor.GetLibraryManga
 class LibrarySyncViewModel(
     private val librarySync: LibrarySync,
     private val preferences: PornhwaDbPreferences,
+    private val searchSeries: SearchSeries,
     getCategories: GetCategories,
+    getGalleryTitles: GetGalleryTitles,
     getLibraryManga: GetLibraryManga,
 ) : ViewModel() {
 
@@ -54,6 +67,9 @@ class LibrarySyncViewModel(
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    val galleryTitles: StateFlow<GalleryTitles> = flow { emit(getGalleryTitles.await()) }
+        .stateIn(viewModelScope, SharingStarted.Lazily, GalleryTitles.EMPTY)
+
     fun toggleCategory(item: CategoryItem) {
         val id = item.category.id.toString()
         preferences.uploadCategoriesExclude.getAndSet { if (item.included) it + id else it - id }
@@ -77,6 +93,21 @@ class LibrarySyncViewModel(
     fun choose(title: LibrarySync.Title, choice: LibrarySync.Choice) = librarySync.choose(title.seriesId, choice)
 
     fun chooseAll(choice: LibrarySync.Choice) = librarySync.chooseAll(choice)
+
+    suspend fun searchSeries(query: String): List<SeriesSearchResult> = searchSeries.await(query)
+
+    fun match(context: Context, entries: List<Manga>, seriesId: Long) {
+        viewModelScope.launch {
+            try {
+                librarySync.match(entries, seriesId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logcat(LogPriority.ERROR, e)
+                context.toast(with(context) { e.formattedMessage })
+            }
+        }
+    }
 
     fun reset() = librarySync.reset()
 
