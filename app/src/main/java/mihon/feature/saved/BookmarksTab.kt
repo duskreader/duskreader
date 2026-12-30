@@ -178,6 +178,11 @@ fun BookmarksTab() {
             val hidesOpened = showsDetailOnly && openedId != ALL_ENTRIES && results.none { it.mangaId == openedId }
             if (results.isEmpty() || hidesOpened) {
                 val hasNoBookmarks = query.isBlank() && filter == null
+                LaunchedEffect(hasNoBookmarks) {
+                    selectedTargets = null
+                    // The last bookmark of the entry is gone
+                    if (hasNoBookmarks) openedId = null
+                }
                 EmptyScreen(if (hasNoBookmarks) MR.strings.saved_empty else MR.strings.error_no_match)
                 return@Column
             }

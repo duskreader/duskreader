@@ -17,6 +17,7 @@ import eu.kanade.tachiyomi.data.track.TrackerManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZoneContext
@@ -57,53 +58,56 @@ class StatsViewModel(
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
-            val hiddenIds = getHiddenManga.await()
-            val libraryManga = getLibraryManga.await().filterNot { it.id in hiddenIds }
+            getHiddenManga.subscribe().collectLatest(::updateState)
+        }
+    }
 
-            val distinctLibraryManga = libraryManga.fastDistinctBy { it.id }
+    private suspend fun updateState(hiddenIds: Set<Long>) {
+        val libraryManga = getLibraryManga.await().filterNot { it.id in hiddenIds }
 
-            val mangaTrackMap = getMangaTrackMap(distinctLibraryManga)
-            val scoredMangaTrackerMap = getScoredMangaTrackMap(mangaTrackMap)
+        val distinctLibraryManga = libraryManga.fastDistinctBy { it.id }
 
-            val meanScore = getTrackMeanScore(scoredMangaTrackerMap)
+        val mangaTrackMap = getMangaTrackMap(distinctLibraryManga)
+        val scoredMangaTrackerMap = getScoredMangaTrackMap(mangaTrackMap)
 
-            val overviewStatData = StatsData.Overview(
-                libraryMangaCount = distinctLibraryManga.size,
-                completedMangaCount = distinctLibraryManga.count {
-                    it.manga.status == MangaStatus.Completed && it.unreadCount == 0L
-                },
-                totalReadDuration = getTotalReadDuration.await(),
+        val meanScore = getTrackMeanScore(scoredMangaTrackerMap)
+
+        val overviewStatData = StatsData.Overview(
+            libraryMangaCount = distinctLibraryManga.size,
+            completedMangaCount = distinctLibraryManga.count {
+                it.manga.status == MangaStatus.Completed && it.unreadCount == 0L
+            },
+            totalReadDuration = getTotalReadDuration.await(),
+        )
+
+        val titlesStatData = StatsData.Titles(
+            globalUpdateItemCount = getGlobalUpdateItemCount(libraryManga),
+            startedMangaCount = distinctLibraryManga.count { it.hasStarted },
+            localMangaCount = distinctLibraryManga.count { it.manga.isLocal() },
+        )
+
+        val chaptersStatData = StatsData.Chapters(
+            totalChapterCount = distinctLibraryManga.sumOf { it.totalChapters }.toInt(),
+            readChapterCount = distinctLibraryManga.sumOf { it.readCount }.toInt(),
+            downloadCount = downloadManager.getDownloadCount(),
+        )
+
+        val trackersStatData = StatsData.Trackers(
+            trackedTitleCount = mangaTrackMap.count { it.value.isNotEmpty() },
+            meanScore = meanScore,
+            trackerCount = loggedInTrackers.size,
+        )
+
+        val highlights = getReadingHighlights.await(Clock.System.now(), timeZoneContext.currentTimeZone())
+
+        state.update {
+            StatsScreenState.Success(
+                overview = overviewStatData,
+                titles = titlesStatData,
+                chapters = chaptersStatData,
+                trackers = trackersStatData,
+                highlights = highlights,
             )
-
-            val titlesStatData = StatsData.Titles(
-                globalUpdateItemCount = getGlobalUpdateItemCount(libraryManga),
-                startedMangaCount = distinctLibraryManga.count { it.hasStarted },
-                localMangaCount = distinctLibraryManga.count { it.manga.isLocal() },
-            )
-
-            val chaptersStatData = StatsData.Chapters(
-                totalChapterCount = distinctLibraryManga.sumOf { it.totalChapters }.toInt(),
-                readChapterCount = distinctLibraryManga.sumOf { it.readCount }.toInt(),
-                downloadCount = downloadManager.getDownloadCount(),
-            )
-
-            val trackersStatData = StatsData.Trackers(
-                trackedTitleCount = mangaTrackMap.count { it.value.isNotEmpty() },
-                meanScore = meanScore,
-                trackerCount = loggedInTrackers.size,
-            )
-
-            val highlights = getReadingHighlights.await(Clock.System.now(), timeZoneContext.currentTimeZone())
-
-            state.update {
-                StatsScreenState.Success(
-                    overview = overviewStatData,
-                    titles = titlesStatData,
-                    chapters = chaptersStatData,
-                    trackers = trackersStatData,
-                    highlights = highlights,
-                )
-            }
         }
     }
 

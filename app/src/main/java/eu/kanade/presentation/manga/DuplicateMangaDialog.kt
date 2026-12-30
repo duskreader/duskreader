@@ -26,6 +26,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -44,6 +45,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastMaxOfOrNull
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import eu.kanade.presentation.components.AdaptiveSheet
@@ -90,6 +92,12 @@ fun DuplicateMangaDialog(
 ) {
     val context = LocalContext.current
     val sourceManager = remember { context.appGraph.sourceManager }
+    val hiddenIds by context.appGraph.privateEntries.hiddenIds.collectAsStateWithLifecycle()
+    val visibleDuplicates = duplicates.filterNot { it.manga.id in hiddenIds.orEmpty() }
+    if (visibleDuplicates.isEmpty()) {
+        LaunchedEffect(Unit) { onDismissRequest() }
+        return
+    }
     val minHeight = LocalPreferenceMinHeight.current
     val horizontalPadding = PaddingValues(horizontal = TabbedDialogPaddings.Horizontal)
     val horizontalPaddingModifier = Modifier.padding(horizontalPadding)
@@ -121,11 +129,11 @@ fun DuplicateMangaDialog(
 
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
-                modifier = Modifier.height(getMaximumMangaCardHeight(duplicates)),
+                modifier = Modifier.height(getMaximumMangaCardHeight(visibleDuplicates)),
                 contentPadding = horizontalPadding,
             ) {
                 items(
-                    items = duplicates,
+                    items = visibleDuplicates,
                     key = { it.manga.id },
                 ) {
                     DuplicateMangaListItem(

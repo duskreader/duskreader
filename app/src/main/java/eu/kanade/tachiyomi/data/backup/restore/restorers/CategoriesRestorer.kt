@@ -27,6 +27,11 @@ class CategoriesRestorer(
             newCategories.map { NewCategory(name = it.name, flags = it.flags, isPrivate = it.isPrivate) },
         )
 
+        val privateNames = backupCategories.filter { it.isPrivate }.mapTo(HashSet()) { it.name }
+        dbCategories
+            .filter { !it.isPrivate && it.name in privateNames }
+            .forEach { categoryRepository.updatePrivate(it.id, true) }
+
         val flags = buildSet {
             dbCategories.mapTo(this) { it.flags }
             newCategories.mapTo(this) { it.flags }

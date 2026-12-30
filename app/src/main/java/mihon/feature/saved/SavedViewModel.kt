@@ -20,9 +20,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
+import mihon.domain.privacy.interactor.GetHiddenManga
 import mihon.domain.saved.interactor.EditChapterMemory
 import mihon.domain.saved.interactor.EditCollections
 import mihon.domain.saved.interactor.GetCollections
@@ -44,20 +47,26 @@ class SavedViewModel(
     @AppCoroutineScope private val appScope: CoroutineScope,
     getSaved: GetSaved,
     getCollections: GetCollections,
+    getHiddenManga: GetHiddenManga,
     private val setBookmark: SetBookmark,
     private val editChapterMemory: EditChapterMemory,
     private val editCollections: EditCollections,
 ) : ViewModel(), SavedActions {
 
     private val dialog = MutableStateFlow<Dialog?>(null)
+    private val typeChanges = Mutex()
 
     val state: StateFlow<State> = combine(
         getSaved.subscribe(),
         getSaved.subscribeBookmarkTypes(),
         getCollections.subscribe(),
+        getHiddenManga.subscribe(),
         dialog,
-        ::State,
-    )
+    ) { saved, types, collections, hiddenIds, dialog ->
+        // Locking private categories hides what is open from them too
+        val isHidden = dialog is Dialog.Memory && dialog.item.target.mangaId in hiddenIds
+        State(saved, types, collections, dialog.takeUnless { isHidden })
+    }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), State())
 
     override fun onBookmarkClick(target: BookmarkTarget, typeIds: Set<Long>) {
@@ -87,11 +96,17 @@ class SavedViewModel(
 
     fun toggleType(dialogState: Dialog.BookmarkTypes, typeId: Long) {
         val isRemoved = typeId in dialogState.typeIds
+        val targets = dialogState.targets.mapValues { (_, typeIds) ->
+            if (isRemoved) typeIds - typeId else typeIds + typeId
+        }
+        // Before it is saved, so that the next change builds on this one
+        if (!dialog.compareAndSet(dialogState, Dialog.BookmarkTypes(targets))) return
         viewModelScope.launch {
-            val targets = dialogState.targets.mapValues { (target, typeIds) ->
-                if ((typeId in typeIds) == isRemoved) setBookmark.toggleType(target, typeIds, typeId) else typeIds
+            typeChanges.withLock {
+                dialogState.targets
+                    .filterValues { typeIds -> (typeId in typeIds) == isRemoved }
+                    .forEach { (target, typeIds) -> val _ = setBookmark.toggleType(target, typeIds, typeId) }
             }
-            val _ = dialog.compareAndSet(dialogState, Dialog.BookmarkTypes(targets))
         }
     }
 
