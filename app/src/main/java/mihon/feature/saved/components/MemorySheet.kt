@@ -40,6 +40,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import eu.kanade.presentation.components.AdaptiveSheet
@@ -48,6 +49,7 @@ import eu.kanade.presentation.manga.components.SceneSummary
 import eu.kanade.presentation.util.formatChapterNumber
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import mihon.app.di.appGraph
 import mihon.domain.saved.model.ChapterScreenshot
 import mihon.domain.saved.model.SavedData
 import mihon.feature.saved.SavedItem
@@ -152,6 +154,7 @@ private fun Screenshots(
     onAdd: (List<Uri>) -> Unit,
 ) {
     var openedId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val context = LocalContext.current
     val slots = remember { ScreenshotSlots() }
     val currentOnAdd by rememberUpdatedState(onAdd)
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) {
@@ -172,7 +175,10 @@ private fun Screenshots(
         }
     }
     FilledTonalButton(
-        onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+        onClick = {
+            context.appGraph.privateCategoriesLock.expectReturn()
+            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        },
     ) {
         Icon(
             imageVector = MaterialSymbols.Rounded.Add,

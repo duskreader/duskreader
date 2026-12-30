@@ -18,11 +18,16 @@ interface CategoryRepository {
 
     suspend fun getCategoriesByMangaIds(mangaIds: List<Long>): Map<Long, List<Category>>
 
+    /** The entries in at least one private category. */
+    fun getPrivateMangaIdsAsFlow(): Flow<Set<Long>>
+
     suspend fun insert(category: NewCategory)
 
     suspend fun insertAll(categories: List<NewCategory>)
 
     suspend fun updateName(categoryId: Long, name: String)
+
+    suspend fun updatePrivate(categoryId: Long, isPrivate: Boolean)
 
     suspend fun updateFlags(categoryId: Long, flags: Long)
 

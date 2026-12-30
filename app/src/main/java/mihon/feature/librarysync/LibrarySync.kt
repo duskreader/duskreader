@@ -22,6 +22,7 @@ import mihon.domain.pornhwadb.interactor.SyncSeriesDetails
 import mihon.domain.pornhwadb.model.ReadingProgress
 import mihon.domain.pornhwadb.service.PornhwaDbPreferences
 import mihon.domain.pornhwadb.service.RateLimitException
+import mihon.domain.privacy.interactor.GetHiddenManga
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.library.model.LibraryManga
@@ -41,6 +42,7 @@ import kotlin.time.Instant
 @SingleIn(AppScope::class)
 class LibrarySync(
     private val getLibraryManga: GetLibraryManga,
+    private val getHiddenManga: GetHiddenManga,
     private val getChaptersByMangaId: GetChaptersByMangaId,
     private val getSeriesDetails: GetSeriesDetails,
     private val syncSeriesDetails: SyncSeriesDetails,
@@ -126,8 +128,9 @@ class LibrarySync(
     private suspend fun findMatches() {
         try {
             val excludedCategories = preferences.uploadCategoriesExclude.get()
+            val privateIds = getHiddenManga.awaitPrivate()
             val readManga = getLibraryManga.await()
-                .filter { it.hasStarted && it.isIn(excludedCategories) }
+                .filter { it.id !in privateIds && it.hasStarted && it.isIn(excludedCategories) }
                 .map { it.manga }
             // Asked for first, so a rejected API key stops this before any title is sent
             remote = retrying { syncReadingProgress.getAllRemote() }

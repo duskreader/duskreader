@@ -371,7 +371,10 @@ fun MangaScreen(
                     },
                     onEditClick = {
                         when (it) {
-                            EditCoverAction.EDIT -> getContent.launchOrToast(context, "image/*")
+                            EditCoverAction.EDIT -> {
+                                context.appGraph.privateCategoriesLock.expectReturn()
+                                getContent.launchOrToast(context, "image/*")
+                            }
                             EditCoverAction.DELETE -> vm.deleteCustomCover(context)
                             EditCoverAction.ADD_TO_LIBRARY -> vm.addToLibraryWarning(context)
                         }

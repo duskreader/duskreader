@@ -30,6 +30,7 @@ import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.getBitmapOrNull
 import eu.kanade.tachiyomi.util.system.notificationBuilder
 import eu.kanade.tachiyomi.util.system.notify
+import mihon.feature.privacy.PrivateEntries
 import tachiyomi.core.common.Constants
 import tachiyomi.core.common.i18n.pluralStringResource
 import tachiyomi.core.common.i18n.stringResource
@@ -47,6 +48,7 @@ class LibraryUpdateNotifier(
     private val context: Context,
     private val securityPreferences: SecurityPreferences,
     private val sourceManager: SourceManager,
+    private val privateEntries: PrivateEntries,
 ) {
 
     private val percentFormatter = NumberFormat.getPercentInstance().apply {
@@ -113,7 +115,8 @@ class LibraryUpdateNotifier(
             )
 
         if (!securityPreferences.hideNotificationContent.get()) {
-            val updatingText = manga.joinToString("\n") { it.title.chop(40) }
+            val updatingText = manga.filterNot { privateEntries.isPrivate(it.id) }
+                .joinToString("\n") { it.title.chop(40) }
             progressNotificationBuilder.setStyle(NotificationCompat.BigTextStyle().bigText(updatingText))
         }
 
@@ -181,14 +184,18 @@ class LibraryUpdateNotifier(
      * @param updates a list of manga with new updates.
      */
     suspend fun showUpdateNotifications(updates: List<Pair<Manga, Array<Chapter>>>) {
+        val namedUpdates = updates.filterNot { (manga, _) ->
+            securityPreferences.hideNotificationContent.get() || privateEntries.isPrivate(manga.id)
+        }
+
         // Parent group notification
         context.notify(
             Notifications.ID_NEW_CHAPTERS,
             Notifications.CHANNEL_NEW_CHAPTERS,
         ) {
             setContentTitle(context.stringResource(MR.strings.notification_new_chapters))
-            if (updates.size == 1 && !securityPreferences.hideNotificationContent.get()) {
-                setContentText(updates.first().first.title.chop(NOTIF_TITLE_MAX_LEN))
+            if (updates.size == 1 && namedUpdates.size == 1) {
+                setContentText(namedUpdates.first().first.title.chop(NOTIF_TITLE_MAX_LEN))
             } else {
                 setContentText(
                     context.pluralStringResource(
@@ -198,10 +205,10 @@ class LibraryUpdateNotifier(
                     ),
                 )
 
-                if (!securityPreferences.hideNotificationContent.get()) {
+                if (namedUpdates.isNotEmpty()) {
                     setStyle(
                         NotificationCompat.BigTextStyle().bigText(
-                            updates.joinToString("\n") {
+                            namedUpdates.joinToString("\n") {
                                 it.first.title.chop(NOTIF_TITLE_MAX_LEN)
                             },
                         ),
@@ -222,9 +229,9 @@ class LibraryUpdateNotifier(
         }
 
         // Per-manga notification
-        if (!securityPreferences.hideNotificationContent.get()) {
+        if (namedUpdates.isNotEmpty()) {
             context.notify(
-                updates.map { (manga, chapters) ->
+                namedUpdates.map { (manga, chapters) ->
                     NotificationManagerCompat.NotificationWithIdAndTag(
                         manga.id.hashCode(),
                         createNewChaptersNotification(manga, chapters),

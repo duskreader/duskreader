@@ -16,6 +16,7 @@ import eu.kanade.tachiyomi.util.lang.chop
 import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.notificationBuilder
 import eu.kanade.tachiyomi.util.system.notify
+import mihon.feature.privacy.PrivateEntries
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
 import java.util.regex.Pattern
@@ -30,6 +31,7 @@ import mihon.icons.materialsymbols.R as MaterialSymbolsR
 class DownloadNotifier(
     private val context: Context,
     private val preferences: SecurityPreferences,
+    private val privateEntries: PrivateEntries,
 ) {
 
     private val progressNotificationBuilder by lazy {
@@ -107,7 +109,7 @@ class DownloadNotifier(
                 download.pages!!.size,
             )
 
-            if (preferences.hideNotificationContent.get()) {
+            if (preferences.hideNotificationContent.get() || privateEntries.isPrivate(download.manga.id)) {
                 setContentTitle(downloadingProgressText)
                 setContentText(null)
             } else {
@@ -216,13 +218,15 @@ class DownloadNotifier(
      * @param mangaId the id of the entry that the error occurred on
      */
     fun onError(error: String? = null, chapter: String? = null, mangaTitle: String? = null, mangaId: Long? = null) {
+        val isPrivate = mangaId != null && privateEntries.isPrivate(mangaId)
         // Create notification
         context.notify(
             Notifications.ID_DOWNLOAD_CHAPTER_ERROR,
             Notifications.CHANNEL_DOWNLOADER_ERROR,
         ) {
             setContentTitle(
-                mangaTitle?.plus(": $chapter") ?: context.stringResource(MR.strings.download_notifier_downloader_title),
+                mangaTitle?.plus(": $chapter")?.takeUnless { isPrivate }
+                    ?: context.stringResource(MR.strings.download_notifier_downloader_title),
             )
             setContentText(error ?: context.stringResource(MR.strings.download_notifier_unknown_error))
             setSmallIcon(MaterialSymbolsR.drawable.rounded_filled_warning)

@@ -86,6 +86,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -118,6 +119,8 @@ import mihon.core.navigation.rememberPredictiveBackNavEntryDecorator
 import mihon.core.navigation.rememberTwoPaneSettingsSceneStrategy
 import mihon.data.cache.ChapterCache
 import mihon.domain.database.repository.DatabaseRepository
+import mihon.feature.privacy.PrivateEntries
+import mihon.feature.privacy.mangaIds
 import mihon.presentation.core.util.isTabletUi
 import soup.compose.material.motion.animation.materialSharedAxisX
 import soup.compose.material.motion.animation.rememberSlideDistance
@@ -155,6 +158,8 @@ class MainActivity : BaseActivity() {
     @Inject private lateinit var getIncognitoState: GetIncognitoState
 
     @Inject private lateinit var extensionManager: ExtensionManager
+
+    @Inject private lateinit var privateEntries: PrivateEntries
 
     // To be checked by splash screen. If true then splash screen will be removed.
     var ready = false
@@ -256,6 +261,15 @@ class MainActivity : BaseActivity() {
 
                         // Reset Incognito Mode on relaunch
                         preferences.incognitoMode.set(false)
+                    }
+                }
+
+                // Nothing of a private entry stays open once the private categories lock
+                LaunchedEffect(navigator) {
+                    privateEntries.hiddenIds.filterNotNull().collect { hiddenIds ->
+                        if (navigator.routes.any { route -> route.mangaIds.any { it in hiddenIds } }) {
+                            navigator.popToRoot()
+                        }
                     }
                 }
 

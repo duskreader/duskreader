@@ -11,11 +11,13 @@ val Category.visualName: String
     @Composable
     get() = when {
         isSystemCategory -> stringResource(MR.strings.label_default)
+        isLocked -> stringResource(MR.strings.private_category)
         else -> name
     }
 
 fun Category.visualName(context: Context): String =
     when {
         isSystemCategory -> context.stringResource(MR.strings.label_default)
+        isLocked -> context.stringResource(MR.strings.private_category)
         else -> name
     }

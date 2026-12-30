@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZoneContext
+import mihon.domain.privacy.interactor.GetHiddenManga
 import mihon.domain.stats.interactor.GetReadingHighlights
 import tachiyomi.domain.history.interactor.GetTotalReadDuration
 import tachiyomi.domain.library.model.LibraryManga
@@ -43,6 +44,7 @@ class StatsViewModel(
     private val getReadingHighlights: GetReadingHighlights,
     private val getTotalReadDuration: GetTotalReadDuration,
     private val getTracksPerManga: GetTracksPerManga,
+    private val getHiddenManga: GetHiddenManga,
     private val preferences: LibraryPreferences,
     private val timeZoneContext: TimeZoneContext,
     private val trackerManager: TrackerManager,
@@ -55,7 +57,8 @@ class StatsViewModel(
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
-            val libraryManga = getLibraryManga.await()
+            val hiddenIds = getHiddenManga.await()
+            val libraryManga = getLibraryManga.await().filterNot { it.id in hiddenIds }
 
             val distinctLibraryManga = libraryManga.fastDistinctBy { it.id }
 

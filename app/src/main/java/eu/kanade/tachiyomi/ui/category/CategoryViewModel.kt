@@ -27,6 +27,7 @@ import tachiyomi.domain.category.interactor.DeleteCategory
 import tachiyomi.domain.category.interactor.GetCategories
 import tachiyomi.domain.category.interactor.RenameCategory
 import tachiyomi.domain.category.interactor.ReorderCategory
+import tachiyomi.domain.category.interactor.SetCategoryPrivate
 import tachiyomi.domain.category.model.Category
 import tachiyomi.i18n.MR
 import kotlin.time.Duration.Companion.seconds
@@ -41,6 +42,7 @@ class CategoryViewModel(
     private val deleteCategory: DeleteCategory,
     private val reorderCategory: ReorderCategory,
     private val renameCategory: RenameCategory,
+    private val setCategoryPrivate: SetCategoryPrivate,
 ) : ViewModel() {
 
     private val _events: Channel<CategoryEvent> = Channel()
@@ -96,6 +98,10 @@ class CategoryViewModel(
         }
     }
 
+    fun setPrivate(category: Category, isPrivate: Boolean) {
+        viewModelScope.launch { setCategoryPrivate.await(category.id, isPrivate) }
+    }
+
     fun showDialog(dialog: CategoryDialog) {
         this.dialog.update { dialog }
     }
@@ -109,6 +115,7 @@ sealed interface CategoryDialog {
     data object Create : CategoryDialog
     data class Rename(val category: Category) : CategoryDialog
     data class Delete(val category: Category) : CategoryDialog
+    data class MakePrivate(val category: Category) : CategoryDialog
 }
 
 sealed interface CategoryEvent {

@@ -144,6 +144,7 @@ import mihon.core.metro.metroGraph
 import mihon.domain.saved.model.ChapterScreenshot
 import mihon.domain.saved.model.PagePosition
 import mihon.feature.pagecrop.PageCropDialog
+import mihon.feature.privacy.PrivateEntries
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.PhotoCamera
 import tachiyomi.core.common.Constants
@@ -179,6 +180,8 @@ class ReaderActivity : BaseActivity() {
     }
 
     @Inject private lateinit var readerPreferences: ReaderPreferences
+
+    @Inject private lateinit var privateEntries: PrivateEntries
 
     @Inject private lateinit var preferences: BasePreferences
 
@@ -464,6 +467,11 @@ class ReaderActivity : BaseActivity() {
         )
 
         setMenuVisibility(viewModel.state.value.menuVisible)
+
+        // A private entry doesn't stay open once the private categories lock
+        privateEntries.hiddenIds
+            .onEach { if (it != null && viewModel.mangaId in it) finish() }
+            .launchIn(lifecycleScope)
 
         // Finish when incognito mode is disabled
         preferences.incognitoMode.changes()

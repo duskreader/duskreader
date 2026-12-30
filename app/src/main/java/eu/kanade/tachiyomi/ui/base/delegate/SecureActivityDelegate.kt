@@ -17,9 +17,11 @@ import eu.kanade.tachiyomi.util.system.AuthenticatorUtil
 import eu.kanade.tachiyomi.util.system.AuthenticatorUtil.isAuthenticationSupported
 import eu.kanade.tachiyomi.util.view.setSecureScreen
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import mihon.app.di.appGraph
+import mihon.domain.privacy.service.PrivateCategoriesLock
 
 interface SecureActivityDelegate {
     fun registerSecureActivity(activity: AppCompatActivity)
@@ -83,6 +85,8 @@ class SecureActivityDelegateImpl : SecureActivityDelegate, DefaultLifecycleObser
 
     @Inject private lateinit var securityPreferences: SecurityPreferences
 
+    @Inject private lateinit var privateCategoriesLock: PrivateCategoriesLock
+
     override fun registerSecureActivity(activity: AppCompatActivity) {
         this.activity = activity
         activity.lifecycle.addObserver(this)
@@ -100,8 +104,18 @@ class SecureActivityDelegateImpl : SecureActivityDelegate, DefaultLifecycleObser
     private fun setSecureScreen() {
         val secureScreenFlow = securityPreferences.secureScreen.changes()
         val incognitoModeFlow = preferences.incognitoMode.changes()
-        combine(secureScreenFlow, incognitoModeFlow) { secureScreen, incognitoMode ->
-            secureScreen == SecurityPreferences.SecureScreenMode.ALWAYS ||
+        // Keeps private entries out of the recent apps preview
+        val hidePreviewFlow = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            privateCategoriesLock.isUnlocked
+                .onEach { activity.setRecentsScreenshotEnabled(!it) }
+                .launchIn(activity.lifecycleScope)
+            flowOf(false)
+        } else {
+            privateCategoriesLock.isUnlocked
+        }
+        combine(secureScreenFlow, incognitoModeFlow, hidePreviewFlow) { secureScreen, incognitoMode, hidePreview ->
+            hidePreview ||
+                secureScreen == SecurityPreferences.SecureScreenMode.ALWAYS ||
                 (secureScreen == SecurityPreferences.SecureScreenMode.INCOGNITO && incognitoMode)
         }
             .onEach(activity.window::setSecureScreen)

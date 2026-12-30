@@ -49,6 +49,8 @@ import mihon.feature.images.ImagesScreen
 import mihon.feature.librarysync.LibrarySyncScreen
 import mihon.feature.migration.config.MigrationConfigScreen
 import mihon.feature.migration.list.MigrationListScreen
+import mihon.feature.privacy.PrivateGate
+import mihon.feature.privacy.mangaIds
 import mihon.feature.progressimport.ProgressImportScreen
 import mihon.feature.site.SiteScreen
 import mihon.feature.support.SupportUsScreen
@@ -69,11 +71,15 @@ fun EntryProviderScope<NavKey>.appEntries() {
     }
 
     entry<MangaNotesRoute> { route ->
-        MangaNotesScreen(route.mangaId)
+        PrivateGate(route.mangaIds) {
+            MangaNotesScreen(route.mangaId)
+        }
     }
     entry<MangaRoute> { route ->
         LocalAssistContentManager.current.Provide(route) {
-            MangaScreen(route.mangaId, route.fromSource)
+            PrivateGate(route.mangaIds) {
+                MangaScreen(route.mangaId, route.fromSource)
+            }
         }
     }
     entry<TrackInfoDialogRoute>(metadata = OverlaySheetScene.overlaySheet()) { route ->
@@ -109,16 +115,24 @@ fun EntryProviderScope<NavKey>.appEntries() {
         MigrateMangaScreen(route.sourceId)
     }
     entry<MigrateSearchRoute> { route ->
-        MigrateSearchScreen(route.mangaId)
+        PrivateGate(route.mangaIds) {
+            MigrateSearchScreen(route.mangaId)
+        }
     }
     entry<MigrateSourceSearchRoute> { route ->
-        MigrateSourceSearchScreen(route.currentMangaId, route.sourceId, route.query)
+        PrivateGate(route.mangaIds) {
+            MigrateSourceSearchScreen(route.currentMangaId, route.sourceId, route.query)
+        }
     }
     entry<MigrationConfigRoute> { route ->
-        MigrationConfigScreen(route.mangaIds)
+        PrivateGate(route.mangaIds) {
+            MigrationConfigScreen(route.mangaIds)
+        }
     }
     entry<MigrationListRoute> { route ->
-        MigrationListScreen(route.mangaIds, route.extraSearchQuery)
+        PrivateGate(route.mangaIds) {
+            MigrationListScreen(route.mangaIds, route.extraSearchQuery)
+        }
     }
     entry<SourcesFilterRoute> {
         SourcesFilterScreen()

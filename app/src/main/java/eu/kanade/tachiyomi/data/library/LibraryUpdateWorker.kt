@@ -48,6 +48,7 @@ import mihon.app.di.appGraph
 import mihon.core.metro.metroGraph
 import mihon.domain.chapter.interactor.FilterChaptersForDownload
 import mihon.domain.source.interactor.UpdateMangaFromRemote
+import mihon.feature.privacy.PrivateEntries
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.core.common.util.system.logcat
@@ -105,6 +106,8 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
     @Inject private lateinit var notifier: LibraryUpdateNotifier
 
     @Inject private lateinit var timeZoneContext: TimeZoneContext
+
+    @Inject private lateinit var privateEntries: PrivateEntries
 
     private var mangaToUpdate: List<LibraryManga> = mutableListOf()
 
@@ -415,7 +418,12 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                             val source = sourceManager.getOrStub(srcId)
                             out.write("  # $source\n")
                             mangas.forEach { manga ->
-                                out.write("    - ${manga.title}\n")
+                                val title = if (privateEntries.isPrivate(manga.id)) {
+                                    context.stringResource(MR.strings.private_category)
+                                } else {
+                                    manga.title
+                                }
+                                out.write("    - $title\n")
                             }
                         }
                     }

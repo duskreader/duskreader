@@ -12,6 +12,7 @@ import mihon.domain.pornhwadb.model.SeriesCharacter
 import mihon.domain.pornhwadb.model.SeriesDetails
 import mihon.domain.pornhwadb.model.SeriesScene
 import mihon.domain.pornhwadb.repository.SeriesDetailsRepository
+import mihon.domain.privacy.interactor.GetHiddenManga
 import mihon.domain.stats.model.ReadChapter
 import mihon.domain.stats.model.ReadManga
 import mihon.domain.stats.model.ReadingHighlights
@@ -29,13 +30,21 @@ class GetReadingHighlightsTest {
         chapters: List<ReadChapter>,
         manga: List<ReadManga> = emptyList(),
         details: Map<Long, SeriesDetails> = emptyMap(),
+        hiddenIds: Set<Long> = emptySet(),
     ): Map<ReadingPeriod, ReadingHighlights> {
         val history = mockk<HistoryRepository> {
             coEvery { getReadChapters() } returns chapters
             coEvery { getReadManga() } returns manga
         }
         val seriesDetails = mockk<SeriesDetailsRepository> { every { getAllAsFlow() } returns flowOf(details) }
-        return GetReadingHighlights(history, seriesDetails).await(now, TimeZone.UTC)
+        val hiddenManga = mockk<GetHiddenManga> { coEvery { await() } returns hiddenIds }
+        return GetReadingHighlights(history, seriesDetails, hiddenManga).await(now, TimeZone.UTC)
+    }
+
+    @Test
+    fun `hidden entries are left out`() = runTest {
+        val chapters = listOf(ReadChapter(1, 1, 1.0, null), ReadChapter(2, 2, 1.0, null))
+        getHighlights(chapters, hiddenIds = setOf(2)).getValue(ReadingPeriod.AllTime).chapterCount shouldBe 1
     }
 
     @Test

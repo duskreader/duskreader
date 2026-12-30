@@ -24,6 +24,8 @@ import mihon.domain.pornhwadb.interactor.GetGalleryTitles
 import mihon.domain.pornhwadb.interactor.SearchSeries
 import mihon.domain.pornhwadb.model.SeriesSearchResult
 import mihon.domain.pornhwadb.service.PornhwaDbPreferences
+import mihon.domain.privacy.interactor.GetHiddenManga
+import mihon.domain.privacy.interactor.withoutHidden
 import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.category.interactor.GetCategories
@@ -41,6 +43,7 @@ class LibrarySyncViewModel(
     getCategories: GetCategories,
     getGalleryTitles: GetGalleryTitles,
     getLibraryManga: GetLibraryManga,
+    getHiddenManga: GetHiddenManga,
 ) : ViewModel() {
 
     val state: StateFlow<LibrarySync.State> = librarySync.state
@@ -48,7 +51,7 @@ class LibrarySyncViewModel(
     /** The categories with entries the user started, or null while they load. */
     val categories: StateFlow<Categories?> = combine(
         getCategories.subscribe(),
-        getLibraryManga.subscribe(),
+        getLibraryManga.subscribe().withoutHidden(getHiddenManga.subscribePrivate()) { it.id },
         preferences.uploadCategoriesExclude.changes(),
     ) { categories, library, excluded ->
         val started = library.filter { it.hasStarted }

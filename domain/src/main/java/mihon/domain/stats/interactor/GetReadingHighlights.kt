@@ -8,6 +8,7 @@ import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toLocalDateTime
 import mihon.domain.pornhwadb.model.SeriesDetails
 import mihon.domain.pornhwadb.repository.SeriesDetailsRepository
+import mihon.domain.privacy.interactor.GetHiddenManga
 import mihon.domain.stats.model.ReadChapter
 import mihon.domain.stats.model.ReadManga
 import mihon.domain.stats.model.ReadingHighlights
@@ -19,13 +20,16 @@ import kotlin.time.Instant
 class GetReadingHighlights(
     private val historyRepository: HistoryRepository,
     private val seriesDetailsRepository: SeriesDetailsRepository,
+    private val getHiddenManga: GetHiddenManga,
 ) {
 
     suspend fun await(now: Instant, timeZone: TimeZone): Map<ReadingPeriod, ReadingHighlights> {
         val manga = historyRepository.getReadManga()
         val details = seriesDetailsRepository.getAllAsFlow().first()
         // The same chapter of several scanlators is read once
+        val hiddenIds = getHiddenManga.await()
         val chapters = historyRepository.getReadChapters()
+            .filterNot { it.mangaId in hiddenIds }
             .sortedByDescending { it.readAt }
             .distinctBy { it.mangaId to if (it.chapterNumber < 0) it.chapterId else it.chapterNumber }
 

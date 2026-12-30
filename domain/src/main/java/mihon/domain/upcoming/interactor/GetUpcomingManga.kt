@@ -2,6 +2,8 @@ package mihon.domain.upcoming.interactor
 
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
+import mihon.domain.privacy.interactor.GetHiddenManga
+import mihon.domain.privacy.interactor.withoutHidden
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaStatus
 import tachiyomi.domain.manga.repository.MangaRepository
@@ -9,6 +11,7 @@ import tachiyomi.domain.manga.repository.MangaRepository
 @Inject
 class GetUpcomingManga(
     private val mangaRepository: MangaRepository,
+    private val getHiddenManga: GetHiddenManga,
 ) {
 
     private val includedStatuses = setOf(
@@ -25,5 +28,6 @@ class GetUpcomingManga(
             excludedCategories = excludedCategories,
             includedCategories = includedCategories,
         )
+            .withoutHidden(getHiddenManga.subscribe()) { it.id }
     }
 }

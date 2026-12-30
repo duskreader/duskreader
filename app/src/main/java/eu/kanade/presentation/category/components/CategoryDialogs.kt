@@ -185,6 +185,35 @@ fun CategoryDeleteDialog(
 }
 
 @Composable
+fun CategoryPrivateDialog(
+    onDismissRequest: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        confirmButton = {
+            TextButton(onClick = {
+                onConfirm()
+                onDismissRequest()
+            }) {
+                Text(text = stringResource(MR.strings.action_make_private))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismissRequest) {
+                Text(text = stringResource(MR.strings.action_cancel))
+            }
+        },
+        title = {
+            Text(text = stringResource(MR.strings.action_make_private))
+        },
+        text = {
+            Text(text = stringResource(MR.strings.make_private_message))
+        },
+    )
+}
+
+@Composable
 fun ChangeCategoryDialog(
     initialSelection: List<CheckboxState<Category>>,
     onDismissRequest: () -> Unit,

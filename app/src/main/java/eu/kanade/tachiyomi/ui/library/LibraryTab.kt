@@ -34,6 +34,7 @@ import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.util.system.workManager
 import kotlinx.coroutines.launch
+import mihon.app.di.appGraph
 import mihon.core.navigation.CategoryRoute
 import mihon.core.navigation.GlobalSearchRoute
 import mihon.core.navigation.LocalNavigator
@@ -65,6 +66,9 @@ fun LibraryTab() {
     val settingsViewModel = metroViewModel<LibrarySettingsViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
 
+    val privateLock = remember { context.appGraph.privateCategoriesLock }
+    val isPrivateUnlocked by privateLock.isUnlocked.collectAsStateWithLifecycle()
+
     val snackbarHostState = remember { SnackbarHostState() }
 
     val onClickRefresh: suspend (Category?) -> Boolean = { category ->
@@ -85,6 +89,7 @@ fun LibraryTab() {
             val title = state.getToolbarTitle(
                 defaultTitle = stringResource(MR.strings.label_library),
                 defaultCategoryTitle = stringResource(MR.strings.label_default),
+                privateCategoryTitle = stringResource(MR.strings.private_category),
                 page = state.coercedActiveCategoryIndex,
             )
             LibraryToolbar(
@@ -109,6 +114,7 @@ fun LibraryTab() {
                         }
                     }
                 },
+                onClickLockPrivate = privateLock::lock.takeIf { isPrivateUnlocked },
                 searchQuery = state.searchQuery,
                 onSearchQueryChange = viewModel::search,
                 // For scroll overlay when no tab

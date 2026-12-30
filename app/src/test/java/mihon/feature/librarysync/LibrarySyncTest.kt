@@ -29,6 +29,7 @@ import kotlin.time.Duration.Companion.seconds
 
 class LibrarySyncTest {
 
+    private var privateIds = emptySet<Long>()
     private var excludedCategories = emptySet<String>()
     private val preferences = mockk<PornhwaDbPreferences> {
         every { uploadCategoriesExclude.get() } answers { excludedCategories }
@@ -54,6 +55,7 @@ class LibrarySyncTest {
                 libraryManga(3, readCount = 0, categories = listOf(2)),
             )
         },
+        getHiddenManga = mockk { coEvery { awaitPrivate() } answers { privateIds } },
         getChaptersByMangaId = mockk {
             coEvery { await(any()) } returns List(10) {
                 Chapter.create().copy(number = "${it + 1}", read = it < 5)
@@ -89,6 +91,13 @@ class LibrarySyncTest {
         review().titles.map { it.seriesId } shouldContainExactly listOf(1L, 2L)
 
         excludedCategories = setOf("1")
+        review().titles.map { it.seriesId } shouldContainExactly listOf(2L)
+    }
+
+    @Test
+    fun `leaves out private entries`() = runTest {
+        privateIds = setOf(1L)
+
         review().titles.map { it.seriesId } shouldContainExactly listOf(2L)
     }
 

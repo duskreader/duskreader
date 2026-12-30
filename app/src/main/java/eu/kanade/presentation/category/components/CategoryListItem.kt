@@ -7,15 +7,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import eu.kanade.presentation.category.visualName
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Delete
 import mihon.icons.materialsymbols.rounded.DragHandle
 import mihon.icons.materialsymbols.rounded.Edit
+import mihon.icons.materialsymbols.rounded.Lock
+import mihon.icons.materialsymbols.rounded.LockOpen
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import tachiyomi.domain.category.model.Category
 import tachiyomi.i18n.MR
@@ -27,13 +31,14 @@ fun ReorderableCollectionItemScope.CategoryListItem(
     category: Category,
     onRename: () -> Unit,
     onDelete: () -> Unit,
+    onPrivate: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     ElevatedCard(modifier = modifier) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onRename)
+                .clickable(onClick = if (category.isLocked) onPrivate else onRename)
                 .padding(vertical = MaterialTheme.padding.small)
                 .padding(
                     start = MaterialTheme.padding.small,
@@ -49,9 +54,27 @@ fun ReorderableCollectionItemScope.CategoryListItem(
                     .draggableHandle(),
             )
             Text(
-                text = category.name,
+                text = category.visualName,
                 modifier = Modifier.weight(1f),
             )
+            IconButton(onClick = onPrivate) {
+                Icon(
+                    imageVector = if (category.isPrivate) {
+                        MaterialSymbols.Rounded.Lock
+                    } else {
+                        MaterialSymbols.Rounded.LockOpen
+                    },
+                    contentDescription = stringResource(
+                        when {
+                            category.isLocked -> MR.strings.action_unlock_private
+                            category.isPrivate -> MR.strings.action_make_not_private
+                            else -> MR.strings.action_make_private
+                        },
+                    ),
+                    tint = if (category.isPrivate) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+                )
+            }
+            if (category.isLocked) return@Row
             IconButton(onClick = onRename) {
                 Icon(
                     imageVector = MaterialSymbols.Rounded.Edit,

@@ -46,8 +46,10 @@ import mihon.domain.extension.interactor.GetExtensionStoreCountAsFlow
 import mihon.domain.extension.repository.ExtensionStoreRepository
 import mihon.domain.pornhwadb.interactor.ImportReadingProgress
 import mihon.domain.pornhwadb.service.PornhwaDbPreferences
+import mihon.domain.privacy.service.PrivateCategoriesLock
 import mihon.feature.librarysync.LibrarySync
 import mihon.feature.librarysync.LibrarySyncWorker
+import mihon.feature.privacy.PrivateEntries
 import nl.adaptivity.xmlutil.serialization.XML
 import tachiyomi.domain.backup.service.BackupPreferences
 import tachiyomi.domain.category.interactor.GetCategories
@@ -125,6 +127,8 @@ interface AppGraph : ViewModelGraph {
 
     val getFavorites: GetFavorites
     val getCategories: GetCategories
+    val privateCategoriesLock: PrivateCategoriesLock
+    val privateEntries: PrivateEntries
     val resetViewerFlags: ResetViewerFlags
     val resetCategoryFlags: ResetCategoryFlags
     val addTracks: AddTracks

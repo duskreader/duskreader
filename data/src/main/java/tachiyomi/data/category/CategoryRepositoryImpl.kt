@@ -7,6 +7,7 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import tachiyomi.data.Database
 import tachiyomi.data.subscribeToList
 import tachiyomi.domain.category.model.Category
@@ -52,15 +53,26 @@ class CategoryRepositoryImpl(
 
     override suspend fun getCategoriesByMangaIds(mangaIds: List<Long>): Map<Long, List<Category>> {
         return database.categoryQueries
-            .getCategoriesByMangaIds(mangaIds) { mangaId, id, name, order, flags ->
-                mangaId to mapCategory(id, name, order, flags)
+            .getCategoriesByMangaIds(mangaIds) { mangaId, id, name, order, flags, isPrivate ->
+                mangaId to mapCategory(id, name, order, flags, isPrivate)
             }
             .awaitAsList()
             .groupBy({ it.first }, { it.second })
     }
 
+    override fun getPrivateMangaIdsAsFlow(): Flow<Set<Long>> {
+        return database.categoryQueries
+            .getPrivateMangaIds()
+            .subscribeToList()
+            .map { it.toSet() }
+    }
+
     override suspend fun insert(category: NewCategory) {
-        database.categoryQueries.insert(name = category.name, flags = category.flags)
+        database.categoryQueries.insert(
+            name = category.name,
+            flags = category.flags,
+            isPrivate = category.isPrivate,
+        )
     }
 
     override suspend fun insertAll(categories: List<NewCategory>) {
@@ -71,6 +83,10 @@ class CategoryRepositoryImpl(
 
     override suspend fun updateName(categoryId: Long, name: String) {
         database.categoryQueries.updateName(name = name, id = categoryId)
+    }
+
+    override suspend fun updatePrivate(categoryId: Long, isPrivate: Boolean) {
+        database.categoryQueries.updatePrivate(isPrivate = isPrivate, id = categoryId)
     }
 
     override suspend fun updateFlags(categoryId: Long, flags: Long) {
@@ -103,12 +119,14 @@ class CategoryRepositoryImpl(
         name: String,
         order: Long,
         flags: Long,
+        isPrivate: Boolean,
     ): Category {
         return Category(
             id = id,
             name = name,
             order = order,
             flags = flags,
+            isPrivate = isPrivate,
         )
     }
 }

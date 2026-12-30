@@ -1,0 +1,2 @@
+-- Entries in a private category are hidden until the user unlocks them
+ALTER TABLE category ADD COLUMN is_private INTEGER NOT NULL DEFAULT 0;

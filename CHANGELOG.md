@@ -12,6 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Added
+- Make a category private: its entries are hidden everywhere in the app until you unlock them with your fingerprint or screen lock.
 - Coloured lines in the chapter list show which characters have a scene in which chapters. Hold them for the names, tap them for the scene.
 - The statistics show the tags, characters and artists you read the most, this month, this year or in total.
 - See all saved images in one place, full screen, and go back to the exact page they were taken from.

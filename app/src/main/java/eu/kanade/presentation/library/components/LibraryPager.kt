@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import eu.kanade.core.preference.PreferenceMutableState
 import eu.kanade.tachiyomi.ui.library.LibraryItem
+import mihon.feature.privacy.PrivateLockedContent
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.library.model.LibraryDisplayMode
 import tachiyomi.domain.library.model.LibraryManga
@@ -53,6 +54,10 @@ fun LibraryPager(
             return@HorizontalPager
         }
         val category = getCategoryForPage(page)
+        if (category.isLocked) {
+            PrivateLockedContent(modifier = Modifier.padding(contentPadding))
+            return@HorizontalPager
+        }
         val items = getItemsForCategory(category)
 
         if (items.isEmpty()) {

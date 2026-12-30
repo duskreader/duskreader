@@ -18,6 +18,7 @@ import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.domain.pornhwadb.interactor.ImportReadingProgress
 import mihon.domain.pornhwadb.interactor.ReadElsewhere
+import mihon.domain.privacy.interactor.GetHiddenManga
 import tachiyomi.core.common.util.system.logcat
 
 @Inject
@@ -25,6 +26,7 @@ import tachiyomi.core.common.util.system.logcat
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 class ProgressImportViewModel(
     private val importReadingProgress: ImportReadingProgress,
+    private val getHiddenManga: GetHiddenManga,
 ) : ViewModel() {
 
     val state: StateFlow<State>
@@ -32,13 +34,21 @@ class ProgressImportViewModel(
 
     init {
         load()
+        // Private entries can lock while they are listed
+        viewModelScope.launch {
+            getHiddenManga.subscribe().collect { hiddenIds ->
+                updateReview { review -> review.copy(entries = review.entries.filterNot { it.manga.id in hiddenIds }) }
+            }
+        }
     }
 
     fun load() {
         state.value = State.Loading
         viewModelScope.launch {
             state.value = try {
-                val entries = withContext(Dispatchers.IO) { importReadingProgress.find() }
+                val found = withContext(Dispatchers.IO) { importReadingProgress.find() }
+                val hiddenIds = getHiddenManga.await()
+                val entries = found.filterNot { it.manga.id in hiddenIds }
                 State.Review(entries, entries.mapTo(mutableSetOf()) { it.manga.id })
             } catch (e: CancellationException) {
                 throw e

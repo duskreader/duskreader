@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import mihon.domain.privacy.interactor.GetHiddenManga
+import mihon.domain.privacy.interactor.withoutHidden
 import kotlin.time.Duration.Companion.seconds
 
 @Inject
@@ -24,9 +26,11 @@ import kotlin.time.Duration.Companion.seconds
 @ContributesIntoMap(AppScope::class)
 class DownloadQueueViewModel(
     private val downloadManager: DownloadManager,
+    getHiddenManga: GetHiddenManga,
 ) : ViewModel() {
 
     val state: StateFlow<List<DownloadQueueSection>> = downloadManager.queueState
+        .withoutHidden(getHiddenManga.subscribe()) { it.manga.id }
         .map { downloads ->
             downloads
                 .groupBy { it.source.id }

@@ -97,6 +97,15 @@
     <string name="action_move_category">Set categories</string>
     <string name="delete_category_confirmation">Do you wish to delete the category \"%s\"?</string>
     <string name="delete_category">Delete category</string>
+    <string name="private_category">Private</string>
+    <string name="action_make_private">Make private</string>
+    <string name="action_make_not_private">Stop hiding</string>
+    <string name="make_private_message">Its entries disappear from the library, updates, history, bookmarks, images, statistics, notifications and the widget until you unlock them with your fingerprint or screen lock. They lock again when you leave the app.\n\nThis only hides them. Backups and downloaded chapters still contain them.</string>
+    <string name="private_locked">These entries are private</string>
+    <string name="action_unlock_private">Unlock</string>
+    <string name="action_lock_private">Lock private categories</string>
+    <string name="private_needs_screen_lock">Set a screen lock on your device first</string>
+    <string name="unlock_private_title">Unlock private categories</string>
     <string name="action_edit_cover">Edit cover</string>
     <string name="action_view_chapters">View chapters</string>
     <string name="action_pause">Pause</string>

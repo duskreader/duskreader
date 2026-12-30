@@ -1,6 +1,8 @@
 package tachiyomi.domain.history.interactor
 
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.first
+import mihon.domain.privacy.interactor.GetHiddenManga
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.service.getChapterSort
@@ -13,11 +15,18 @@ class GetNextChapters(
     private val getChaptersByMangaId: GetChaptersByMangaId,
     private val getManga: GetManga,
     private val historyRepository: HistoryRepository,
+    private val getHiddenManga: GetHiddenManga,
 ) {
 
     suspend fun await(onlyUnread: Boolean = true): List<Chapter> {
-        val history = historyRepository.getLastHistory() ?: return emptyList()
-        return await(history.mangaId, history.chapterId, onlyUnread)
+        val hiddenIds = getHiddenManga.await()
+        val lastHistory = historyRepository.getLastHistory()
+        val history = if (lastHistory?.mangaId in hiddenIds) {
+            historyRepository.getHistory("").first().find { it.mangaId !in hiddenIds }
+        } else {
+            lastHistory
+        }
+        return if (history == null) emptyList() else await(history.mangaId, history.chapterId, onlyUnread)
     }
 
     suspend fun await(mangaId: Long, onlyUnread: Boolean = true): List<Chapter> {

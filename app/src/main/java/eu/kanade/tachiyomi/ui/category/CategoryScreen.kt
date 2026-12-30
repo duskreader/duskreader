@@ -10,10 +10,12 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.category.CategoryScreen
 import eu.kanade.presentation.category.components.CategoryCreateDialog
 import eu.kanade.presentation.category.components.CategoryDeleteDialog
+import eu.kanade.presentation.category.components.CategoryPrivateDialog
 import eu.kanade.presentation.category.components.CategoryRenameDialog
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.flow.collectLatest
 import mihon.core.navigation.LocalNavigator
+import mihon.feature.privacy.rememberPrivateUnlock
 import tachiyomi.presentation.core.screens.LoadingScreen
 
 @Composable
@@ -29,6 +31,7 @@ fun CategoryScreen() {
         return
     }
 
+    val unlock = rememberPrivateUnlock()
     val successState = state as CategoryScreenState.Success
 
     CategoryScreen(
@@ -36,6 +39,13 @@ fun CategoryScreen() {
         onClickCreate = { viewModel.showDialog(CategoryDialog.Create) },
         onClickRename = { viewModel.showDialog(CategoryDialog.Rename(it)) },
         onClickDelete = { viewModel.showDialog(CategoryDialog.Delete(it)) },
+        onClickPrivate = {
+            when {
+                it.isLocked -> unlock {}
+                it.isPrivate -> viewModel.setPrivate(it, false)
+                else -> viewModel.showDialog(CategoryDialog.MakePrivate(it))
+            }
+        },
         onChangeOrder = viewModel::changeOrder,
         navigateUp = navigator::pop,
     )
@@ -55,6 +65,12 @@ fun CategoryScreen() {
                 onRename = { viewModel.renameCategory(dialog.category, it) },
                 categories = successState.categories.fastMap { it.name },
                 category = dialog.category.name,
+            )
+        }
+        is CategoryDialog.MakePrivate -> {
+            CategoryPrivateDialog(
+                onDismissRequest = viewModel::dismissDialog,
+                onConfirm = { unlock { viewModel.setPrivate(dialog.category, true) } },
             )
         }
         is CategoryDialog.Delete -> {

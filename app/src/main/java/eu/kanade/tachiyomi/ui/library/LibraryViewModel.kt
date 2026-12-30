@@ -296,12 +296,20 @@ class LibraryViewModel(
         showSystemCategory: Boolean,
     ): Map<Category, List</* LibraryItem */ Long>> {
         val groupCache = mutableMapOf</* Category */ Long, MutableList</* LibraryItem */ Long>>()
+        val privateIds = categories.filter { it.isPrivate }.mapTo(HashSet()) { it.id }
         forEach { item ->
-            item.libraryManga.categories.forEach { categoryId ->
+            val categoryIds = item.libraryManga.categories
+            // An entry in a private category isn't shown in its other categories
+            val shownIn = categoryIds.filter { it in privateIds }.ifEmpty { categoryIds }
+            shownIn.forEach { categoryId ->
                 groupCache.getOrPut(categoryId) { mutableListOf() }.add(item.id)
             }
         }
-        return categories.filter { showSystemCategory || !it.isSystemCategory }
+        // One tab is enough to unlock all of them
+        val firstLockedId = categories.find { it.isLocked }?.id
+        return categories
+            .filter { showSystemCategory || !it.isSystemCategory }
+            .filter { !it.isLocked || it.id == firstLockedId }
             .associateWith { groupCache[it.id]?.toList().orEmpty() }
     }
 
@@ -817,7 +825,7 @@ class LibraryViewModel(
 
         val activeCategory: Category? = displayedCategories.getOrNull(coercedActiveCategoryIndex)
 
-        val isLibraryEmpty = libraryData.favorites.isEmpty()
+        val isLibraryEmpty = libraryData.favorites.isEmpty() && displayedCategories.none { it.isLocked }
 
         val selectionMode = selection.isNotEmpty()
 
@@ -834,17 +842,19 @@ class LibraryViewModel(
         }
 
         fun getItemCountForCategory(category: Category): Int? {
+            if (category.isLocked) return null
             return if (showMangaCount || !searchQuery.isNullOrEmpty()) groupedFavorites[category]?.size else null
         }
 
         fun getToolbarTitle(
             defaultTitle: String,
             defaultCategoryTitle: String,
+            privateCategoryTitle: String,
             page: Int,
         ): LibraryToolbarTitle {
             val category = displayedCategories.getOrNull(page) ?: return LibraryToolbarTitle(defaultTitle)
             val categoryName = category.let {
-                if (it.isSystemCategory) defaultCategoryTitle else it.name
+                if (it.isSystemCategory) defaultCategoryTitle else it.name.ifEmpty { privateCategoryTitle }
             }
             val title = if (showCategoryTabs) defaultTitle else categoryName
             val count = when {
