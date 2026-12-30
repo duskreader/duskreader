@@ -8,7 +8,8 @@ interface CollectionRepository {
 
     fun getAllAsFlow(): Flow<List<BookmarkCollection>>
 
-    suspend fun insert(name: String)
+    /** Returns the id of the new collection. */
+    suspend fun insert(name: String): Long
 
     suspend fun rename(id: Long, name: String)
 

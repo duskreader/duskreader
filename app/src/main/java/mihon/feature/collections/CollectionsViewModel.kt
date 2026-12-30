@@ -29,7 +29,7 @@ class CollectionsViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun create(name: String) {
-        viewModelScope.launch { editCollections.create(name) }
+        viewModelScope.launch { val _ = editCollections.create(name) }
     }
 
     fun rename(id: Long, name: String) {

@@ -1,5 +1,6 @@
 package mihon.data.saved
 
+import app.cash.sqldelight.async.coroutines.awaitAsOne
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -36,9 +37,7 @@ class CollectionRepositoryImpl(
         }
     }
 
-    override suspend fun insert(name: String) {
-        queries.insert(name)
-    }
+    override suspend fun insert(name: String): Long = queries.insert(name).awaitAsOne()
 
     override suspend fun rename(id: Long, name: String) {
         queries.rename(name, id)

@@ -29,8 +29,8 @@ ORDER BY C.sort, C.id, I.sort;
 
 insert:
 INSERT INTO bookmark_collection(name, sort)
-SELECT :name, COALESCE(MAX(sort), -1) + 1
-FROM bookmark_collection;
+VALUES (:name, (SELECT COALESCE(MAX(sort), -1) + 1 FROM bookmark_collection))
+RETURNING id;
 
 rename:
 UPDATE bookmark_collection

@@ -97,14 +97,18 @@ class SavedViewModel(
             if (dialogState.target in collection.targets) {
                 editCollections.remove(collectionId, dialogState.target)
             } else {
-                val typeIds = editCollections.add(collectionId, dialogState.target, dialogState.typeIds)
-                val _ = dialog.compareAndSet(dialogState, dialogState.copy(typeIds = typeIds))
+                addToCollection(dialogState, collectionId)
             }
         }
     }
 
-    fun createCollection(name: String) {
-        viewModelScope.launch { editCollections.create(name) }
+    fun createCollection(dialogState: Dialog.BookmarkTypes, name: String) {
+        viewModelScope.launch { addToCollection(dialogState, editCollections.create(name)) }
+    }
+
+    private suspend fun addToCollection(dialogState: Dialog.BookmarkTypes, collectionId: Long) {
+        val typeIds = editCollections.add(collectionId, dialogState.target, dialogState.typeIds)
+        val _ = dialog.compareAndSet(dialogState, dialogState.copy(typeIds = typeIds))
     }
 
     fun setNote(mangaId: Long, chapterNumber: Double, text: String) {
@@ -118,7 +122,7 @@ class SavedViewModel(
                 withContext(Dispatchers.IO) {
                     uris.forEach { uri ->
                         context.contentResolver.openInputStream(uri)!!.use {
-                            editChapterMemory.addScreenshot(mangaId, chapterNumber, it)
+                            val _ = editChapterMemory.addScreenshot(mangaId, chapterNumber, it)
                         }
                     }
                 }

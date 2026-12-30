@@ -49,7 +49,7 @@ fun SavedDialogs(
                     .filter { dialog.target in it.targets }
                     .mapTo(mutableSetOf()) { it.id },
                 onToggleCollection = { viewModel.toggleCollection(dialog, it) },
-                onCreateCollection = viewModel::createCollection,
+                onCreateCollection = { viewModel.createCollection(dialog, it) },
                 onDismissRequest = viewModel::dismissDialog,
             )
         }

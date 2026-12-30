@@ -11,7 +11,8 @@ class EditCollections(
     private val setBookmark: SetBookmark,
 ) {
 
-    suspend fun create(name: String) = repository.insert(name.trim())
+    /** Returns the id of the new collection. */
+    suspend fun create(name: String): Long = repository.insert(name.trim())
 
     suspend fun rename(id: Long, name: String) = repository.rename(id, name.trim())
 
