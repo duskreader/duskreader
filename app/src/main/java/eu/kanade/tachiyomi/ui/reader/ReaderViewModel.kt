@@ -61,6 +61,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -78,6 +79,7 @@ import mihon.core.metro.AppCoroutineScope
 import mihon.data.cache.ChapterCache
 import mihon.domain.pornhwadb.interactor.GetSeriesDetails
 import mihon.domain.pornhwadb.interactor.SyncReadingProgress
+import mihon.domain.pornhwadb.service.PornhwaDbPreferences
 import tachiyomi.core.common.preference.toggle
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
@@ -119,6 +121,7 @@ class ReaderViewModel(
     private val trackChapter: TrackChapter,
     private val syncReadingProgress: SyncReadingProgress,
     getSeriesDetails: GetSeriesDetails,
+    pornhwaDbPreferences: PornhwaDbPreferences,
     private val getManga: GetManga,
     private val getChaptersByMangaId: GetChaptersByMangaId,
     private val getNextChapters: GetNextChapters,
@@ -152,7 +155,12 @@ class ReaderViewModel(
      * Ids of the manga and chapter the reader was launched with, taken from the activity intent.
      */
     val mangaId = savedState.get<Long>("manga") ?: -1L
-    val seriesDetails = getSeriesDetails.subscribe(mangaId)
+    val seriesDetails = combine(
+        getSeriesDetails.subscribe(mangaId),
+        pornhwaDbPreferences.apiKey.changes(),
+    ) { details, apiKey ->
+        details.takeIf { apiKey.isNotBlank() }
+    }
     private val initialChapterId = savedState.get<Long>("chapter") ?: -1L
 
     val hasValidArgs = mangaId != -1L && initialChapterId != -1L
