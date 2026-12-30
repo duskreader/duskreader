@@ -136,6 +136,7 @@ You can leave the screen while it works. The site limits how fast an account can
 - With a key added, the title of every series you open is sent to pornhwadb.com to find its match.
 - Bookmarks, notes and your own images stay on your device.
 - The released APKs contain no analytics or crash reporting.
+- The website counts visits and download clicks with a self-hosted copy of Umami. It sets no cookies, and records the page, the site you came from, and your browser, device type and country. Your IP address is used to tell visits apart.
 
 ## Build it yourself
 
