@@ -36,7 +36,7 @@ Everything else works as in Mihon.
 - With a key added, the title of every series you open is sent to pornhwadb.com to find its match.
 - Bookmarks, notes and your own images stay on your device.
 - The released APKs contain no analytics or crash reporting.
-- The website counts visits and download clicks with a self-hosted copy of Umami. It sets no cookies, and records the page, the site you came from, and your browser, device type and country. Your IP address is used to tell visits apart.
+- The website counts visits and download clicks with a self-hosted copy of Umami, and visits with Vercel Web Analytics. Neither sets cookies. They record the page, the site you came from, and your browser, device type and country. Your IP address is used to tell visits apart.
 
 ## Build it yourself
 
