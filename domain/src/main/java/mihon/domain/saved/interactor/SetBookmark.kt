@@ -27,6 +27,10 @@ class SetBookmark(
         return toggle(target, typeIds, typeId)
     }
 
+    suspend fun remove(targets: List<BookmarkTarget>) {
+        targets.forEach { repository.setBookmark(it, emptySet()) }
+    }
+
     suspend fun createType(name: String) {
         repository.insertBookmarkType(name)
     }

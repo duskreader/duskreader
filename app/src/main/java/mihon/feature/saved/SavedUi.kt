@@ -120,8 +120,9 @@ fun getSavedItems(
         details.scenes
             .filter { BookmarkTarget(mangaId, it.chapterStart, it.id) in data.bookmarks }
             .map { scene ->
-                val chapterId = chapters.find { it.number == scene.chapterStart }?.id
-                scene.toSavedItem(mangaId, getSceneTitle(scene), data, details, chapterId)
+                val chapter = chapters.find { it.number == scene.chapterStart }
+                scene.toSavedItem(mangaId, getSceneTitle(scene), data, details, chapter?.id)
+                    .copy(read = chapter?.read == true)
             }
     }
     return (chapterItems + sceneItems.orEmpty()).sortedByDescending { it.target.chapterNumber }

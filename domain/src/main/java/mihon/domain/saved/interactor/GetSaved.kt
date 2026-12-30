@@ -28,7 +28,7 @@ class GetSaved(
     }
 
     fun subscribeEntryNotes(): Flow<List<EntryNote>> {
-        return repository.getEntryNotesAsFlow().withoutHidden(getHiddenManga.subscribe()) { it.mangaId }
+        return repository.getEntryNotesAsFlow().withoutHidden(getHiddenManga.subscribe()) { it.cover.mangaId }
     }
 
     fun subscribeBookmarkTypes(): Flow<List<BookmarkType>> = repository.getBookmarkTypesAsFlow()

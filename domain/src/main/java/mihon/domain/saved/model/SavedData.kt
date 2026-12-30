@@ -1,11 +1,12 @@
 package mihon.domain.saved.model
 
 import androidx.compose.runtime.Immutable
+import tachiyomi.domain.manga.model.MangaCover
 
 @Immutable
 data class EntryNote(
-    val mangaId: Long,
     val title: String,
+    val cover: MangaCover,
     val text: String,
 )
 

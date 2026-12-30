@@ -1,6 +1,7 @@
 package eu.kanade.domain.ui
 
 import android.text.format.DateFormat
+import dev.icerock.moko.resources.StringResource
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -15,6 +16,7 @@ import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.getEnum
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.i18n.MR
 import java.time.chrono.IsoChronology
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeFormatterBuilder
@@ -32,6 +34,12 @@ class UiPreferences(
     val chapterGrid = preferenceStore.getBoolean("chapter_grid", false)
     val sceneGrid = preferenceStore.getBoolean("scene_grid", false)
     val savedGrid = preferenceStore.getBoolean("saved_grid", false)
+
+    val bookmarkSort = preferenceStore.getEnum("bookmark_sort", BookmarkSort.LastRead)
+    val bookmarksOldestFirst = preferenceStore.getBoolean("bookmarks_oldest_first", false)
+
+    /** The entry that was last opened in Bookmarks. */
+    val lastBookmarksEntry = preferenceStore.getLong(Preference.appStateKey("last_bookmarks_entry"), 0)
 
     val themeMode: Preference<ThemeMode> = preferenceStore.getEnum("pref_theme_mode_key", ThemeMode.SYSTEM)
 
@@ -116,3 +124,9 @@ class UiPreferences(
 }
 
 enum class PortraitStyle { Cropped, Circle, Square, Full }
+
+enum class BookmarkSort(val titleRes: StringResource) {
+    LastRead(MR.strings.action_sort_last_read),
+    Title(MR.strings.action_sort_alpha),
+    Count(MR.strings.saved_sort_count),
+}

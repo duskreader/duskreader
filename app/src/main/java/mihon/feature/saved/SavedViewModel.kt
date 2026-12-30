@@ -69,17 +69,29 @@ class SavedViewModel(
     }
 
     override fun onBookmarkLongClick(target: BookmarkTarget, typeIds: Set<Long>) {
-        dialog.value = Dialog.BookmarkTypes(target, typeIds)
+        dialog.value = Dialog.BookmarkTypes(mapOf(target to typeIds))
     }
 
     override fun onOpen(item: SavedItem) {
         dialog.value = Dialog.Memory(item)
     }
 
+    /** Changes the types and collections of several bookmarks at once. */
+    fun editBookmarks(items: List<SavedItem>) {
+        dialog.value = Dialog.BookmarkTypes(items.associate { it.target to it.typeIds })
+    }
+
+    fun removeBookmarks(items: List<SavedItem>) {
+        viewModelScope.launch { setBookmark.remove(items.map { it.target }) }
+    }
+
     fun toggleType(dialogState: Dialog.BookmarkTypes, typeId: Long) {
+        val isRemoved = typeId in dialogState.typeIds
         viewModelScope.launch {
-            val typeIds = setBookmark.toggleType(dialogState.target, dialogState.typeIds, typeId)
-            val _ = dialog.compareAndSet(dialogState, dialogState.copy(typeIds = typeIds))
+            val targets = dialogState.targets.mapValues { (target, typeIds) ->
+                if ((typeId in typeIds) == isRemoved) setBookmark.toggleType(target, typeIds, typeId) else typeIds
+            }
+            val _ = dialog.compareAndSet(dialogState, Dialog.BookmarkTypes(targets))
         }
     }
 
@@ -94,10 +106,10 @@ class SavedViewModel(
     fun toggleCollection(dialogState: Dialog.BookmarkTypes, collectionId: Long) {
         val collection = state.value.collections.find { it.id == collectionId } ?: return
         viewModelScope.launch {
-            if (dialogState.target in collection.targets) {
-                editCollections.remove(collectionId, dialogState.target)
+            if (dialogState.isIn(collection)) {
+                dialogState.targets.keys.forEach { editCollections.remove(collectionId, it) }
             } else {
-                addToCollection(dialogState, collectionId)
+                addToCollection(dialogState, collectionId, excluded = collection.targets)
             }
         }
     }
@@ -106,9 +118,15 @@ class SavedViewModel(
         viewModelScope.launch { addToCollection(dialogState, editCollections.create(name)) }
     }
 
-    private suspend fun addToCollection(dialogState: Dialog.BookmarkTypes, collectionId: Long) {
-        val typeIds = editCollections.add(collectionId, dialogState.target, dialogState.typeIds)
-        val _ = dialog.compareAndSet(dialogState, dialogState.copy(typeIds = typeIds))
+    private suspend fun addToCollection(
+        dialogState: Dialog.BookmarkTypes,
+        collectionId: Long,
+        excluded: List<BookmarkTarget> = emptyList(),
+    ) {
+        val targets = dialogState.targets.mapValues { (target, typeIds) ->
+            if (target in excluded) typeIds else editCollections.add(collectionId, target, typeIds)
+        }
+        val _ = dialog.compareAndSet(dialogState, Dialog.BookmarkTypes(targets))
     }
 
     fun setNote(mangaId: Long, chapterNumber: Double, text: String) {
@@ -149,6 +167,13 @@ class SavedViewModel(
 
     sealed interface Dialog {
         data class Memory(val item: SavedItem) : Dialog
-        data class BookmarkTypes(val target: BookmarkTarget, val typeIds: Set<Long>) : Dialog
+
+        /** @param targets the bookmarks that are changed, with the types they have now. */
+        data class BookmarkTypes(val targets: Map<BookmarkTarget, Set<Long>>) : Dialog {
+            /** The types that all of them have. */
+            val typeIds: Set<Long> = targets.values.reduce { common, typeIds -> common intersect typeIds }
+
+            fun isIn(collection: BookmarkCollection): Boolean = collection.targets.containsAll(targets.keys)
+        }
     }
 }

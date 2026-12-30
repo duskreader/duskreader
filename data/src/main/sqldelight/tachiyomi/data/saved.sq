@@ -74,7 +74,9 @@ AND chapter_number = :chapterNumber
 AND scene_id = :sceneId;
 
 getEntryNotes:
-SELECT id, remote_title, user_notes
+SELECT
+    id, remote_title, source_id, user_favorite_at IS NOT NULL, remote_cover, state_cover_last_modified,
+    user_notes
 FROM manga
 WHERE user_notes <> ''
 ORDER BY remote_title COLLATE NOCASE;
@@ -117,10 +119,13 @@ getSavedChapters:
 -- chapter such as 19a
 SELECT
     M.id, M.remote_title, M.source_id, M.user_favorite_at IS NOT NULL, M.remote_cover, M.state_cover_last_modified,
-    C.id, C.remote_name, C.remote_number, C.user_read, C.user_bookmark
+    C.id, C.remote_name, C.remote_number, C.user_read, C.user_bookmark,
+    H.read_at
 FROM chapter C
 JOIN manga M
 ON M.id = C.manga_id
+LEFT JOIN history H
+ON H.chapter_id = C.id
 WHERE C.user_bookmark
 OR C.manga_id IN (
     SELECT manga_id FROM bookmark

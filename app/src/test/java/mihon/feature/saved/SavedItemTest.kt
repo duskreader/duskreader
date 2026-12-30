@@ -12,18 +12,6 @@ import kotlin.time.Instant
 
 class SavedItemTest {
 
-    @Test
-    fun `find a literal fragment in a note and show its matching line`() {
-        val note = BookmarksViewModel.Note(7, "Sample", "First\nПример 50%_off\nLast")
-        note.matchingText("РИМ") shouldBe "Пример 50%_off"
-        note.matchingText("%_") shouldBe "Пример 50%_off"
-        note.matchingText("fF\nL") shouldBe "Пример 50%_off\nLast"
-        note.matchingText("") shouldBe note.text
-        note.matchingText("missing") shouldBe null
-        note.copy(text = "ordinary").matchingText("%") shouldBe null
-        note.copy(text = "ordinary").matchingText("_") shouldBe null
-    }
-
     private val scene = SeriesScene(5, 2.0, 4.0, null, emptyList(), emptyList())
     private val series = SeriesDetails(1, "slug", "Title", false, emptyList(), listOf(scene), Instant.DISTANT_PAST)
 

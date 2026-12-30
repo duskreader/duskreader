@@ -87,6 +87,7 @@ class SavedRepositoryImpl(
                 number,
                 read,
                 bookmark,
+                readAt,
             ->
             SavedChapter(
                 mangaTitle = mangaTitle,
@@ -96,13 +97,18 @@ class SavedRepositoryImpl(
                 chapterNumber = number.toChapterNumber(),
                 read = read,
                 bookmark = bookmark,
+                readAt = readAt,
             )
         }
             .subscribeToList()
     }
 
     override fun getEntryNotesAsFlow(): Flow<List<EntryNote>> {
-        return database.savedQueries.getEntryNotes(::EntryNote).subscribeToList()
+        return database.savedQueries
+            .getEntryNotes { mangaId, title, sourceId, favorite, coverUrl, coverLastModified, text ->
+                EntryNote(title, MangaCover(mangaId, sourceId, favorite, coverUrl, coverLastModified), text)
+            }
+            .subscribeToList()
     }
 
     override fun getBookmarkTypesAsFlow(): Flow<List<BookmarkType>> {

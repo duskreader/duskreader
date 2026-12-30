@@ -169,4 +169,14 @@
         <item quantity="one">%d chapter read</item>
         <item quantity="other">%d chapters read</item>
     </plurals>
+
+    <plurals name="saved_selected">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+
+    <plurals name="saved_remove_bookmarks">
+        <item quantity="one">Remove %d bookmark?</item>
+        <item quantity="other">Remove %d bookmarks?</item>
+    </plurals>
 </resources>
