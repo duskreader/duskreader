@@ -2,7 +2,9 @@
 
 # Duskreader
 
-An Android comic reader for tablets that shows the characters, scenes and tags of a series next to its chapters. It is a fork of [Mihon](https://github.com/mihonapp/mihon) that uses the public API of [Pornhwa Database](https://pornhwadb.com).
+**Find the scenes on the go**
+
+[Mihon](https://github.com/mihonapp/mihon) reader fork connected to [PornhwaDB](https://pornhwadb.com), the community-built database. It shows the characters, scenes and tags of a series next to its chapters.
 
 **For adults only (18+).** The app contains no comics or images. It isn't affiliated with Mihon or Pornhwa Database.
 
