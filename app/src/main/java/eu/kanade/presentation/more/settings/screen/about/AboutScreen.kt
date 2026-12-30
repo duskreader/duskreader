@@ -24,6 +24,7 @@ import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.more.LogoHeader
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
+import eu.kanade.presentation.util.formattedMessage
 import eu.kanade.presentation.util.rememberIs24HourSystem
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.util.lang.toDateTimestampString
@@ -193,7 +194,7 @@ private suspend fun checkVersion(
     val updateChecker = context.appGraph.updateChecker
     withContext(Dispatchers.Main) {
         try {
-            when (val result = updateChecker.checkForUpdate(forceCheck = true)) {
+            when (val result = updateChecker.checkForUpdate()) {
                 is GetApplicationRelease.Result.NewUpdate -> {
                     onAvailableUpdate(result)
                 }
@@ -205,7 +206,7 @@ private suspend fun checkVersion(
                 }
             }
         } catch (e: Exception) {
-            context.toast(e.message)
+            context.toast(with(context) { e.formattedMessage })
             logcat(LogPriority.ERROR, e)
         } finally {
             onFinish()

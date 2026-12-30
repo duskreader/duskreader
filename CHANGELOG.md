@@ -45,6 +45,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
   - Browse the gallery of an entry in its own tab, without ads
   - Find the right series yourself when a title isn't matched, even if it is written differently there, and see the cover, authors and whether there is a gallery for each result
   - Send the latest chapter read to your library there, and upload entries you already read in the background, choosing the categories and what to send for each entry, and correcting wrong or missing matches first
+- Get new versions of Duskreader in the app: it looks for them on its own, shows what's new and downloads the right file
 - Bookmark chapters and scenes with your own bookmark types, and see all of them in the new Bookmarks tab
 - Add images and notes to chapters, and hold their buttons to take a quick look
 - Drag the divider between the two panes of the entry screen in tablet UI to resize them
