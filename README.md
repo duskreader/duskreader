@@ -1,10 +1,14 @@
-<img src="docs/icon.svg" alt="" width="96">
+<img src="docs/icon.png" alt="Duskreader icon" width="128">
 
 # Duskreader
 
 An Android comic reader for tablets that shows the characters, scenes and tags of a series next to its chapters. It is a fork of [Mihon](https://github.com/mihonapp/mihon) that uses the public API of [Pornhwa Database](https://pornhwadb.com).
 
 **For adults only (18+).** The app contains no comics or images. It isn't affiliated with Mihon or Pornhwa Database.
+
+<a href="https://gitlab.com/duskreader/duskreader/-/releases"><img src="docs/download.png" alt="Download Duskreader APK: already compiled, no need to build" width="480"></a>
+
+**Not sure which file to pick?** Choose `arm64-v8a`. It fits most Android phones and tablets. See [which APK fits your device](#which-apk-fits-your-device).
 
 ## What it adds to Mihon
 
@@ -19,9 +23,25 @@ Everything else works as in Mihon.
 
 ## Install
 
-1. Open [Releases](https://gitlab.com/duskreader/duskreader/-/releases) and download an APK. Most phones and tablets need `arm64-v8a`. If you aren't sure, choose `universal`.
+1. Open [Releases](https://gitlab.com/duskreader/duskreader/-/releases) and download the APK that fits your device.
 2. Open the file on your device. Android asks you to allow installs from your browser or file manager.
 3. Follow the setup in the app and choose a folder for its data.
+
+### Which APK fits your device
+
+| File | Choose it for |
+| --- | --- |
+| `arm64-v8a` | **Most Android phones and tablets**, including nearly all sold since about 2017 |
+| `armeabi-v7a` | Older or very cheap devices with a 32-bit system |
+| `x86_64` | Emulators, and some Chromebooks |
+| `x86` | Old emulators and a few old Intel tablets |
+| `universal` | Any device. It's about three times bigger, so use it only if you can't tell |
+
+To check your device, use any of these:
+
+- **Try it:** install `arm64-v8a`. If Android says the app isn't compatible or can't be installed, use `armeabi-v7a` or `universal`. A wrong file doesn't harm your device.
+- **Use an app:** a device info app such as CPU-Z or DevCheck shows the supported ABIs. Choose the file that matches the first one listed.
+- **Use a computer:** with USB debugging on, run `adb shell getprop ro.product.cpu.abilist` and choose the file that matches the first name.
 
 Duskreader needs Android 8.0 or newer. It installs next to Mihon and doesn't touch its data. To bring your library over, create a backup in Mihon (**Settings → Data and storage**) and restore it in Duskreader.
 
