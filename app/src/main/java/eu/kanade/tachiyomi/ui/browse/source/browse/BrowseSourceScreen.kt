@@ -49,6 +49,7 @@ import mihon.core.navigation.WebViewRoute
 import mihon.feature.migration.dialog.MigrateMangaDialog
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.FilterList
+import mihon.icons.materialsymbols.rounded.Photo
 import mihon.icons.materialsymbols.rounded.Verified
 import mihon.icons.materialsymbols.roundedfilled.Favorite
 import mihon.presentation.core.util.collectAsLazyPagingItems
@@ -94,6 +95,9 @@ fun BrowseSourceScreen(
         )
         return
     }
+
+    val galleryTitles by viewModel.galleryTitles.collectAsState()
+    val onlyWithGallery by viewModel.onlyWithGallery.collectAsState()
 
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
@@ -197,6 +201,23 @@ fun BrowseSourceScreen(
                             },
                         )
                     }
+                    if (!galleryTitles.isEmpty) {
+                        FilterChip(
+                            selected = onlyWithGallery,
+                            onClick = viewModel::toggleOnlyWithGallery,
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = MaterialSymbols.Rounded.Photo,
+                                    contentDescription = null,
+                                    modifier = Modifier
+                                        .size(FilterChipDefaults.IconSize),
+                                )
+                            },
+                            label = {
+                                Text(text = stringResource(MR.strings.series_has_gallery))
+                            },
+                        )
+                    }
                 }
 
                 HorizontalDivider()
@@ -207,6 +228,7 @@ fun BrowseSourceScreen(
         BrowseSourceContent(
             source = source,
             mangaList = viewModel.mangaPagerFlowFlow.collectAsLazyPagingItems(),
+            galleryTitles = galleryTitles,
             columns = viewModel.getColumnsPreference(LocalConfiguration.current.orientation),
             displayMode = viewModel.displayMode,
             snackbarHostState = snackbarHostState,

@@ -1,0 +1,43 @@
+CREATE TABLE bookmark_type(
+    id INTEGER NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE
+);
+
+-- The favorite type, which is named by the app
+INSERT OR IGNORE INTO bookmark_type(id, name) VALUES (1, '');
+
+-- Chapters are told apart by number, so what the user saved stays when a source replaces a chapter
+CREATE TABLE bookmark(
+    manga_id INTEGER NOT NULL,
+    chapter_number REAL NOT NULL,
+    -- 0 when the chapter itself is bookmarked
+    scene_id INTEGER NOT NULL,
+    type_id INTEGER NOT NULL,
+    UNIQUE(manga_id, chapter_number, scene_id, type_id),
+    FOREIGN KEY(manga_id) REFERENCES manga (id)
+    ON DELETE CASCADE,
+    FOREIGN KEY(type_id) REFERENCES bookmark_type (id)
+    ON DELETE CASCADE
+);
+
+CREATE INDEX bookmark_type_id_index ON bookmark(type_id);
+
+CREATE TABLE chapter_note(
+    manga_id INTEGER NOT NULL,
+    chapter_number REAL NOT NULL,
+    text TEXT NOT NULL,
+    UNIQUE(manga_id, chapter_number),
+    FOREIGN KEY(manga_id) REFERENCES manga (id)
+    ON DELETE CASCADE
+);
+
+CREATE TABLE chapter_screenshot(
+    id INTEGER NOT NULL PRIMARY KEY,
+    manga_id INTEGER NOT NULL,
+    chapter_number REAL NOT NULL,
+    file_name TEXT NOT NULL,
+    FOREIGN KEY(manga_id) REFERENCES manga (id)
+    ON DELETE CASCADE
+);
+
+CREATE INDEX chapter_screenshot_manga_id_index ON chapter_screenshot(manga_id);

@@ -15,6 +15,7 @@ import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchItemResult
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchViewModel
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourceFilter
 import eu.kanade.tachiyomi.util.system.LocaleHelper
+import mihon.domain.pornhwadb.interactor.GalleryTitles
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.model.legacyLang
 import tachiyomi.presentation.core.components.material.Scaffold
@@ -22,6 +23,7 @@ import tachiyomi.presentation.core.components.material.Scaffold
 @Composable
 fun GlobalSearchScreen(
     state: SearchViewModel.State,
+    galleryTitles: GalleryTitles,
     navigateUp: () -> Unit,
     onChangeSearchQuery: (String?) -> Unit,
     onSearch: (String) -> Unit,
@@ -52,6 +54,7 @@ fun GlobalSearchScreen(
     ) { paddingValues ->
         GlobalSearchContent(
             items = state.filteredItems,
+            galleryTitles = galleryTitles,
             contentPadding = paddingValues,
             getManga = getManga,
             onClickSource = onClickSource,
@@ -64,6 +67,7 @@ fun GlobalSearchScreen(
 @Composable
 internal fun GlobalSearchContent(
     items: Map<Source, SearchItemResult>,
+    galleryTitles: GalleryTitles,
     contentPadding: PaddingValues,
     getManga: @Composable (Manga) -> State<Manga>,
     onClickSource: (Source) -> Unit,
@@ -91,6 +95,7 @@ internal fun GlobalSearchContent(
                         is SearchItemResult.Success -> {
                             GlobalSearchCardRow(
                                 titles = result.result,
+                                galleryTitles = galleryTitles,
                                 getManga = getManga,
                                 onClick = onClickItem,
                                 onLongClick = onLongClickItem,

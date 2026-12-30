@@ -76,6 +76,7 @@ import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
 import mihon.data.cache.ChapterCache
+import mihon.domain.pornhwadb.interactor.SyncReadingProgress
 import tachiyomi.core.common.preference.toggle
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
@@ -115,6 +116,7 @@ class ReaderViewModel(
     private val downloadPreferences: DownloadPreferences,
     private val trackPreferences: TrackPreferences,
     private val trackChapter: TrackChapter,
+    private val syncReadingProgress: SyncReadingProgress,
     private val getManga: GetManga,
     private val getChaptersByMangaId: GetChaptersByMangaId,
     private val getNextChapters: GetNextChapters,
@@ -1062,9 +1064,19 @@ class ReaderViewModel(
      */
     private fun updateTrackChapterRead(readerChapter: ReaderChapter) {
         if (incognitoMode) return
-        if (!trackPreferences.autoUpdateTrack.get()) return
-
         val manga = manga ?: return
+
+        appScope.launch {
+            try {
+                syncReadingProgress.await(manga.id, readerChapter.chapter.chapterNumber)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logcat(LogPriority.WARN, e)
+            }
+        }
+
+        if (!trackPreferences.autoUpdateTrack.get()) return
 
         // Reading the last page and leaving right away is common, so it outlives the reader
         appScope.launch {

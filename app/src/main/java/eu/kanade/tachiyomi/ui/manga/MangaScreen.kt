@@ -19,6 +19,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.result.LocalResultEventBus
 import androidx.navigation3.runtime.result.ResultEventBus
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.domain.manga.model.toSManga
 import eu.kanade.presentation.browse.components.RemoveMangaDialog
 import eu.kanade.presentation.category.components.ChangeCategoryDialog
@@ -26,9 +27,11 @@ import eu.kanade.presentation.manga.ChapterSettingsDialog
 import eu.kanade.presentation.manga.DuplicateMangaDialog
 import eu.kanade.presentation.manga.EditCoverAction
 import eu.kanade.presentation.manga.MangaScreen
+import eu.kanade.presentation.manga.components.CharacterDialog
 import eu.kanade.presentation.manga.components.DeleteChaptersDialog
 import eu.kanade.presentation.manga.components.MangaCoverDialog
 import eu.kanade.presentation.manga.components.ScanlatorFilterDialog
+import eu.kanade.presentation.manga.components.SeriesSearchDialog
 import eu.kanade.presentation.manga.components.SetIntervalDialog
 import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
 import eu.kanade.presentation.more.settings.screen.openSettings
@@ -42,6 +45,7 @@ import eu.kanade.tachiyomi.ui.home.TabEvent
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import eu.kanade.tachiyomi.util.system.launchOrToast
+import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.startActivityOrToast
 import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
@@ -49,6 +53,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
+import mihon.app.di.appGraph
 import mihon.core.navigation.BrowseSourceRoute
 import mihon.core.navigation.CategoryRoute
 import mihon.core.navigation.GlobalSearchRoute
@@ -61,13 +66,18 @@ import mihon.core.navigation.MigrationConfigRoute
 import mihon.core.navigation.Navigator
 import mihon.core.navigation.TrackInfoDialogRoute
 import mihon.core.navigation.WebViewRoute
+import mihon.domain.saved.model.SavedData
 import mihon.feature.migration.dialog.MigrateMangaDialog
+import mihon.feature.saved.SavedDialogs
+import mihon.feature.saved.SavedUi
+import mihon.feature.saved.SavedViewModel
 import mihon.presentation.core.util.isTabletUi
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.screens.LoadingScreen
+import tachiyomi.presentation.core.util.collectAsState
 
 @Composable
 fun MangaScreen(
@@ -93,6 +103,11 @@ fun MangaScreen(
     }
 
     val successState = state as MangaViewModel.State.Success
+    val series by viewModel.series.collectAsStateWithLifecycle()
+    val savedViewModel = metroViewModel<SavedViewModel>()
+    val savedState by savedViewModel.state.collectAsStateWithLifecycle()
+    val startPanePreference = remember { context.appGraph.uiPreferences.mangaStartPaneFraction }
+    val startPaneFraction by startPanePreference.collectAsState()
     val isHttpSource = remember { successState.source is HttpSource }
 
     LaunchedEffect(successState.manga, viewModel.source) {
@@ -153,6 +168,20 @@ fun MangaScreen(
                 )
             }
         },
+        saved = remember(savedState.saved[mangaId], savedState.types) {
+            SavedUi(
+                data = savedState.saved[mangaId] ?: SavedData(),
+                types = savedState.types,
+                actions = savedViewModel,
+            )
+        },
+        series = series,
+        startPaneFraction = startPaneFraction.takeIf { it > 0f },
+        onStartPaneFractionChange = { startPanePreference.set(it ?: 0f) },
+        onCharacterClicked = viewModel::showCharacterDialog,
+        onSeriesLinkClicked = { context.openInBrowser(it) },
+        onFindSeriesClicked = viewModel::showSeriesSearchDialog,
+        onRetrySeriesClicked = viewModel::retrySeriesSync,
         onTagSearch = { performGenreSearch(navigator, resultEventBus, it, viewModel.source!!) },
         onFilterButtonClicked = viewModel::showSettingsDialog,
         onRefresh = viewModel::fetchAllFromSource,
@@ -177,6 +206,12 @@ fun MangaScreen(
         onChapterSelected = viewModel::toggleSelection,
         onAllChapterSelected = viewModel::toggleAllSelection,
         onInvertSelection = viewModel::invertSelection,
+    )
+
+    SavedDialogs(
+        viewModel = savedViewModel,
+        state = savedState,
+        onOpenChapter = { id, chapterId -> openChapter(context, id, chapterId) },
     )
 
     var showScanlatorsDialog by remember { mutableStateOf(false) }
@@ -210,6 +245,21 @@ fun MangaScreen(
                     viewModel.toggleAllSelection(false)
                     viewModel.deleteChapters(dialog.chapters)
                 },
+            )
+        }
+
+        is MangaViewModel.Dialog.Character -> {
+            CharacterDialog(character = dialog.character, onDismissRequest = onDismissRequest)
+        }
+        MangaViewModel.Dialog.SeriesSearch -> {
+            SeriesSearchDialog(
+                initialQuery = successState.manga.title,
+                search = viewModel::searchSeries,
+                onSelect = {
+                    viewModel.linkSeries(it.id)
+                    onDismissRequest()
+                },
+                onDismissRequest = onDismissRequest,
             )
         }
 
@@ -316,8 +366,10 @@ private fun continueReading(context: Context, unreadChapter: Chapter?) {
     if (unreadChapter != null) openChapter(context, unreadChapter)
 }
 
-private fun openChapter(context: Context, chapter: Chapter) {
-    context.startActivity(ReaderActivity.newIntent(context, chapter.mangaId, chapter.id))
+private fun openChapter(context: Context, chapter: Chapter) = openChapter(context, chapter.mangaId, chapter.id)
+
+private fun openChapter(context: Context, mangaId: Long, chapterId: Long) {
+    context.startActivity(ReaderActivity.newIntent(context, mangaId, chapterId))
 }
 
 private fun getMangaUrl(manga_: Manga?, source_: Source?): String? {

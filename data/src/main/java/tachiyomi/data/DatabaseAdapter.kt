@@ -7,6 +7,8 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import mihon.core.common.extensions.toByteArray
 import mihon.core.common.extensions.toJsonObject
+import mihon.domain.pornhwadb.model.SeriesCharacter
+import mihon.domain.pornhwadb.model.SeriesScene
 import tachiyomi.domain.chapter.model.ChapterStats
 import tachiyomi.domain.chapter.model.ChapterThumbnail
 import tachiyomi.domain.manga.model.ContentRating
@@ -43,6 +45,16 @@ object StringListColumnAdapter : ColumnAdapter<List<String>, String> {
         json.decodeFromString(databaseValue)
     }
     override fun encode(value: List<String>): String = json.encodeToString(value)
+}
+
+object SeriesCharactersColumnAdapter : ColumnAdapter<List<SeriesCharacter>, String> {
+    override fun decode(databaseValue: String): List<SeriesCharacter> = json.decodeFromString(databaseValue)
+    override fun encode(value: List<SeriesCharacter>): String = json.encodeToString(value)
+}
+
+object SeriesScenesColumnAdapter : ColumnAdapter<List<SeriesScene>, String> {
+    override fun decode(databaseValue: String): List<SeriesScene> = json.decodeFromString(databaseValue)
+    override fun encode(value: List<SeriesScene>): String = json.encodeToString(value)
 }
 
 object UpdateStrategyColumnAdapter : ColumnAdapter<UpdateStrategy, Long> {

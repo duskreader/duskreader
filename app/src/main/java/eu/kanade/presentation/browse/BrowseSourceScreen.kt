@@ -19,6 +19,7 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.util.formattedMessage
 import eu.kanade.tachiyomi.source.Source
 import kotlinx.coroutines.flow.StateFlow
+import mihon.domain.pornhwadb.interactor.GalleryTitles
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.Help
 import mihon.icons.materialsymbols.rounded.Public
@@ -39,6 +40,7 @@ import tachiyomi.source.local.LocalSource
 fun BrowseSourceContent(
     source: Source?,
     mangaList: LazyPagingItems<StateFlow<Manga>>,
+    galleryTitles: GalleryTitles,
     columns: GridCells,
     displayMode: LibraryDisplayMode,
     snackbarHostState: SnackbarHostState,
@@ -72,7 +74,10 @@ fun BrowseSourceContent(
         }
     }
 
-    if (mangaList.itemCount == 0 && mangaList.loadState.refresh is LoadState.Loading) {
+    // More pages load while the gallery filter leaves nothing of the first ones
+    val isLoading = mangaList.loadState.refresh is LoadState.Loading ||
+        mangaList.loadState.append is LoadState.Loading
+    if (mangaList.itemCount == 0 && isLoading) {
         LoadingScreen(Modifier.padding(contentPadding))
         return
     }
@@ -120,6 +125,7 @@ fun BrowseSourceContent(
         LibraryDisplayMode.ComfortableGrid -> {
             BrowseSourceComfortableGrid(
                 mangaList = mangaList,
+                galleryTitles = galleryTitles,
                 columns = columns,
                 contentPadding = contentPadding,
                 onMangaClick = onMangaClick,
@@ -129,6 +135,7 @@ fun BrowseSourceContent(
         LibraryDisplayMode.List -> {
             BrowseSourceList(
                 mangaList = mangaList,
+                galleryTitles = galleryTitles,
                 contentPadding = contentPadding,
                 onMangaClick = onMangaClick,
                 onMangaLongClick = onMangaLongClick,
@@ -137,6 +144,7 @@ fun BrowseSourceContent(
         LibraryDisplayMode.CompactGrid, LibraryDisplayMode.CoverOnlyGrid -> {
             BrowseSourceCompactGrid(
                 mangaList = mangaList,
+                galleryTitles = galleryTitles,
                 columns = columns,
                 contentPadding = contentPadding,
                 onMangaClick = onMangaClick,

@@ -1,6 +1,7 @@
 package tachiyomi.core.common
 
 object Constants {
+    const val URL_PROJECT = "https://gitlab.com/duskreader/duskreader"
     const val URL_HELP = "https://mihon.app/docs/guides/troubleshooting/"
     const val URL_HELP_UPCOMING = "https://mihon.app/docs/faq/updates/upcoming"
     const val URL_DONATE_PATREON = "https://patreon.com/mihon/membership"
@@ -19,4 +20,5 @@ object Constants {
     const val SHORTCUT_SOURCES = "eu.kanade.tachiyomi.SHOW_CATALOGUES"
     const val SHORTCUT_EXTENSIONS = "eu.kanade.tachiyomi.EXTENSIONS"
     const val SHORTCUT_DOWNLOADS = "eu.kanade.tachiyomi.SHOW_DOWNLOADS"
+    const val SHORTCUT_LIBRARY_SYNC = "eu.kanade.tachiyomi.SHOW_LIBRARY_SYNC"
 }

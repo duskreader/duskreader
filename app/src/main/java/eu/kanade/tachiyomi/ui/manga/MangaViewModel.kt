@@ -45,6 +45,7 @@ import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.track.EnhancedTracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
+import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.getNameForMangaInfo
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
@@ -58,6 +59,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
@@ -77,6 +79,13 @@ import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
 import mihon.domain.chapter.interactor.FilterChaptersForDownload
+import mihon.domain.pornhwadb.interactor.GetSeriesDetails
+import mihon.domain.pornhwadb.interactor.SearchSeries
+import mihon.domain.pornhwadb.interactor.SyncSeriesDetails
+import mihon.domain.pornhwadb.model.SeriesCharacter
+import mihon.domain.pornhwadb.model.SeriesDetails
+import mihon.domain.pornhwadb.model.SeriesSearchResult
+import mihon.domain.pornhwadb.service.PornhwaDbPreferences
 import mihon.domain.source.interactor.UpdateMangaFromRemote
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.CheckboxState
@@ -144,6 +153,10 @@ class MangaViewModel(
     private val sourceManager: SourceManager,
     private val refreshTracks: RefreshTracks,
     private val coverCache: CoverCache,
+    private val pornhwaDbPreferences: PornhwaDbPreferences,
+    getSeriesDetails: GetSeriesDetails,
+    private val syncSeriesDetails: SyncSeriesDetails,
+    private val searchSeries: SearchSeries,
 ) : ViewModel() {
 
     private val subscriberGate = SubscriberGate()
@@ -306,7 +319,26 @@ class MangaViewModel(
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope + subscriberGate, subscriberGate.whileSubscribed(5.seconds), State.Loading)
 
+    private val seriesSync = MutableStateFlow<SeriesSync>(SeriesSync.Loading)
+
+    val series: StateFlow<SeriesState> = combine(
+        getSeriesDetails.subscribe(mangaId).catch { logcat(LogPriority.ERROR, it) },
+        seriesSync,
+        pornhwaDbPreferences.apiKey.changes(),
+    ) { details, sync, apiKey ->
+        SeriesState(enabled = apiKey.isNotBlank(), details = details, sync = sync)
+    }
+        .flowOn(Dispatchers.IO)
+        .stateIn(viewModelScope + subscriberGate, subscriberGate.whileSubscribed(5.seconds), SeriesState())
+
     init {
+        viewModelScope.launch {
+            pornhwaDbPreferences.apiKey.changes()
+                .filter { it.isNotBlank() }
+                .distinctUntilChanged()
+                .collectLatest { syncSeries(force = false) }
+        }
+
         viewModelScope.launch(Dispatchers.Default) {
             downloadManager.statusFlow()
                 .filter { it.manga.id == mangaId }
@@ -341,7 +373,48 @@ class MangaViewModel(
         }
     }
 
+    private suspend fun syncSeries(force: Boolean) {
+        updateSeriesSync {
+            syncSeriesDetails.await(getMangaAndChapters.awaitManga(mangaId), force)
+        }
+    }
+
+    private suspend fun updateSeriesSync(sync: suspend () -> Boolean) {
+        seriesSync.value = SeriesSync.Loading
+        seriesSync.value = try {
+            if (sync()) SeriesSync.Matched else SeriesSync.NotMatched
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logcat(LogPriority.ERROR, e)
+            val isKeyRejected = e is HttpException && e.code in listOf(401, 403)
+            SeriesSync.Failed(
+                if (isKeyRejected) {
+                    context.stringResource(MR.strings.pornhwadb_api_key_rejected)
+                } else {
+                    with(context) { e.formattedMessage }
+                },
+            )
+        }
+    }
+
+    fun retrySeriesSync() {
+        viewModelScope.launch { syncSeries(force = true) }
+    }
+
+    fun linkSeries(seriesId: Long) {
+        viewModelScope.launch {
+            updateSeriesSync {
+                syncSeriesDetails.link(mangaId, seriesId)
+                true
+            }
+        }
+    }
+
+    suspend fun searchSeries(query: String): List<SeriesSearchResult> = searchSeries.await(query)
+
     fun fetchAllFromSource(manualFetch: Boolean = true) {
+        if (manualFetch && pornhwaDbPreferences.apiKey.get().isNotBlank()) retrySeriesSync()
         viewModelScope.launch {
             isRefreshingData.value = true
             fetchAllFromSource(
@@ -1076,6 +1149,8 @@ class MangaViewModel(
         data object RemoveFromLibrary : Dialog
         data object SettingsSheet : Dialog
         data object FullCover : Dialog
+        data class Character(val character: SeriesCharacter) : Dialog
+        data object SeriesSearch : Dialog
     }
 
     fun dismissDialog() {
@@ -1088,6 +1163,14 @@ class MangaViewModel(
 
     fun showSettingsDialog() {
         dialog.value = Dialog.SettingsSheet
+    }
+
+    fun showCharacterDialog(character: SeriesCharacter) {
+        dialog.value = Dialog.Character(character)
+    }
+
+    fun showSeriesSearchDialog() {
+        dialog.value = Dialog.SeriesSearch
     }
 
     fun showCoverDialog() {
@@ -1111,6 +1194,21 @@ class MangaViewModel(
         val sourceName: String,
         val chapters: List<ChapterList.Item>,
     )
+
+    @Immutable
+    data class SeriesState(
+        val enabled: Boolean = false,
+        val details: SeriesDetails? = null,
+        val sync: SeriesSync = SeriesSync.Loading,
+    )
+
+    @Immutable
+    sealed interface SeriesSync {
+        data object Loading : SeriesSync
+        data object Matched : SeriesSync
+        data object NotMatched : SeriesSync
+        data class Failed(val message: String) : SeriesSync
+    }
 
     sealed interface State {
         @Immutable

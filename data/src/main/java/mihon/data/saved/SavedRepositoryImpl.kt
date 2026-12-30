@@ -1,0 +1,155 @@
+package mihon.data.saved
+
+import android.content.Context
+import app.cash.sqldelight.async.coroutines.awaitAsList
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.withContext
+import mihon.domain.saved.model.BookmarkTarget
+import mihon.domain.saved.model.BookmarkType
+import mihon.domain.saved.model.ChapterScreenshot
+import mihon.domain.saved.model.SavedChapter
+import mihon.domain.saved.model.SavedData
+import mihon.domain.saved.repository.SavedRepository
+import tachiyomi.data.Database
+import tachiyomi.data.subscribeToList
+import tachiyomi.domain.chapter.model.toChapterNumber
+import tachiyomi.domain.manga.model.MangaCover
+import java.io.File
+import java.io.InputStream
+import java.util.UUID
+
+@Inject
+@SingleIn(AppScope::class)
+@ContributesBinding(AppScope::class)
+class SavedRepositoryImpl(
+    context: Context,
+    private val database: Database,
+) : SavedRepository {
+
+    private val screenshotsDir = File(context.filesDir, "chapter_screenshots")
+
+    override fun getAllAsFlow(): Flow<Map<Long, SavedData>> {
+        val bookmarks = database.savedQueries
+            .getBookmarks { mangaId, chapterNumber, sceneId, typeId ->
+                BookmarkTarget(mangaId, chapterNumber, sceneId) to typeId
+            }
+            .subscribeToList()
+        val notes = database.savedQueries.getNotes(::Triple).subscribeToList()
+        val screenshots = database.savedQueries
+            .getScreenshots { id, mangaId, chapterNumber, fileName ->
+                mangaId to ChapterScreenshot(id, chapterNumber, File(screenshotsDir, fileName).path)
+            }
+            .subscribeToList()
+
+        return combine(bookmarks, notes, screenshots) { allBookmarks, allNotes, allScreenshots ->
+            val bookmarksByManga = allBookmarks.groupBy { (target, _) -> target.mangaId }
+            val notesByManga = allNotes.groupBy { (mangaId, _, _) -> mangaId }
+            val screenshotsByManga = allScreenshots.groupBy({ it.first }, { it.second })
+            (bookmarksByManga.keys + notesByManga.keys + screenshotsByManga.keys).associateWith { mangaId ->
+                SavedData(
+                    bookmarks = bookmarksByManga[mangaId].orEmpty()
+                        .groupBy({ it.first }, { it.second })
+                        .mapValues { (_, typeIds) -> typeIds.toSet() },
+                    notes = notesByManga[mangaId].orEmpty().associate { (_, chapterNumber, text) ->
+                        chapterNumber to text
+                    },
+                    screenshots = screenshotsByManga[mangaId].orEmpty().groupBy { it.chapterNumber },
+                )
+            }
+        }
+    }
+
+    override fun getChaptersAsFlow(): Flow<List<SavedChapter>> {
+        return database.savedQueries.getSavedChapters {
+                mangaId,
+                mangaTitle,
+                sourceId,
+                favorite,
+                coverUrl,
+                coverLastModified,
+                chapterId,
+                name,
+                number,
+                read,
+                bookmark,
+            ->
+            SavedChapter(
+                mangaTitle = mangaTitle,
+                mangaCover = MangaCover(mangaId, sourceId, favorite, coverUrl, coverLastModified),
+                chapterId = chapterId,
+                name = name,
+                chapterNumber = number.toChapterNumber(),
+                read = read,
+                bookmark = bookmark,
+            )
+        }
+            .subscribeToList()
+    }
+
+    override fun getBookmarkTypesAsFlow(): Flow<List<BookmarkType>> {
+        return database.savedQueries.getBookmarkTypes(::BookmarkType).subscribeToList()
+    }
+
+    override suspend fun insertBookmarkType(name: String) {
+        database.savedQueries.insertBookmarkType(name)
+    }
+
+    override suspend fun deleteBookmarkType(typeId: Long) {
+        database.savedQueries.deleteBookmarkType(typeId)
+    }
+
+    override suspend fun setBookmark(target: BookmarkTarget, typeIds: Set<Long>) {
+        database.transaction {
+            database.savedQueries.deleteBookmarks(target.mangaId, target.chapterNumber, target.sceneId)
+            typeIds.forEach {
+                database.savedQueries.insertBookmark(target.mangaId, target.chapterNumber, target.sceneId, it)
+            }
+            if (target.isChapter) {
+                database.savedQueries.getChapterNumbers(target.mangaId).awaitAsList()
+                    .filter { it.remote_number.toChapterNumber() == target.chapterNumber }
+                    .forEach {
+                        database.chapterQueries.update(
+                            userRead = null,
+                            userBookmark = typeIds.isNotEmpty(),
+                            userLastPageRead = null,
+                            stateDateFetch = null,
+                            id = it.id,
+                        )
+                    }
+            }
+        }
+    }
+
+    override suspend fun setNote(mangaId: Long, chapterNumber: Double, text: String) {
+        if (text.isEmpty()) {
+            database.savedQueries.deleteNote(mangaId, chapterNumber)
+        } else {
+            database.savedQueries.upsertNote(mangaId, chapterNumber, text)
+        }
+    }
+
+    override suspend fun addScreenshot(mangaId: Long, chapterNumber: Double, image: InputStream) {
+        val file = File(screenshotsDir, UUID.randomUUID().toString())
+        withContext(Dispatchers.IO) {
+            screenshotsDir.mkdirs()
+            try {
+                file.outputStream().use { image.copyTo(it) }
+            } catch (e: Exception) {
+                file.delete()
+                throw e
+            }
+        }
+        database.savedQueries.insertScreenshot(mangaId, chapterNumber, file.name)
+    }
+
+    override suspend fun deleteScreenshot(screenshot: ChapterScreenshot) {
+        database.savedQueries.deleteScreenshot(screenshot.id)
+        withContext(Dispatchers.IO) { File(screenshot.path).delete() }
+    }
+}

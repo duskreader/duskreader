@@ -37,6 +37,13 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Show the total chapter count of completed or cancelled series on MangaBaka ([@AntsyLich](https://github.com/AntsyLich)) ([#4229](https://github.com/mihonapp/mihon/pull/4229))
 - Support MangaBaka default status preference ("Plan To Read" or "Considering") ([@MajorTanya](https://github.com/MajorTanya)) ([#4434](https://github.com/mihonapp/mihon/pull/4434))
 - Read the volume, language, reading direction and several translators from ComicInfo.xml in local source, and write them when downloading chapters ([@AntsyLich](https://github.com/AntsyLich))
+- Show characters, scenes and tags from Pornhwa Database next to the chapters of an entry in tablet UI (Settings → Tracking → Pornhwa Database)
+  - Mark entries that have a gallery there while browsing and searching, and show only those
+  - Browse the gallery of an entry in its own tab, without ads
+  - Send the latest chapter read to your library there, and upload entries you already read in the background, choosing the categories and what to send for each entry
+- Bookmark chapters and scenes with your own bookmark types, and see all of them in the new Bookmarks tab
+- Add images and notes to chapters, and hold their buttons to take a quick look
+- Drag the divider between the two panes of the entry screen in tablet UI to resize them
 - Let extensions decode images with the app's image decoder ([@hazptr](https://github.com/hazptr)) ([#4152](https://github.com/mihonapp/mihon/pull/4152))
 - Add a setting for the highest content rating extensions should show (Settings → Browse → Highest content rating for extensions) ([@AntsyLich](https://github.com/AntsyLich))
 - Show a thumbnail next to each chapter when the source provides one, which can be turned on per entry in the chapter settings' Display tab ([@AntsyLich](https://github.com/AntsyLich), [@Secozzi](https://github.com/Secozzi)) ([#4260](https://github.com/mihonapp/mihon/pull/4260))

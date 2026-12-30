@@ -3,6 +3,7 @@ package eu.kanade.presentation.util
 import android.content.Context
 import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.util.system.isOnline
+import mihon.domain.pornhwadb.service.RateLimitException
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.data.source.NoResultsException
 import tachiyomi.domain.source.model.SourceNotInstalledException
@@ -22,6 +23,7 @@ val Throwable.formattedMessage: String
                 }
             }
 
+            is RateLimitException -> return context.stringResource(MR.strings.pornhwadb_rate_limited)
             is NoResultsException -> return context.stringResource(MR.strings.no_results_found)
             is SourceNotInstalledException -> return context.stringResource(MR.strings.loader_not_implemented_error)
         }

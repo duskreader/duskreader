@@ -1,0 +1,68 @@
+package mihon.domain.pornhwadb.interactor
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import mihon.domain.pornhwadb.model.ReadingProgress
+import mihon.domain.pornhwadb.model.SeriesDetails
+import mihon.domain.pornhwadb.model.SeriesSearchResult
+import mihon.domain.pornhwadb.repository.SeriesDetailsRepository
+import mihon.domain.pornhwadb.service.PornhwaDbService
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+internal class FakeSeriesDetailsRepository : SeriesDetailsRepository {
+    private val stored = MutableStateFlow(emptyMap<Long, SeriesDetails>())
+
+    override fun getByMangaIdAsFlow(mangaId: Long): Flow<SeriesDetails?> = stored.map { it[mangaId] }
+
+    override fun getByMangaIdsAsFlow(mangaIds: Collection<Long>): Flow<Map<Long, SeriesDetails>> {
+        return stored.map { it.filterKeys(mangaIds::contains) }
+    }
+
+    override suspend fun getByMangaId(mangaId: Long): SeriesDetails? = stored.value[mangaId]
+
+    override suspend fun upsert(mangaId: Long, details: SeriesDetails) {
+        stored.value += mangaId to details
+    }
+}
+
+internal class FakePornhwaDbService : PornhwaDbService {
+    var results = emptyList<SeriesSearchResult>()
+    val alternativeTitles = mutableMapOf<Long, List<String>>()
+    var lastQuery: String? = null
+    var detailsRequests = 0
+    val progress = mutableMapOf<Long, ReadingProgress>()
+
+    override suspend fun search(query: String): List<SeriesSearchResult> {
+        lastQuery = query
+        return results
+    }
+
+    override suspend fun getAlternativeTitles(seriesId: Long): List<String> = alternativeTitles[seriesId].orEmpty()
+
+    override suspend fun getDetails(seriesId: Long): SeriesDetails {
+        detailsRequests++
+        return seriesDetails(seriesId, Clock.System.now())
+    }
+
+    override suspend fun getSeriesWithGallery(): List<SeriesSearchResult> = results
+
+    override suspend fun getAllReadingProgress(): Map<Long, ReadingProgress> = progress
+
+    override suspend fun getReadingProgress(seriesId: Long): ReadingProgress? = progress[seriesId]
+
+    override suspend fun setReadingProgress(seriesId: Long, progress: ReadingProgress) {
+        this.progress[seriesId] = progress
+    }
+}
+
+internal fun seriesDetails(seriesId: Long, fetchedAt: Instant) = SeriesDetails(
+    seriesId = seriesId,
+    slug = "slug",
+    title = "Title",
+    hasGallery = false,
+    characters = emptyList(),
+    scenes = emptyList(),
+    fetchedAt = fetchedAt,
+)

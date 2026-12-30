@@ -48,6 +48,9 @@ class UiPreferences(
 
     val tabletUiMode: Preference<TabletUiMode> = preferenceStore.getEnum("tablet_ui_mode", TabletUiMode.AUTOMATIC)
 
+    /** The part of the width the start pane of the entry screen takes in tablet UI, or 0 for the default. */
+    val mangaStartPaneFraction: Preference<Float> = preferenceStore.getFloat("manga_start_pane_fraction", 0f)
+
     val imagesInDescription: Preference<Boolean> = preferenceStore.getBoolean("pref_render_images_description", true)
 
     companion object {

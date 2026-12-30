@@ -1,0 +1,40 @@
+import kotlin.Boolean;
+import kotlin.collections.List;
+import kotlin.time.Instant;
+import mihon.domain.pornhwadb.model.SeriesCharacter;
+import mihon.domain.pornhwadb.model.SeriesScene;
+
+CREATE TABLE series_details(
+    manga_id INTEGER NOT NULL PRIMARY KEY,
+    series_id INTEGER NOT NULL,
+    slug TEXT NOT NULL,
+    title TEXT NOT NULL,
+    has_gallery INTEGER AS Boolean NOT NULL,
+    characters TEXT AS List<SeriesCharacter> NOT NULL,
+    scenes TEXT AS List<SeriesScene> NOT NULL,
+    fetched_at INTEGER AS Instant NOT NULL,
+    FOREIGN KEY(manga_id) REFERENCES manga (id)
+    ON DELETE CASCADE
+);
+
+getByMangaId:
+SELECT series_id, slug, title, has_gallery, characters, scenes, fetched_at
+FROM series_details
+WHERE manga_id = :mangaId;
+
+getByMangaIds:
+SELECT manga_id, series_id, slug, title, has_gallery, characters, scenes, fetched_at
+FROM series_details
+WHERE manga_id IN :mangaIds;
+
+upsert:
+INSERT INTO series_details(manga_id, series_id, slug, title, has_gallery, characters, scenes, fetched_at)
+VALUES (:mangaId, :seriesId, :slug, :title, :hasGallery, :characters, :scenes, :fetchedAt)
+ON CONFLICT(manga_id) DO UPDATE SET
+    series_id = excluded.series_id,
+    slug = excluded.slug,
+    title = excluded.title,
+    has_gallery = excluded.has_gallery,
+    characters = excluded.characters,
+    scenes = excluded.scenes,
+    fetched_at = excluded.fetched_at;

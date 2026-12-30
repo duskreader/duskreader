@@ -71,6 +71,8 @@ fun MangaChapterListItem(
     onDownloadClick: ((ChapterDownloadAction) -> Unit)?,
     onChapterSwipe: (LibraryPreferences.ChapterSwipeAction) -> Unit,
     modifier: Modifier = Modifier,
+    /** Buttons that show the bookmark themselves. */
+    actions: (@Composable () -> Unit)? = null,
 ) {
     val start = getSwipeAction(
         action = chapterSwipeStartAction,
@@ -146,7 +148,7 @@ fun MangaChapterListItem(
                             tint = MaterialTheme.colorScheme.primary,
                         )
                     }
-                    if (bookmark) {
+                    if (bookmark && actions == null) {
                         Icon(
                             imageVector = MaterialSymbols.RoundedFilled.Bookmark,
                             contentDescription = stringResource(MR.strings.action_filter_bookmarked),
@@ -199,6 +201,8 @@ fun MangaChapterListItem(
                     }
                 }
             }
+
+            actions?.invoke()
 
             ChapterDownloadIndicator(
                 enabled = downloadIndicatorEnabled,

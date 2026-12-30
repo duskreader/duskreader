@@ -1,86 +1,117 @@
-<div align="center">
+<img src="docs/icon.svg" alt="" width="96">
 
-<a href="https://mihon.app">
-    <img src="./.github/assets/logo.png" alt="Mihon logo" title="Mihon logo" width="80"/>
-</a>
+# Duskreader
 
-# Mihon [App](#)
+An Android comic reader for tablets that shows the characters, scenes and tags of a series next to its chapters. It is a fork of [Mihon](https://github.com/mihonapp/mihon) that uses the public API of [Pornhwa Database](https://pornhwadb.com).
 
-### Full-featured reader
-Discover and read manga, webtoons, comics, and more – easier than ever on your Android device.
+**For adults only (18+).** The app contains no comics or images. It isn't affiliated with Mihon or Pornhwa Database.
 
-[![Discord server](https://img.shields.io/discord/1195734228319617024.svg?label=&labelColor=6A7EC2&color=7389D8&logo=discord&logoColor=FFFFFF)](https://discord.gg/mihon)
-[![GitHub downloads](https://img.shields.io/github/downloads/mihonapp/mihon/total?label=downloads&labelColor=27303D&color=0D1117&logo=github&logoColor=FFFFFF&style=flat)](https://mihon.app/download)
+## What it adds to Mihon
 
-[![CI](https://img.shields.io/github/actions/workflow/status/mihonapp/mihon/build.yml?labelColor=27303D)](https://github.com/mihonapp/mihon/actions/workflows/build_push.yml)
-[![License: Apache-2.0](https://img.shields.io/github/license/mihonapp/mihon?labelColor=27303D&color=0877d2)](/LICENSE)
-[![Translation status](https://img.shields.io/weblate/progress/mihon?labelColor=27303D&color=946300)](https://hosted.weblate.org/engage/mihon/)
+- **Characters and scenes** beside the chapter list, with images, descriptions and tags. Tap a scene to open its chapter.
+- **Gallery** tab for series that have one, with a refresh button and ad blocking.
+- **Bookmarks** with your own types for chapters and scenes, collected in one tab.
+- **Images and notes** on chapters. Hold their buttons for a quick look.
+- **Library upload** to your Pornhwa Database account, by category, in the background.
+- **Reading sync** that sends the latest chapter you read.
 
-## Download
+Everything else works as in Mihon.
 
-[![Mihon Stable](https://img.shields.io/github/release/mihonapp/mihon.svg?maxAge=3600&label=Stable&labelColor=06599d&color=043b69)](https://mihon.app/download)
-[![Mihon Beta](https://img.shields.io/github/v/release/mihonapp/mihon-preview.svg?maxAge=3600&label=Beta&labelColor=2c2c47&color=1c1c39)](https://mihon.app/download)
+## Install
 
-*Requires Android 8.0 or higher.*
+1. Open [Releases](https://gitlab.com/duskreader/duskreader/-/releases) and download an APK. Most phones and tablets need `arm64-v8a`. If you aren't sure, choose `universal`.
+2. Open the file on your device. Android asks you to allow installs from your browser or file manager.
+3. Follow the setup in the app and choose a folder for its data.
 
-## Features
+Duskreader needs Android 8.0 or newer. It installs next to Mihon and doesn't touch its data. To bring your library over, create a backup in Mihon (**Settings → Data and storage**) and restore it in Duskreader.
 
-<div align="left">
+There is no automatic update check. New versions appear on the Releases page.
 
-* Local reading of content.
-* A configurable reader with multiple viewers, reading directions and other settings.
-* Tracker support: [MangaBaka](https://mangabaka.org), [MyAnimeList](https://myanimelist.net/), [AniList](https://anilist.co/), [Kitsu](https://kitsu.app/), [MangaUpdates](https://mangaupdates.com), [Shikimori](https://shikimori.one), [Bangumi](https://bgm.tv/), and [Hikka](https://hikka.io/) support.
-* Categories to organize your library.
-* Light and dark themes.
-* Schedule updating your library for new chapters.
-* Create backups locally to read offline or to your desired cloud service.
-* Plus much more...
+## Set up Pornhwa Database
 
-</div>
+Everyone needs their own free API key. Never share yours or post it in an issue.
 
-## Contributing
+### 1. Create a key
 
-[Code of conduct](./CODE_OF_CONDUCT.md) · [Contributing guide](./CONTRIBUTING.md)
+1. Create an account on [pornhwadb.com](https://pornhwadb.com) and sign in.
+2. Open your [profile settings](https://pornhwadb.com/profile?tab=settings&section=developer) and find **API Keys**.
+3. Choose the permissions:
 
-Pull requests are welcome. For major changes, please open an issue first to discuss what you would like to change.
+   | Permission | Needed for |
+   | --- | --- |
+   | `catalogue:read` | Characters, scenes, tags and galleries |
+   | `library:read` | Reading sync and library upload |
+   | `library:write` | Reading sync and library upload |
 
-Before reporting a new issue, take a look at the [FAQ](https://mihon.app/docs/faq/general), the [changelog](https://mihon.app/changelogs/) and the already opened [issues](https://github.com/mihonapp/mihon/issues); if you got any questions, join our [Discord server](https://discord.gg/mihon).
+4. Create the key and copy it straight away. The site shows it only once.
 
+### 2. Add it to the app
 
-### Repositories
+1. Open **More → Settings → Tracking**.
+2. Under **Pornhwa Database**, tap **API key** and paste your key.
 
-[![mihonapp/website - GitHub](https://github-stats-extended.vercel.app/api/pin/?username=mihonapp&repo=website&bg_color=161B22&text_color=c9d1d9&title_color=0877d2&icon_color=0877d2&border_radius=8&hide_border=true&description_lines_count=2)](https://github.com/mihonapp/website/)
-[![mihonapp/bitmap.kt - GitHub](https://github-stats-extended.vercel.app/api/pin/?username=mihonapp&repo=bitmap.kt&bg_color=161B22&text_color=c9d1d9&title_color=0877d2&icon_color=0877d2&border_radius=8&hide_border=true&description_lines_count=2)](https://github.com/mihonapp/bitmap.kt/)
+### 3. Turn on the two-pane layout
 
-### Credits
+Characters, scenes and the gallery need the tablet layout. If you don't see them, open **Settings → Appearance → Tablet UI** and choose **Always**.
 
-Thank you to all the people who have contributed!
+### 4. Open a series
 
-<a href="https://github.com/mihonapp/mihon/graphs/contributors">
-    <img src="https://contrib.rocks/image?repo=mihonapp/mihon" alt="Mihon app contributors" title="Mihon app contributors" width="800"/>
-</a>
+The app looks the series up by its title. If it finds no match, tap **Find series** in the **Scenes** tab and pick it yourself.
 
-### Disclaimer
+## Optional
 
-The developer(s) of this application does not have any affiliation with the content providers available, and this application hosts zero content.
+**Sync reading progress** sends the latest chapter you read. New entries stay hidden from your public profile unless you turn off **Keep new entries private**.
 
-### License
+**Upload library** adds series you have already read:
 
-<pre>
+1. Choose the categories to upload.
+2. Wait while the app finds the matches. You can leave the screen.
+3. For each series, choose **Completed**, **Read so far** or **None**, then upload.
+
+The site limits how fast an account can upload. The app waits and continues by itself, so a large library takes a while. Try one small category first.
+
+**Block ads in the gallery** uses the [EasyList](https://easylist.to) filter list. Turn it off if you want to support the site.
+
+## If something doesn't work
+
+| Problem | What to do |
+| --- | --- |
+| The app says your API key was rejected | Copy the whole key again, without spaces. It starts with `pwdb_`. |
+| Characters load, but sync or upload fails | The key lacks `library:read` or `library:write`. Change the permissions on the site and use the new key. |
+| Only Chapters and Saved are shown | Add an API key first. |
+| No Gallery tab | The series has no gallery on the site. |
+| The gallery is out of date | Tap the refresh button at the top of the tab. |
+
+## Privacy
+
+- Your API key stays on your device and is sent only to pornhwadb.com. Backups leave it out unless you choose to include sensitive settings.
+- With a key added, the title of every series you open is sent to pornhwadb.com to find its match.
+- Bookmarks, notes and your own images stay on your device.
+- The released APKs contain no analytics or crash reporting.
+
+## Build it yourself
+
+You need JDK 21 and the Android SDK.
+
+```sh
+./gradlew assembleRelease
+```
+
+The APKs are written to `app/build/outputs/apk/release`. To sign them with your own key, add a `keystore.properties` file with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`.
+
+## Credits
+
+- [Mihon](https://github.com/mihonapp/mihon) and its contributors, who made the app this is built on. You can support them from **More → Support Mihon**.
+- [Pornhwa Database](https://pornhwadb.com) and its contributors, for the data and the API.
+- [EasyList](https://easylist.to), for the ad filter list.
+
+The changes in this fork were written with the help of Claude, an AI model by Anthropic.
+
+Please report problems with Duskreader here, not to Mihon.
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE), like Mihon.
+
 Copyright © 2015 Javier Tomás
 Copyright © 2024 Mihon Open Source Project
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-</pre>
-
-</div>

@@ -43,6 +43,7 @@ import eu.kanade.tachiyomi.ui.more.NewUpdateScreen
 import eu.kanade.tachiyomi.ui.more.OnboardingScreen
 import eu.kanade.tachiyomi.ui.stats.StatsScreen
 import eu.kanade.tachiyomi.ui.webview.WebViewScreen
+import mihon.feature.librarysync.LibrarySyncScreen
 import mihon.feature.migration.config.MigrationConfigScreen
 import mihon.feature.migration.list.MigrationListScreen
 import mihon.feature.support.SupportUsScreen
@@ -126,6 +127,9 @@ fun EntryProviderScope<NavKey>.appEntries() {
     }
     entry<DownloadQueueRoute> {
         DownloadQueueScreen()
+    }
+    entry<LibrarySyncRoute>(metadata = TwoPaneSettingsScene.fullScreen()) {
+        LibrarySyncScreen()
     }
     entry<NewUpdateRoute>(metadata = TwoPaneSettingsScene.fullScreen()) { route ->
         NewUpdateScreen(

@@ -43,7 +43,7 @@ fun SupportUsScreen() {
     Scaffold(
         topBar = {
             AppBar(
-                title = stringResource(MR.strings.label_support_us),
+                title = stringResource(MR.strings.support_mihon),
                 navigateUp = navigator::pop,
             )
         },

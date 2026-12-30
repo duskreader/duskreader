@@ -35,15 +35,19 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.WhileSubscribed
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import mihon.core.metro.AppCoroutineScope
+import mihon.domain.pornhwadb.interactor.GalleryTitles
+import mihon.domain.pornhwadb.interactor.GetGalleryTitles
 import tachiyomi.core.common.preference.CheckboxState
 import tachiyomi.core.common.preference.mapAsCheckboxState
 import tachiyomi.domain.category.interactor.GetCategories
@@ -80,6 +84,7 @@ class BrowseSourceViewModel(
     private val updateManga: UpdateManga,
     private val addTracks: AddTracks,
     getIncognitoState: GetIncognitoState,
+    getGalleryTitles: GetGalleryTitles,
 ) : ViewModel() {
 
     val state: StateFlow<BrowseSourceViewModel.State>
@@ -123,6 +128,12 @@ class BrowseSourceViewModel(
         }
     }
 
+    val galleryTitles: StateFlow<GalleryTitles> = flow { emit(getGalleryTitles.await()) }
+        .stateIn(viewModelScope, SharingStarted.Lazily, GalleryTitles.EMPTY)
+
+    val onlyWithGallery: StateFlow<Boolean>
+        field = MutableStateFlow(false)
+
     /**
      * Flow of Pager flow tied to [State.listing]
      */
@@ -143,6 +154,9 @@ class BrowseSourceViewModel(
                     .filter { !hideInLibraryItems || !it.value.favorite }
             }
                 .cachedIn(viewModelScope)
+                .combine(onlyWithGallery) { pagingData, onlyGallery ->
+                    if (onlyGallery) pagingData.filter { it.value.title in galleryTitles.value } else pagingData
+                }
         }
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyFlow())
 
@@ -154,6 +168,10 @@ class BrowseSourceViewModel(
             libraryPreferences.portraitColumns
         }.get()
         return if (columns == 0) GridCells.Adaptive(128.dp) else GridCells.Fixed(columns)
+    }
+
+    fun toggleOnlyWithGallery() {
+        onlyWithGallery.update { !it }
     }
 
     fun resetFilters() {

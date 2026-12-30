@@ -2,7 +2,12 @@ package eu.kanade.domain.chapter.interactor
 
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.download.interactor.DeleteDownload
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import logcat.LogPriority
+import mihon.core.metro.AppCoroutineScope
+import mihon.domain.pornhwadb.interactor.SyncReadingProgress
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.model.ChapterUpdate
@@ -17,6 +22,8 @@ class SetReadStatus(
     private val deleteDownload: DeleteDownload,
     private val mangaRepository: MangaRepository,
     private val chapterRepository: ChapterRepository,
+    private val syncReadingProgress: SyncReadingProgress,
+    @AppCoroutineScope private val appScope: CoroutineScope,
 ) {
 
     private val mapper = { chapter: Chapter, read: Boolean ->
@@ -46,6 +53,8 @@ class SetReadStatus(
             return Result.InternalError(e)
         }
 
+        if (read) syncProgress(chaptersToUpdate)
+
         if (read && downloadPreferences.removeAfterMarkedAsRead.get()) {
             chaptersToUpdate
                 // Chapters here still carry their pre-update read state; downstream
@@ -61,6 +70,20 @@ class SetReadStatus(
         }
 
         return Result.Success
+    }
+
+    private fun syncProgress(chapters: List<Chapter>) {
+        appScope.launch {
+            chapters.groupBy({ it.mangaId }, { it.chapterNumber }).forEach { (mangaId, chapterNumbers) ->
+                try {
+                    syncReadingProgress.await(mangaId, chapterNumbers.max())
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    logcat(LogPriority.WARN, e)
+                }
+            }
+        }
     }
 
     suspend fun await(mangaId: Long, read: Boolean): Result =

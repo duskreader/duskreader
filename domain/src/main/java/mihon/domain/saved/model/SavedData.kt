@@ -1,0 +1,47 @@
+package mihon.domain.saved.model
+
+import androidx.compose.runtime.Immutable
+
+/** A kind of bookmark. All but the favorite are created by the user. */
+@Immutable
+data class BookmarkType(
+    val id: Long,
+    val name: String,
+) {
+    val isFavorite: Boolean
+        get() = id == FAVORITE_ID
+
+    companion object {
+        const val FAVORITE_ID = 1L
+    }
+}
+
+/** What a bookmark is on: a chapter, or a scene that starts in it. */
+@Immutable
+data class BookmarkTarget(
+    val mangaId: Long,
+    val chapterNumber: Double,
+    val sceneId: Long = CHAPTER,
+) {
+    val isChapter: Boolean
+        get() = sceneId == CHAPTER
+
+    companion object {
+        const val CHAPTER = 0L
+    }
+}
+
+@Immutable
+data class ChapterScreenshot(
+    val id: Long,
+    val chapterNumber: Double,
+    val path: String,
+)
+
+/** The bookmarks, notes and screenshots of one library entry. Notes and screenshots are kept by chapter number. */
+@Immutable
+data class SavedData(
+    val bookmarks: Map<BookmarkTarget, Set<Long>> = emptyMap(),
+    val notes: Map<Double, String> = emptyMap(),
+    val screenshots: Map<Double, List<ChapterScreenshot>> = emptyMap(),
+)

@@ -26,6 +26,7 @@ import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MangaRoute
 import mihon.core.navigation.MigrationListRoute
 import mihon.core.navigation.WebViewRoute
+import mihon.domain.pornhwadb.interactor.GalleryTitles
 import mihon.feature.migration.dialog.MigrateMangaDialog
 import mihon.feature.migration.list.MatchOverrideEvent
 import mihon.icons.materialsymbols.MaterialSymbols
@@ -102,6 +103,7 @@ fun MigrateSourceSearchScreen(
         BrowseSourceContent(
             source = source,
             mangaList = viewModel.mangaPagerFlowFlow.collectAsLazyPagingItems(),
+            galleryTitles = GalleryTitles.EMPTY,
             columns = viewModel.getColumnsPreference(LocalConfiguration.current.orientation),
             displayMode = viewModel.displayMode,
             snackbarHostState = snackbarHostState,

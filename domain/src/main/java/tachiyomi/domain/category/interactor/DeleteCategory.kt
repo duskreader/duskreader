@@ -2,6 +2,7 @@ package tachiyomi.domain.category.interactor
 
 import dev.zacsweers.metro.Inject
 import logcat.LogPriority
+import mihon.domain.pornhwadb.service.PornhwaDbPreferences
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.category.repository.CategoryRepository
@@ -13,6 +14,7 @@ class DeleteCategory(
     private val categoryRepository: CategoryRepository,
     private val libraryPreferences: LibraryPreferences,
     private val downloadPreferences: DownloadPreferences,
+    private val pornhwaDbPreferences: PornhwaDbPreferences,
 ) {
 
     suspend fun await(categoryId: Long): Result {
@@ -38,6 +40,7 @@ class DeleteCategory(
             downloadPreferences.removeExcludeCategories,
             downloadPreferences.downloadNewChapterCategories,
             downloadPreferences.downloadNewChapterCategoriesExclude,
+            pornhwaDbPreferences.uploadCategoriesExclude,
         )
         val categoryIdString = categoryId.toString()
         categoryPreferences.forEach { preference ->

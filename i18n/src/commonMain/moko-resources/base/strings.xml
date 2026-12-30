@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Mihon</string>
+    <string name="app_name" translatable="false">Duskreader</string>
 
     <!-- Generic strings -->
     <string name="on">On</string>
@@ -26,6 +26,7 @@
     <string name="label_download_queue">Download queue</string>
     <string name="label_library">Library</string>
     <string name="label_recent_updates">Updates</string>
+    <string name="label_bookmarks">Bookmarks</string>
     <string name="label_upcoming">Upcoming</string>
     <string name="label_recent_manga">History</string>
     <string name="label_sources">Sources</string>
@@ -607,6 +608,43 @@
     <string name="enhanced_services">Enhanced trackers</string>
     <string name="enhanced_services_not_installed">Available but source not installed: %s</string>
     <string name="enhanced_tracking_info">Provides enhanced features for specific sources. Entries are automatically tracked when added to your library.</string>
+    <string name="pornhwadb">Pornhwa Database</string>
+    <string name="pornhwadb_info">Shows characters and scenes on the entry screen in tablet UI. The title of every entry you open is sent to pornhwadb.com to find its match.</string>
+    <string name="pornhwadb_api_key">API key</string>
+    <string name="pornhwadb_api_key_set">Added</string>
+    <string name="pornhwadb_sync">Sync reading progress</string>
+    <string name="pornhwadb_sync_summary">Send the latest chapter you read to your Pornhwa Database library</string>
+    <string name="pornhwadb_sync_private">Keep new entries private</string>
+    <string name="pornhwadb_sync_private_summary">Hide entries added by the app from your public profile</string>
+    <string name="series_gallery_source">From pornhwadb.com</string>
+    <string name="pornhwadb_block_ads">Block ads in the gallery</string>
+    <string name="pornhwadb_block_ads_summary">Uses the filter list from easylist.to</string>
+    <string name="support_mihon">Support Mihon</string>
+    <string name="library_sync">Upload library</string>
+    <string name="library_sync_summary">Add entries you already read to your Pornhwa Database library</string>
+    <string name="library_sync_intro">Choose the categories to upload. The titles of their entries with read chapters are sent to pornhwadb.com to find their matches. Nothing is added to your library there until you check the list and upload it.</string>
+    <string name="library_sync_all_categories">All categories</string>
+    <string name="library_sync_find">Find matches (%d)</string>
+    <string name="library_sync_connecting">Connecting to Pornhwa Database…</string>
+    <string name="library_sync_finding">Finding matches: %1$d of %2$d</string>
+    <string name="library_sync_uploading">Uploading: %1$d of %2$d</string>
+    <string name="library_sync_paused">Upload limit reached. Continues by itself at %s.</string>
+    <string name="library_sync_background">You can leave this screen. It continues in the background.</string>
+    <string name="library_sync_found">Matches found. Tap to choose what to upload.</string>
+    <string name="library_sync_stopped">The upload stopped because the app was closed. Tap to start it again.</string>
+    <string name="library_sync_choose">Choose what to upload</string>
+    <string name="library_sync_change_categories">Change categories</string>
+    <string name="library_sync_all_titles">All entries</string>
+    <string name="library_sync_read_so_far">Read so far</string>
+    <string name="library_sync_upload">Upload (%d)</string>
+    <string name="library_sync_new">New • %1$d of %2$d</string>
+    <string name="library_sync_up_to_date">Up to date at chapter %s</string>
+    <string name="library_sync_change">Chapter %1$s → %2$s</string>
+    <string name="library_sync_unmatched">%d entries weren\'t matched and are left out. Open one and use Find series to match it.</string>
+    <string name="library_sync_nothing">Your Pornhwa Database library is up to date</string>
+    <string name="library_sync_done">%1$d uploaded, %2$d failed</string>
+    <string name="pornhwadb_rate_limited">Pornhwa Database can\'t take more requests right now. Try again in a few minutes.</string>
+    <string name="pornhwadb_api_key_rejected">Pornhwa Database rejected your API key. Check it in Settings → Tracking.</string>
     <string name="track_activity_name">Tracker login</string>
     <string name="refresh_tracker_profile">Refresh tracker profile</string>
     <string name="refresh_tracker_success">%s profile refreshed</string>
@@ -832,6 +870,38 @@
 
     <!-- Tracking Screen -->
     <string name="manga_tracking_tab">Tracking</string>
+    <string name="saved_tab">Saved</string>
+    <string name="saved_images">Images</string>
+    <string name="saved_add_images">Add images</string>
+    <string name="saved_add_image_error">Couldn\'t add the image</string>
+    <string name="saved_delete_image">Delete this image?</string>
+    <string name="saved_has_images">Has images</string>
+    <string name="saved_note">Note for chapter %s</string>
+    <string name="saved_bookmark_types">Bookmark types</string>
+    <string name="saved_favorite">Favorite</string>
+    <string name="saved_new_type">New type</string>
+    <string name="saved_type_exists">This type already exists</string>
+    <string name="saved_delete_type">Delete bookmark type</string>
+    <string name="saved_delete_type_message">Delete \"%s\"? Chapters with it stay bookmarked, but scenes that only have this type don\'t.</string>
+    <string name="saved_empty">Chapters and scenes you bookmark show up here</string>
+    <string name="saved_empty_entry">Nothing saved yet. Bookmark a chapter or scene, or add an image or note to it.</string>
+    <string name="series_has_gallery">Has gallery</string>
+    <string name="series_scenes">Scenes (%d)</string>
+    <string name="series_scenes_unknown">Scenes</string>
+    <string name="series_characters">Characters (%d)</string>
+    <string name="series_scenes_empty">No scenes listed yet</string>
+    <string name="series_scene_chapter">Ch %s</string>
+    <string name="series_scene_chapters">Ch %1$s–%2$s</string>
+    <string name="series_scene_character">%1$s is in %2$d scenes</string>
+    <string name="series_scene_details">Scene details</string>
+    <string name="series_open_chapter">Open chapter %s</string>
+    <string name="series_open_gallery">Open gallery</string>
+    <string name="series_gallery_tab">Gallery</string>
+    <string name="series_not_matched">This title wasn\'t matched with a series on Pornhwa Database</string>
+    <string name="series_find">Find series</string>
+    <string name="series_change">Change match</string>
+    <string name="series_credit">Data from Pornhwa Database</string>
+    <string name="series_resize_panes">Resize panes</string>
     <string name="add_tracking">Add tracking</string>
     <string name="action_track">Track</string>
     <string name="unread">Unread</string>
@@ -1103,10 +1173,4 @@
     <string name="supportUsScreen.contactForDetailsMessage">For alternative options or any related questions, join our Discord server.</string>
     <string name="supportUsScreen.contactPlatform">Discord</string>
 
-    <string name="donationCampaign.title">Enjoying the app?</string>
-    <string name="donationCampaign.paragraph1">Hi! I’m the main developer behind Mihon, and I’d like to ask you to consider supporting its development financially. With enough support, I’ll be able to work on Mihon full-time and focus on long-standing issues as well as highly requested features.</string>
-    <string name="donationCampaign.paragraph2">You can donate through either Patreon (preferred) or OpenCollective. If you have questions or would like to support using alternative methods, feel free to reach out to me through Mihon's Discord server.</string>
-    <string name="donationCampaign.paragraph3">Regardless, Mihon will continue to be maintained by me and the volunteers, and it will stay open source.</string>
-    <string name="donationCampaign.contactPlatform">Discord</string>
-    <string name="donationCampaign.dismiss">Dismiss</string>
 </resources>

@@ -100,6 +100,11 @@ object DatabaseBindings {
                 start_dateAdapter = TrackDateColumnAdapter,
                 finish_dateAdapter = TrackDateColumnAdapter,
             ),
+            series_detailsAdapter = Series_details.Adapter(
+                charactersAdapter = SeriesCharactersColumnAdapter,
+                scenesAdapter = SeriesScenesColumnAdapter,
+                fetched_atAdapter = InstantColumnAdapter,
+            ),
         )
     }
 }

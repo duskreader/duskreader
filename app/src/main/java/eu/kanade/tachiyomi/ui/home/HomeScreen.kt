@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -55,6 +56,10 @@ import mihon.core.navigation.NavigatorDisplay
 import mihon.core.navigation.predictiveBackPop
 import mihon.core.navigation.rememberNavigator
 import mihon.core.navigation.rememberPredictiveBackNavEntryDecorator
+import mihon.feature.saved.BookmarksTab
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Bookmark
+import mihon.icons.materialsymbols.roundedfilled.Bookmark
 import mihon.presentation.core.util.isTabletUi
 import soup.compose.material.motion.animation.materialFadeThroughIn
 import soup.compose.material.motion.animation.materialFadeThroughOut
@@ -103,6 +108,19 @@ sealed interface TopLevelRoute : NavKey {
             return TabOptions(
                 title = stringResource(MR.strings.label_recent_manga),
                 icon = rememberAnimatedVectorPainter(image, isSelected),
+            )
+        }
+    }
+
+    @Serializable
+    data object Bookmarks : TopLevelRoute {
+        @Composable
+        override fun options(isSelected: Boolean): TabOptions {
+            return TabOptions(
+                title = stringResource(MR.strings.label_bookmarks),
+                icon = rememberVectorPainter(
+                    if (isSelected) MaterialSymbols.RoundedFilled.Bookmark else MaterialSymbols.Rounded.Bookmark,
+                ),
             )
         }
     }
@@ -195,6 +213,10 @@ fun HomeScreen() {
 
                 entry<TopLevelRoute.History> {
                     HistoryTab()
+                }
+
+                entry<TopLevelRoute.Bookmarks> {
+                    BookmarksTab()
                 }
 
                 entry<TopLevelRoute.Browse> {
@@ -353,6 +375,7 @@ private val TABS: List<TopLevelRoute> = listOf(
     TopLevelRoute.Library,
     TopLevelRoute.Updates,
     TopLevelRoute.History,
+    TopLevelRoute.Bookmarks,
     TopLevelRoute.Browse,
     TopLevelRoute.More,
 )

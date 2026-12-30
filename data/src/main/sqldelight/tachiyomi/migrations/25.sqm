@@ -1,0 +1,12 @@
+CREATE TABLE series_details(
+    manga_id INTEGER NOT NULL PRIMARY KEY,
+    series_id INTEGER NOT NULL,
+    slug TEXT NOT NULL,
+    title TEXT NOT NULL,
+    has_gallery INTEGER NOT NULL,
+    characters TEXT NOT NULL,
+    scenes TEXT NOT NULL,
+    fetched_at INTEGER NOT NULL,
+    FOREIGN KEY(manga_id) REFERENCES manga (id)
+    ON DELETE CASCADE
+);

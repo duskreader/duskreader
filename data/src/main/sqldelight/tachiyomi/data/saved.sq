@@ -1,0 +1,120 @@
+CREATE TABLE bookmark_type(
+    id INTEGER NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE
+);
+
+-- The favorite type, which is named by the app
+INSERT OR IGNORE INTO bookmark_type(id, name) VALUES (1, '');
+
+-- Chapters are told apart by number, so what the user saved stays when a source replaces a chapter
+CREATE TABLE bookmark(
+    manga_id INTEGER NOT NULL,
+    chapter_number REAL NOT NULL,
+    -- 0 when the chapter itself is bookmarked
+    scene_id INTEGER NOT NULL,
+    type_id INTEGER NOT NULL,
+    UNIQUE(manga_id, chapter_number, scene_id, type_id),
+    FOREIGN KEY(manga_id) REFERENCES manga (id)
+    ON DELETE CASCADE,
+    FOREIGN KEY(type_id) REFERENCES bookmark_type (id)
+    ON DELETE CASCADE
+);
+
+CREATE INDEX bookmark_type_id_index ON bookmark(type_id);
+
+CREATE TABLE chapter_note(
+    manga_id INTEGER NOT NULL,
+    chapter_number REAL NOT NULL,
+    text TEXT NOT NULL,
+    UNIQUE(manga_id, chapter_number),
+    FOREIGN KEY(manga_id) REFERENCES manga (id)
+    ON DELETE CASCADE
+);
+
+CREATE TABLE chapter_screenshot(
+    id INTEGER NOT NULL PRIMARY KEY,
+    manga_id INTEGER NOT NULL,
+    chapter_number REAL NOT NULL,
+    file_name TEXT NOT NULL,
+    FOREIGN KEY(manga_id) REFERENCES manga (id)
+    ON DELETE CASCADE
+);
+
+CREATE INDEX chapter_screenshot_manga_id_index ON chapter_screenshot(manga_id);
+
+getBookmarkTypes:
+SELECT id, name
+FROM bookmark_type
+ORDER BY id;
+
+insertBookmarkType:
+INSERT INTO bookmark_type(name)
+VALUES (:name)
+ON CONFLICT(name) DO NOTHING;
+
+deleteBookmarkType:
+DELETE FROM bookmark_type
+WHERE id = :id;
+
+getBookmarks:
+SELECT manga_id, chapter_number, scene_id, type_id
+FROM bookmark;
+
+insertBookmark:
+INSERT INTO bookmark(manga_id, chapter_number, scene_id, type_id)
+VALUES (:mangaId, :chapterNumber, :sceneId, :typeId);
+
+deleteBookmarks:
+DELETE FROM bookmark
+WHERE manga_id = :mangaId
+AND chapter_number = :chapterNumber
+AND scene_id = :sceneId;
+
+getNotes:
+SELECT manga_id, chapter_number, text
+FROM chapter_note;
+
+upsertNote:
+INSERT INTO chapter_note(manga_id, chapter_number, text)
+VALUES (:mangaId, :chapterNumber, :text)
+ON CONFLICT(manga_id, chapter_number) DO UPDATE SET text = excluded.text;
+
+deleteNote:
+DELETE FROM chapter_note
+WHERE manga_id = :mangaId
+AND chapter_number = :chapterNumber;
+
+getScreenshots:
+SELECT id, manga_id, chapter_number, file_name
+FROM chapter_screenshot
+ORDER BY id;
+
+insertScreenshot:
+INSERT INTO chapter_screenshot(manga_id, chapter_number, file_name)
+VALUES (:mangaId, :chapterNumber, :fileName);
+
+deleteScreenshot:
+DELETE FROM chapter_screenshot
+WHERE id = :id;
+
+getChapterNumbers:
+SELECT id, remote_number
+FROM chapter
+WHERE manga_id = :mangaId;
+
+getSavedChapters:
+-- Entries that have anything saved are returned with all their chapters, since only the app can tell the number of a
+-- chapter such as 19a
+SELECT
+    M.id, M.remote_title, M.source_id, M.user_favorite_at IS NOT NULL, M.remote_cover, M.state_cover_last_modified,
+    C.id, C.remote_name, C.remote_number, C.user_read, C.user_bookmark
+FROM chapter C
+JOIN manga M
+ON M.id = C.manga_id
+WHERE C.user_bookmark
+OR C.manga_id IN (
+    SELECT manga_id FROM bookmark
+    UNION SELECT manga_id FROM chapter_note
+    UNION SELECT manga_id FROM chapter_screenshot
+)
+ORDER BY M.remote_title COLLATE NOCASE, M.id;

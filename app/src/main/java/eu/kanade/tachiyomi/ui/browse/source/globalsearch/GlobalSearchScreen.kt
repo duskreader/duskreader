@@ -26,6 +26,7 @@ fun GlobalSearchScreen(
             create(initialQuery = searchQuery, initialExtensionFilter = extensionFilter)
         }
     val state by viewModel.state.collectAsState()
+    val galleryTitles by viewModel.galleryTitles.collectAsState()
     var showSingleLoadingScreen by remember {
         mutableStateOf(searchQuery.isNotEmpty() && !extensionFilter.isNullOrEmpty() && state.total == 1)
     }
@@ -51,6 +52,7 @@ fun GlobalSearchScreen(
     } else {
         GlobalSearchScreen(
             state = state,
+            galleryTitles = galleryTitles,
             navigateUp = navigator::pop,
             onChangeSearchQuery = viewModel::updateSearchQuery,
             onSearch = { viewModel.search() },

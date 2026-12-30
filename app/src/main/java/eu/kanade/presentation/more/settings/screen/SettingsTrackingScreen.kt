@@ -20,6 +20,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
@@ -58,6 +59,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
+import mihon.core.navigation.LibrarySyncRoute
+import mihon.core.navigation.LocalNavigator
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.Help
 import mihon.icons.materialsymbols.rounded.Close
@@ -66,6 +69,7 @@ import mihon.icons.materialsymbols.roundedfilled.VisibilityOff
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
 
 @Serializable
 data object SettingsTrackingScreen : SearchableSettings {
@@ -88,9 +92,12 @@ data object SettingsTrackingScreen : SearchableSettings {
     @Composable
     override fun getPreferences(): List<Preference> {
         val context = LocalContext.current
+        val navigator = LocalNavigator.current
         val trackPreferences = remember { context.appGraph.trackPreferences }
         val trackerManager = remember { context.appGraph.trackerManager }
         val sourceManager = remember { context.appGraph.sourceManager }
+        val pornhwaDbPreferences = remember { context.appGraph.pornhwaDbPreferences }
+        val pornhwaDbApiKey by pornhwaDbPreferences.apiKey.collectAsState()
 
         var dialog by remember { mutableStateOf<Any?>(null) }
         dialog?.run {
@@ -99,6 +106,13 @@ data object SettingsTrackingScreen : SearchableSettings {
                     TrackingLoginDialog(
                         tracker = tracker,
                         uNameStringRes = uNameStringRes,
+                        onDismissRequest = { dialog = null },
+                    )
+                }
+                is PornhwaDbApiKeyDialog -> {
+                    ApiKeyDialog(
+                        apiKey = pornhwaDbApiKey,
+                        onConfirm = pornhwaDbPreferences.apiKey::set,
                         onDismissRequest = { dialog = null },
                     )
                 }
@@ -190,6 +204,43 @@ data object SettingsTrackingScreen : SearchableSettings {
                 ),
             ),
             Preference.PreferenceGroup(
+                title = stringResource(MR.strings.pornhwadb),
+                preferenceItems = listOf(
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(MR.strings.pornhwadb_api_key),
+                        subtitle = stringResource(
+                            if (pornhwaDbApiKey.isBlank()) MR.strings.none else MR.strings.pornhwadb_api_key_set,
+                        ),
+                        onClick = { dialog = PornhwaDbApiKeyDialog },
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = pornhwaDbPreferences.syncReading,
+                        title = stringResource(MR.strings.pornhwadb_sync),
+                        subtitle = stringResource(MR.strings.pornhwadb_sync_summary),
+                        visible = pornhwaDbApiKey.isNotBlank(),
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = pornhwaDbPreferences.syncPrivately,
+                        title = stringResource(MR.strings.pornhwadb_sync_private),
+                        subtitle = stringResource(MR.strings.pornhwadb_sync_private_summary),
+                        visible = pornhwaDbApiKey.isNotBlank(),
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = pornhwaDbPreferences.blockGalleryAds,
+                        title = stringResource(MR.strings.pornhwadb_block_ads),
+                        subtitle = stringResource(MR.strings.pornhwadb_block_ads_summary),
+                        visible = pornhwaDbApiKey.isNotBlank(),
+                    ),
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(MR.strings.library_sync),
+                        subtitle = stringResource(MR.strings.library_sync_summary),
+                        visible = pornhwaDbApiKey.isNotBlank(),
+                        onClick = { navigator.push(LibrarySyncRoute) },
+                    ),
+                    Preference.PreferenceItem.InfoPreference(stringResource(MR.strings.pornhwadb_info)),
+                ),
+            ),
+            Preference.PreferenceGroup(
                 title = stringResource(MR.strings.enhanced_services),
                 preferenceItems = (
                     enhancedTrackers.first
@@ -202,6 +253,44 @@ data object SettingsTrackingScreen : SearchableSettings {
                         } + listOf(Preference.PreferenceItem.InfoPreference(enhancedTrackerInfo))
                     ),
             ),
+        )
+    }
+
+    @Composable
+    private fun ApiKeyDialog(
+        apiKey: String,
+        onConfirm: (String) -> Unit,
+        onDismissRequest: () -> Unit,
+    ) {
+        val key = rememberTextFieldState(apiKey)
+        AlertDialog(
+            onDismissRequest = onDismissRequest,
+            title = { Text(text = stringResource(MR.strings.pornhwadb_api_key)) },
+            text = {
+                OutlinedSecureTextField(
+                    modifier = Modifier.fillMaxWidth(),
+                    state = key,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = ImeAction.Done,
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onConfirm(key.text.trim().toString())
+                        onDismissRequest()
+                    },
+                ) {
+                    Text(text = stringResource(MR.strings.action_save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismissRequest) {
+                    Text(text = stringResource(MR.strings.action_cancel))
+                }
+            },
         )
     }
 
@@ -370,6 +459,8 @@ private data class LoginDialog(
     val tracker: Tracker,
     val uNameStringRes: StringResource,
 )
+
+private data object PornhwaDbApiKeyDialog
 
 private data class LogoutDialog(
     val tracker: Tracker,

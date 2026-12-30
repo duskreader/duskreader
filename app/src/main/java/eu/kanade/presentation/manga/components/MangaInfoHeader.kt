@@ -123,6 +123,7 @@ fun MangaInfoBox(
     onCoverClick: () -> Unit,
     doSearch: (query: String, global: Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    extraContent: (@Composable () -> Unit)? = null,
 ) {
     Box(modifier = modifier) {
         // Backdrop
@@ -160,6 +161,7 @@ fun MangaInfoBox(
                     isStubSource = isStubSource,
                     onCoverClick = onCoverClick,
                     doSearch = doSearch,
+                    extraContent = extraContent,
                 )
             } else {
                 MangaAndSourceTitlesLarge(
@@ -397,6 +399,7 @@ private fun MangaAndSourceTitlesSmall(
     isStubSource: Boolean,
     onCoverClick: () -> Unit,
     doSearch: (query: String, global: Boolean) -> Unit,
+    extraContent: (@Composable () -> Unit)?,
 ) {
     Row(
         modifier = Modifier
@@ -429,6 +432,7 @@ private fun MangaAndSourceTitlesSmall(
                 isStubSource = isStubSource,
                 doSearch = doSearch,
             )
+            extraContent?.invoke()
         }
     }
 }
