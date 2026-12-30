@@ -16,10 +16,19 @@
 
 - **Characters and scenes** beside the chapter list, with images, descriptions and tags. Tap a scene to open its chapter.
 - **Gallery** tab for series that have one, with a refresh button and ad blocking.
-- **Bookmarks** with your own types for chapters and scenes, collected in one tab.
+- **Bookmarks** with your own types for chapters and scenes. The tab lists your series beside their bookmarks, with a full search.
+- **Saved panels** while reading: crop one, even across pages, or keep a whole page or screen.
+- **Saved images** in one gallery, with a way back to the page. Each title has its own Images tab.
+- **Collections** of chapters and scenes from different series, in your own order.
+- **Private categories**, hidden until you unlock them. This hides them, it doesn't encrypt them.
+- **Character lines**, coloured, in the chapter list, showing who has scenes where.
+- **Similar series** and what they have in common.
+- **Ratings and reviews** on each series.
+- **Reading statistics** for the tags, characters and artists you read most.
 - **Images and notes** on chapters. Hold their buttons for a quick look.
 - **Library upload** to your Pornhwa Database account, by category, in the background.
 - **Reading sync** that sends the latest chapter you read.
+- **Updates** downloaded from inside the app.
 
 Everything else works as in Mihon.
 
