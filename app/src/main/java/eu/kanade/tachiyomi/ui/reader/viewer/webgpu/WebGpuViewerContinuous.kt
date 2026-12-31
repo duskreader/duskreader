@@ -3,11 +3,13 @@ package eu.kanade.tachiyomi.ui.reader.viewer.webgpu
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import ca.mpreg.webgpuviewer.viewer.ImagePage
 import ca.mpreg.webgpuviewer.viewer.ImageViewerContinuous
 import ca.mpreg.webgpuviewer.viewer.ImageViewerContinuousState
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
+import eu.kanade.tachiyomi.ui.reader.viewer.ViewerPosition
 import eu.kanade.tachiyomi.ui.reader.viewer.mouseWheelInput
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -48,6 +50,50 @@ class WebGpuViewerContinuous(activity: ReaderActivity, val useGap: Boolean = fal
     }
 
     override val isScrollable = true
+
+    override fun getVisiblePosition(): ViewerPosition? {
+        if (state.width <= 0 || state.height <= 0) return null
+        // Everything here is as large as at a scale of 1, where a page is as wide as the screen
+        val screenTop = state.scrollY
+        val screenHeight = state.height / state.scale
+        val screenCenter = screenTop + screenHeight / 2
+        var pageTop = 0f
+        var imagePage: ImagePage? = null
+        for (index in 0..<ImageViewerContinuousState.MAX_VISIBLE_PAGES) {
+            val next = state.getPage(index) ?: break
+            if (index > 0 && pageTop > screenCenter) break
+            imagePage?.let { pageTop += state.getPageSlotHeight(it) }
+            imagePage = next
+            if (pageTop + state.getPageSlotHeight(next) > screenCenter) break
+        }
+        val shown = imagePage ?: return super.getVisiblePosition()
+        val page = (viewerPageFor(shown) as? ViewerReaderPage)?.page ?: return super.getVisiblePosition()
+        val image = (shown as? ImagePage.ImageSingle)?.image
+        val crop = image?.trim?.takeIf { state.cropBorders }
+        val width = state.width.toFloat()
+        val left = (0.5f - 0.5f / state.scale) - state.offsetX
+        val area = Rect(
+            left = left,
+            top = (screenTop - pageTop) / width,
+            right = left + 1 / state.scale,
+            bottom = (screenTop + screenHeight - pageTop) / width,
+        )
+        return ViewerPosition(
+            page = page,
+            offset = ((screenCenter - pageTop) / state.getPageHeight(shown)).coerceIn(0f, 1f),
+            area = if (image == null || crop == null) {
+                area
+            } else {
+                val scale = crop.width() / image.width.toFloat()
+                Rect(
+                    left = area.left * scale + crop.left / image.width.toFloat(),
+                    top = area.top * scale + crop.top / image.width.toFloat(),
+                    right = area.right * scale + crop.left / image.width.toFloat(),
+                    bottom = area.bottom * scale + crop.top / image.width.toFloat(),
+                )
+            },
+        )
+    }
 
     private var scrollEnd: Job? = null
 

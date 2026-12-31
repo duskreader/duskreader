@@ -35,6 +35,12 @@ class PageStripTest {
     }
 
     @Test
+    fun `finds what the screen shows in the strip`() {
+        // The second page is as wide as the others here, whatever its resolution
+        parts[1].toStrip(Rect(-0.1f, -0.5f, 1.1f, 1f)) shouldBe Rect(-10f, 250f, 110f, 400f)
+    }
+
+    @Test
     fun `leaves out pages that only touch the selection`() {
         parts.slice(IntRect(0, 300, 100, 500)).map { it.index } shouldContainExactly listOf(1)
     }

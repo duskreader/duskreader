@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.ui.reader.viewer.webtoon
 
 import android.graphics.ColorFilter
 import android.graphics.Matrix
+import android.graphics.RectF
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import androidx.compose.runtime.Composable
@@ -9,6 +10,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.asAndroidColorFilter
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.app.ActivityCompat
@@ -280,16 +282,26 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
     }
 
     override fun getVisiblePosition(): ViewerPosition? {
-        // The recycler is scaled while zoomed, and the middle of the screen is in its own coordinates
-        val center = floatArrayOf(frame.width / 2f - recycler.left, frame.height / 2f - recycler.top)
+        // The recycler is scaled while zoomed, and the screen is in its own coordinates
+        val screen = RectF(0f, 0f, frame.width.toFloat(), frame.height.toFloat())
+        screen.offset(-recycler.left.toFloat(), -recycler.top.toFloat())
         val inverse = Matrix()
-        if (recycler.matrix.invert(inverse)) inverse.mapPoints(center)
-        val view = recycler.findChildViewUnder(center[0], center[1])
+        if (recycler.matrix.invert(inverse)) inverse.mapRect(screen)
+        val view = recycler.findChildViewUnder(screen.centerX(), screen.centerY())
         val page = view?.let { adapter.items.getOrNull(recycler.getChildAdapterPosition(it)) } as? ReaderPage
         if (view == null || page == null) {
             return (tracker.currentPage as? ReaderPage)?.let { ViewerPosition(it, offset = 1f) }
         }
-        return ViewerPosition(page, ((center[1] - view.top) / view.height).coerceIn(0f, 1f))
+        return ViewerPosition(
+            page = page,
+            offset = ((screen.centerY() - view.top) / view.height).coerceIn(0f, 1f),
+            area = Rect(
+                left = (screen.left - view.left) / view.width,
+                top = (screen.top - view.top) / view.width,
+                right = (screen.right - view.left) / view.width,
+                bottom = (screen.bottom - view.top) / view.width,
+            ),
+        )
     }
 
     private fun onScrolled(pos: Int? = null) {

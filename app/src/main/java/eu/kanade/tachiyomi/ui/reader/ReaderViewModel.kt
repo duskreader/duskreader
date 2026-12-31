@@ -89,6 +89,7 @@ import mihon.domain.saved.model.PagePosition
 import mihon.feature.pagecrop.PageCrop
 import mihon.feature.pagecrop.PageStrip
 import mihon.feature.privacy.PrivateEntries
+import mihon.feature.saved.image.withoutSides
 import tachiyomi.core.common.preference.toggle
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
@@ -1019,9 +1020,11 @@ class ReaderViewModel(
         }
     }
 
-    /** Keeps [bitmap], which shows [position], with the images of its chapter. */
+    /** Keeps [bitmap], which shows [position], with the images of its chapter, without the plain sides. */
     fun saveCapture(bitmap: Bitmap, position: ViewerPosition) {
-        addChapterImage(position.page) { ChapterImage(bitmap.toJpeg(), position.page, position.offset) }
+        addChapterImage(position.page) {
+            ChapterImage(bitmap.withoutSides().toJpeg(), position.page, position.offset)
+        }
     }
 
     fun savePageToChapter(page: ReaderPage) {

@@ -57,6 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
@@ -355,8 +356,8 @@ class ReaderActivity : BaseActivity() {
 
                 if (showCaptureButton && !state.menuVisible) {
                     CaptureButton(
-                        onClick = ::openCapture,
-                        onLongClick = onCaptureNow,
+                        onClick = onCaptureNow,
+                        onLongClick = ::openCapture,
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .safeDrawingPadding()
@@ -366,7 +367,8 @@ class ReaderActivity : BaseActivity() {
 
                 AppBars(
                     state = state,
-                    onCapture = ::openCapture,
+                    onCapture = onCaptureNow,
+                    onCrop = ::openCapture,
                     onAddImages = {
                         privateCategoriesLock.expectReturn()
                         imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -767,7 +769,12 @@ class ReaderActivity : BaseActivity() {
     }
 
     @Composable
-    fun AppBars(state: ReaderViewModel.State, onCapture: () -> Unit, onAddImages: () -> Unit) {
+    fun AppBars(
+        state: ReaderViewModel.State,
+        onCapture: () -> Unit,
+        onCrop: () -> Unit,
+        onAddImages: () -> Unit,
+    ) {
         val isHttpSource = state.source is HttpSource
         val readingMode = ReadingMode.fromPreference(viewModel.getMangaReadingMode())
 
@@ -795,6 +802,7 @@ class ReaderActivity : BaseActivity() {
 
         ReaderAppBars(
             onCapture = onCapture,
+            onCrop = onCrop,
             onAddImages = onAddImages,
             onShowCharacters = if (cast != null) ({ showCharacters = true }) else null,
             visible = state.menuVisible,
@@ -1086,13 +1094,13 @@ class ReaderActivity : BaseActivity() {
 
     private fun openCapture() {
         val position = getCapturePosition() ?: return
-        openCrop(position.page, position.offset, startsWithScreen = true)
+        openCrop(position.page, position.offset, startsWithScreen = true, position.area)
     }
 
-    private fun openCrop(page: ReaderPage, offset: Float, startsWithScreen: Boolean) {
+    private fun openCrop(page: ReaderPage, offset: Float, startsWithScreen: Boolean, area: Rect? = null) {
         // Pages that are turned rather than scrolled through don't continue each other
         val pages = if (viewer?.isScrollable == true) page.withNeighbours() else listOf(page)
-        viewModel.openCropDialog(PageCrop(page, pages, offset, startsWithScreen))
+        viewModel.openCropDialog(PageCrop(page, pages, offset, startsWithScreen, area))
     }
 
     private suspend fun capture(pageCapture: PageCapture) {

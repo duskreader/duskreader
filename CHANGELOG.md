@@ -19,6 +19,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - The statistics show the tags, characters and artists you read the most, this month, this year or in total.
 - See all saved images in one place, or those of an entry in its Images tab, full screen, and go back to the exact page they were taken from.
 - Save a panel to a chapter's images while reading, even if it runs on over several pages, or a whole page or the whole screen.
+  - Tap the camera button to save what's on screen without the empty sides, or hold it to crop, starting exactly where you are.
 - Add images from the device to the chapter you are reading.
 - Add as many images as you like to a series at once, or a whole folder of them. The chapter and page are optional.
 - Pinch your saved images with two fingers to make them larger or smaller.

@@ -1046,7 +1046,7 @@
     <!-- Image notifier -->
     <string name="picture_saved">Picture saved</string>
     <string name="reader_capture">Save what\'s on screen</string>
-    <string name="reader_capture_button">Floating camera button (hold it to save the screen right away)</string>
+    <string name="reader_capture_button">Floating camera button (tap to save the screen, hold to crop)</string>
     <string name="reader_captured">Saved to the images of chapter %s</string>
     <string name="reader_capture_error">Couldn\'t save the image</string>
     <string name="reader_capture_not_loaded">Wait for the page to load first</string>

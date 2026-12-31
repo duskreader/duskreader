@@ -20,6 +20,7 @@ import androidx.annotation.AttrRes
 import androidx.annotation.CallSuper
 import androidx.annotation.StyleRes
 import androidx.appcompat.widget.AppCompatImageView
+import androidx.compose.ui.geometry.Rect
 import androidx.core.os.postDelayed
 import androidx.core.view.isVisible
 import coil3.asDrawable
@@ -146,6 +147,15 @@ open class ReaderPageImageView @JvmOverloads constructor(
                 onScaleChanged(view.scale)
             }
         }
+    }
+
+    /** The part of the image in this view, from its top left and in widths of it, or null when it isn't known. */
+    fun getVisibleArea(): Rect? {
+        val view = pageView as? SubsamplingScaleImageView ?: return null
+        val topLeft = view.viewToSourceCoord(0f, 0f) ?: return null
+        val bottomRight = view.viewToSourceCoord(view.width.toFloat(), view.height.toFloat()) ?: return null
+        val width = view.sWidth.toFloat()
+        return Rect(topLeft.x / width, topLeft.y / width, bottomRight.x / width, bottomRight.y / width)
     }
 
     open fun onPageSelected(forward: Boolean) {

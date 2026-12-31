@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -77,8 +78,9 @@ interface Viewer {
 
 /**
  * @param offset How far down [page] it is, from 0 to 1.
+ * @param area All that the screen shows, from the top left of [page] and in widths of it, or null when it isn't known.
  */
-data class ViewerPosition(val page: ReaderPage, val offset: Float)
+data class ViewerPosition(val page: ReaderPage, val offset: Float, val area: Rect? = null)
 
 /**
  * The reader's grayscale and inverted colours, for page images only: transition, loading and error pages keep

@@ -79,6 +79,8 @@ data class PageCrop(
     val offset: Float,
     /** Whether to start with all that a screen shows. */
     val startsWithScreen: Boolean,
+    /** What to start with instead, from the top left of [page] and in widths of it. */
+    val area: Rect? = null,
 )
 
 /** Lets the user pick a part of the pages in [crop]. */
@@ -106,6 +108,7 @@ fun PageCropDialog(
                         startCenter = it.getTop(crop.page, crop.offset),
                         startSize = if (crop.startsWithScreen) 1f else INITIAL_SIZE,
                         screenRatio = windowSize.height / windowSize.width.toFloat(),
+                        startArea = crop.area?.let { area -> it.getArea(crop.page, area) },
                     )
                     strip = it
                 }
@@ -323,6 +326,7 @@ internal class PageCropState(private val initialPageArea: Rect? = null) {
     private var startCenter = 0f
     private var startSize = 1f
     private var screenRatio = 1f
+    private var startArea: Rect? = null
 
     var isReady by mutableStateOf(false)
         private set
@@ -360,12 +364,20 @@ internal class PageCropState(private val initialPageArea: Rect? = null) {
      * It starts [startCenter] down the page, with [startSize] of what a screen shows.
      *
      * @param screenRatio the height of the screen by its width. The crop itself has less room.
+     * @param startArea the part of the page to start with instead, if it is known.
      */
-    fun setImageSize(size: Size, startCenter: Float, startSize: Float, screenRatio: Float) {
+    fun setImageSize(
+        size: Size,
+        startCenter: Float,
+        startSize: Float,
+        screenRatio: Float,
+        startArea: Rect? = null,
+    ) {
         imageSize = size
         this.startCenter = startCenter
         this.startSize = startSize
         this.screenRatio = screenRatio
+        this.startArea = startArea?.intersect(Rect(Offset.Zero, size))?.takeUnless { it.isEmpty }
         if (viewSize != Size.Zero) start()
     }
 
@@ -380,8 +392,9 @@ internal class PageCropState(private val initialPageArea: Rect? = null) {
     }
 
     private fun start() {
-        if (initialPageArea != null) {
-            show(initialPageArea)
+        val knownArea = initialPageArea ?: startArea
+        if (knownArea != null) {
+            show(knownArea)
             isReady = true
             return
         }
@@ -403,7 +416,7 @@ internal class PageCropState(private val initialPageArea: Rect? = null) {
     private fun getFittingScale(pageArea: Rect): Float = minOf(
         viewSize.width * INITIAL_SIZE / pageArea.width,
         viewSize.height * INITIAL_SIZE / pageArea.height,
-    ).coerceIn(minScale, maxScale)
+    ).coerceAtMost(maxScale)
 
     /** Moves the page so that [area] is in the middle again, without what lies outside of the page. */
     suspend fun fitArea() {

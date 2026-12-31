@@ -30,6 +30,17 @@ private const val MAX_NEIGHBOURS = 3
 /** Where a page is in a [PageStrip], with [scale] pixels of the strip for each of its own. */
 internal class StripPart(val width: Int, val height: Int, val top: Float, val scale: Float) {
     val bottom get() = top + height * scale
+
+    /** Where [area] of this page is in the strip, from its top left and in widths of it. */
+    fun toStrip(area: Rect): Rect {
+        val shownWidth = width * scale
+        return Rect(
+            left = area.left * shownWidth,
+            top = top + area.top * shownWidth,
+            right = area.right * shownWidth,
+            bottom = top + area.bottom * shownWidth,
+        )
+    }
 }
 
 /** A part of a page, in its own pixels, and where it goes, in pixels from the top left of what is cut out. */
@@ -80,6 +91,9 @@ internal class PageStrip private constructor(
         val part = parts[pages.indexOf(page)]
         return part.top + (part.bottom - part.top) * offset
     }
+
+    /** Where [area] is, which is from the top left of [page] and in widths of it. */
+    fun getArea(page: ReaderPage, area: Rect): Rect = parts[pages.indexOf(page)].toStrip(area)
 
     /** The page at [top], and how far down that page it is, from 0 to 1. */
     fun getPosition(top: Float): Pair<ReaderPage, Float> {

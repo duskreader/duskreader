@@ -254,7 +254,13 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
     }
 
     override fun getVisiblePosition(): ViewerPosition? {
-        return (tracker.currentPage as? ReaderPage)?.let { ViewerPosition(it, offset = 0.5f) }
+        val page = tracker.currentPage as? ReaderPage ?: return null
+        // What these show isn't the page as it is in its file
+        val isChanged = paged.page.cropBorders ||
+            simplePaged.dualPageSplit ||
+            simplePaged.dualPageRotateToFit
+        val area = if (isChanged) null else getPageHolder(page)?.getVisibleArea()
+        return ViewerPosition(page, offset = 0.5f, area = area)
     }
 
     /**

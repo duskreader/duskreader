@@ -17,7 +17,7 @@ import mihon.icons.materialsymbols.rounded.PhotoCamera
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
-/** Floats over the page. Holding it saves right away, without cropping. */
+/** Floats over the page. Tapping it saves what's on screen, holding it opens the crop screen. */
 @Composable
 fun CaptureButton(onClick: () -> Unit, onLongClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(modifier = modifier, shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
@@ -26,7 +26,7 @@ fun CaptureButton(onClick: () -> Unit, onLongClick: () -> Unit, modifier: Modifi
                 .size(48.dp)
                 .combinedClickable(
                     role = Role.Button,
-                    onLongClickLabel = stringResource(MR.strings.reader_capture),
+                    onLongClickLabel = stringResource(MR.strings.reader_crop),
                     onLongClick = onLongClick,
                     onClick = onClick,
                 ),
@@ -34,7 +34,7 @@ fun CaptureButton(onClick: () -> Unit, onLongClick: () -> Unit, modifier: Modifi
         ) {
             Icon(
                 imageVector = MaterialSymbols.Rounded.PhotoCamera,
-                contentDescription = stringResource(MR.strings.reader_crop),
+                contentDescription = stringResource(MR.strings.reader_capture),
             )
         }
     }

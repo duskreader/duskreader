@@ -26,6 +26,7 @@ fun ReaderTopBar(
     onOpenInBrowser: (() -> Unit)?,
     onShare: (() -> Unit)?,
     onCapture: () -> Unit,
+    onCrop: () -> Unit,
     onAddImages: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -57,9 +58,10 @@ fun ReaderTopBar(
                     )
                     add(
                         AppBar.Action(
-                            title = stringResource(MR.strings.reader_crop),
+                            title = stringResource(MR.strings.reader_capture),
                             icon = MaterialSymbols.Rounded.PhotoCamera,
                             onClick = onCapture,
+                            longClick = AppBar.LongClick(stringResource(MR.strings.reader_crop), onCrop),
                         ),
                     )
                     add(
