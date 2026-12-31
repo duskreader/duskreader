@@ -10,6 +10,8 @@ import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.json.JsonObject
+import mihon.domain.pornhwadb.model.SeriesDetails
+import mihon.domain.pornhwadb.repository.SeriesDetailsRepository
 import tachiyomi.data.Database
 import tachiyomi.domain.backup.model.RestoredHistory
 import tachiyomi.domain.backup.model.RestoredManga
@@ -33,6 +35,7 @@ class RestoreRepositoryImpl(
     private val mangaRepository: MangaRepository,
     private val chapterRepository: ChapterRepository,
     private val trackRepository: TrackRepository,
+    private val seriesDetailsRepository: SeriesDetailsRepository,
 ) : RestoreRepository {
 
     override suspend fun restoreManga(entries: List<RestoredManga>, update: suspend (Manga) -> MangaUpdate) {
@@ -60,6 +63,8 @@ class RestoreRepositoryImpl(
         restoreTracking(manga, entry.tracks)
         restoreHistory(manga, entry.history)
         restoreExcludedScanlators(manga, entry.excludedScanlators)
+        restoreSaved(manga, entry)
+        restoreSeriesDetails(manga, entry.seriesDetails)
         return manga
     }
 
@@ -331,5 +336,31 @@ class RestoreRepositoryImpl(
 
     private suspend fun restoreExcludedScanlators(manga: Manga, excludedScanlators: List<String>) {
         excludedScanlators.forEach { database.excluded_scanlatorQueries.insert(manga.id, it) }
+    }
+
+    private suspend fun restoreSaved(manga: Manga, entry: RestoredManga) {
+        entry.bookmarks.forEach { bookmark ->
+            bookmark.typeIds.forEach { typeId ->
+                database.savedQueries.insertBookmark(manga.id, bookmark.chapterNumber, bookmark.sceneId, typeId)
+            }
+        }
+        entry.chapterNotes.forEach { (chapterNumber, text) ->
+            database.savedQueries.insertNoteIfMissing(manga.id, chapterNumber, text)
+        }
+        entry.images.forEach { image ->
+            database.savedQueries.insertScreenshotIfMissing(
+                mangaId = manga.id,
+                chapterNumber = image.chapterNumber,
+                fileName = image.fileName,
+                page = image.position?.page?.toLong(),
+                pageOffset = image.position?.offset?.toDouble(),
+            )
+        }
+    }
+
+    private suspend fun restoreSeriesDetails(manga: Manga, details: SeriesDetails?) {
+        // The user may have matched the entry with another series since
+        if (details == null || seriesDetailsRepository.getByMangaId(manga.id) != null) return
+        seriesDetailsRepository.upsert(manga.id, details)
     }
 }

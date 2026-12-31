@@ -64,7 +64,7 @@ SELECT manga_id, chapter_number, scene_id, type_id
 FROM bookmark;
 
 insertBookmark:
-INSERT INTO bookmark(manga_id, chapter_number, scene_id, type_id)
+INSERT OR IGNORE INTO bookmark(manga_id, chapter_number, scene_id, type_id)
 VALUES (:mangaId, :chapterNumber, :sceneId, :typeId);
 
 deleteBookmarks:
@@ -90,6 +90,10 @@ INSERT INTO chapter_note(manga_id, chapter_number, text)
 VALUES (:mangaId, :chapterNumber, :text)
 ON CONFLICT(manga_id, chapter_number) DO UPDATE SET text = excluded.text;
 
+insertNoteIfMissing:
+INSERT OR IGNORE INTO chapter_note(manga_id, chapter_number, text)
+VALUES (:mangaId, :chapterNumber, :text);
+
 deleteNote:
 DELETE FROM chapter_note
 WHERE manga_id = :mangaId
@@ -104,6 +108,16 @@ insertScreenshot:
 INSERT INTO chapter_screenshot(manga_id, chapter_number, file_name, page, page_offset)
 VALUES (:mangaId, :chapterNumber, :fileName, :page, :pageOffset)
 RETURNING id;
+
+insertScreenshotIfMissing:
+INSERT INTO chapter_screenshot(manga_id, chapter_number, file_name, page, page_offset)
+SELECT :mangaId, :chapterNumber, :fileName, :page, :pageOffset
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM chapter_screenshot
+    WHERE manga_id = :mangaId
+    AND file_name = :fileName
+);
 
 getScreenshotFileNames:
 SELECT file_name

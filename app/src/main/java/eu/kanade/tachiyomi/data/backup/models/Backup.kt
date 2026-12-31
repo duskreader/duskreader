@@ -12,4 +12,7 @@ data class Backup(
     @ProtoNumber(104) var backupPreferences: List<BackupPreference> = emptyList(),
     @ProtoNumber(105) var backupSourcePreferences: List<BackupSourcePreferences> = emptyList(),
     @ProtoNumber(106) var backupExtensionStores: List<BackupExtensionStore> = emptyList(),
+    // Far from the numbers other apps use for their own fields
+    @ProtoNumber(7100) var backupBookmarkTypes: List<BackupBookmarkType> = emptyList(),
+    @ProtoNumber(7101) var backupCollections: List<BackupCollection> = emptyList(),
 )

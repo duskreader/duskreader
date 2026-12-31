@@ -73,6 +73,9 @@ class BackupManga(
     @ProtoNumber(126) var followers: Long? = null,
     @ProtoNumber(127) var extraInfo: List<BackupExtraInfo> = emptyList(),
     @ProtoNumber(128) var nextUpdate: LocalDate? = null,
+    // Far from the numbers other apps use for their own fields
+    @ProtoNumber(7100) var saved: BackupSaved? = null,
+    @ProtoNumber(7101) var seriesDetails: BackupSeriesDetails? = null,
 ) {
     fun getMangaImpl(): Manga {
         return Manga.create().copy(

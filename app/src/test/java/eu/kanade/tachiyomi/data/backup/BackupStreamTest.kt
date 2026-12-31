@@ -1,8 +1,12 @@
 package eu.kanade.tachiyomi.data.backup
 
 import eu.kanade.tachiyomi.data.backup.models.Backup
+import eu.kanade.tachiyomi.data.backup.models.BackupBookmarkType
 import eu.kanade.tachiyomi.data.backup.models.BackupCategory
 import eu.kanade.tachiyomi.data.backup.models.BackupChapter
+import eu.kanade.tachiyomi.data.backup.models.BackupChapterNote
+import eu.kanade.tachiyomi.data.backup.models.BackupCollection
+import eu.kanade.tachiyomi.data.backup.models.BackupCollectionItem
 import eu.kanade.tachiyomi.data.backup.models.BackupExtensionStore
 import eu.kanade.tachiyomi.data.backup.models.BackupHistory
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
@@ -13,16 +17,28 @@ import eu.kanade.tachiyomi.data.backup.models.BackupTracking
 import eu.kanade.tachiyomi.data.backup.models.BooleanPreferenceValue
 import eu.kanade.tachiyomi.data.backup.models.StringPreferenceValue
 import eu.kanade.tachiyomi.data.backup.models.StringSetPreferenceValue
+import eu.kanade.tachiyomi.data.backup.models.toBackupSaved
+import eu.kanade.tachiyomi.data.backup.models.toBackupSeriesDetails
 import io.kotest.matchers.shouldBe
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.protobuf.ProtoBuf
 import kotlinx.serialization.protobuf.ProtoNumber
+import mihon.domain.pornhwadb.model.SeriesCharacter
+import mihon.domain.pornhwadb.model.SeriesDetails
+import mihon.domain.pornhwadb.model.SeriesScene
+import mihon.domain.saved.model.BookmarkTarget
+import mihon.domain.saved.model.ChapterScreenshot
+import mihon.domain.saved.model.PagePosition
+import mihon.domain.saved.model.SavedData
 import okio.Buffer
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.parallel.Execution
 import org.junit.jupiter.api.parallel.ExecutionMode
+import tachiyomi.domain.backup.model.RestoredBookmark
+import tachiyomi.domain.backup.model.RestoredImage
 import java.io.IOException
+import kotlin.time.Instant
 
 @Execution(ExecutionMode.CONCURRENT)
 class BackupStreamTest {
@@ -94,6 +110,8 @@ class BackupStreamTest {
             .write(encode(Backup(emptyList(), backupPreferences = backup.backupPreferences)))
             .write(encode(Backup(listOf(third), backupExtensionStores = backup.backupExtensionStores)))
             .write(encode(Backup(emptyList(), backupSourcePreferences = backup.backupSourcePreferences)))
+            .write(encode(Backup(emptyList(), backupBookmarkTypes = backup.backupBookmarkTypes)))
+            .write(encode(Backup(emptyList(), backupCollections = backup.backupCollections)))
             .readByteArray()
 
         val (entries, metadata) = read(input)
@@ -145,6 +163,22 @@ class BackupStreamTest {
         }
     }
 
+    @Test
+    fun `what the user saved is the same after a restore`() {
+        val restored = read(encode(backup())).first.first()
+
+        restored.saved!!.bookmarks.map { it.toRestoredBookmark(mapOf(1L to 1L, 4L to 2L)) } shouldBe listOf(
+            RestoredBookmark(1.5, BookmarkTarget.CHAPTER, setOf(1, 2)),
+            RestoredBookmark(1.5, 7, setOf(1)),
+        )
+        restored.saved!!.notes shouldBe listOf(BackupChapterNote(1.5, "Read again"))
+        restored.saved!!.images.map { it.toRestoredImage() } shouldBe listOf(
+            RestoredImage("a.jpg", 1.5, PagePosition(0, 0f)),
+            RestoredImage("b.png", 2.0, null),
+        )
+        restored.seriesDetails!!.toSeriesDetails() shouldBe seriesDetails
+    }
+
     private fun write(backup: Backup): ByteArray {
         val sink = Buffer()
         val writer = BackupWriter(sink, parser)
@@ -175,6 +209,25 @@ class BackupStreamTest {
         @ProtoNumber(18) val tracking: List<BackupTracking> = emptyList(),
     )
 
+    private val saved = SavedData(
+        bookmarks = mapOf(BookmarkTarget(1, 1.5) to setOf(1L, 4L), BookmarkTarget(1, 1.5, sceneId = 7) to setOf(1L)),
+        notes = mapOf(1.5 to "Read again"),
+        screenshots = mapOf(
+            1.5 to listOf(ChapterScreenshot(1, 1, 1.5, "a.jpg", position = PagePosition(0, 0f))),
+            2.0 to listOf(ChapterScreenshot(2, 1, 2.0, "b.png")),
+        ),
+    )
+
+    private val seriesDetails = SeriesDetails(
+        seriesId = 9,
+        slug = "first",
+        title = "First",
+        hasGallery = true,
+        characters = listOf(SeriesCharacter(3, "Mina", image = null, role = "Main", description = null)),
+        scenes = listOf(SeriesScene(7, 1.5, null, null, listOf("Rain"), listOf(3))),
+        fetchedAt = Instant.fromEpochMilliseconds(1_700_000_000_000),
+    )
+
     private fun backup() = Backup(
         backupManga = listOf(
             BackupManga(
@@ -190,6 +243,8 @@ class BackupStreamTest {
                 tracking = listOf(BackupTracking(syncId = 2, libraryId = 3L, title = "First", mediaId = 7L)),
                 history = listOf(BackupHistory(url = "/chapter/1", lastRead = 1_700_000_000_000L, readDuration = 60)),
                 excludedScanlators = listOf("Group"),
+                saved = saved.toBackupSaved(),
+                seriesDetails = seriesDetails.toBackupSeriesDetails(),
             ),
             BackupManga(source = 2L, url = "/manga/2", title = "Second", favorite = false),
             BackupManga(
@@ -225,5 +280,7 @@ class BackupStreamTest {
                 iconUrl = "https://example.org/icon.png",
             ),
         ),
+        backupBookmarkTypes = listOf(BackupBookmarkType(1), BackupBookmarkType(4, "Funny")),
+        backupCollections = listOf(BackupCollection("Best", listOf(BackupCollectionItem(1L, "/manga/1", 1.5, 7)))),
     )
 }

@@ -7,13 +7,19 @@ import eu.kanade.tachiyomi.data.backup.models.BackupExtraInfo
 import eu.kanade.tachiyomi.data.backup.models.BackupHistory
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
 import eu.kanade.tachiyomi.data.backup.models.toBackupChapter
+import eu.kanade.tachiyomi.data.backup.models.toBackupSaved
+import eu.kanade.tachiyomi.data.backup.models.toBackupSeriesDetails
 import eu.kanade.tachiyomi.data.backup.models.toBackupTracking
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.datetime.TimeZoneContext
 import mihon.core.common.extensions.toByteArray
 import mihon.core.common.extensions.toEpochMillisOrZero
+import mihon.domain.pornhwadb.repository.SeriesDetailsRepository
+import mihon.domain.saved.model.SavedData
+import mihon.domain.saved.repository.SavedRepository
 import tachiyomi.domain.category.repository.CategoryRepository
 import tachiyomi.domain.chapter.repository.ChapterRepository
 import tachiyomi.domain.history.repository.HistoryRepository
@@ -28,6 +34,8 @@ class MangaBackupCreator(
     private val categoryRepository: CategoryRepository,
     private val historyRepository: HistoryRepository,
     private val trackRepository: TrackRepository,
+    private val savedRepository: SavedRepository,
+    private val seriesDetailsRepository: SeriesDetailsRepository,
     private val timeZoneContext: TimeZoneContext,
 ) {
 
@@ -35,12 +43,17 @@ class MangaBackupCreator(
      * Builds the entries a chunk at a time, so only one chunk's chapters are held at once.
      */
     operator fun invoke(mangas: List<Manga>, options: BackupOptions): Flow<BackupManga> = flow {
+        val savedByMangaId = if (options.chapters) savedRepository.getAllAsFlow().first() else emptyMap()
         mangas.chunked(CHUNK_SIZE).forEach { chunk ->
-            backupMangas(chunk, options).forEach { emit(it) }
+            backupMangas(chunk, savedByMangaId, options).forEach { emit(it) }
         }
     }
 
-    private suspend fun backupMangas(mangas: List<Manga>, options: BackupOptions): List<BackupManga> {
+    private suspend fun backupMangas(
+        mangas: List<Manga>,
+        savedByMangaId: Map<Long, SavedData>,
+        options: BackupOptions,
+    ): List<BackupManga> {
         val mangaIds = mangas.map { it.id }
 
         val excludedScanlatorsByMangaId = mangaRepository.getExcludedScanlatorsByMangaIds(mangaIds)
@@ -57,12 +70,15 @@ class MangaBackupCreator(
         }
         val tracksByMangaId = if (options.tracking) trackRepository.getTracksByMangaIds(mangaIds) else emptyMap()
         val historyByMangaId = if (options.history) historyRepository.getHistoryByMangaIds(mangaIds) else emptyMap()
+        val seriesDetailsByMangaId = seriesDetailsRepository.getByMangaIdsAsFlow(mangaIds).first()
 
         return mangas.map { manga ->
             val mangaObject = manga.toBackupManga()
             val chapters = chaptersByMangaId[manga.id].orEmpty()
 
             mangaObject.excludedScanlators = excludedScanlatorsByMangaId[manga.id].orEmpty()
+            mangaObject.saved = savedByMangaId[manga.id]?.toBackupSaved()
+            mangaObject.seriesDetails = seriesDetailsByMangaId[manga.id]?.toBackupSeriesDetails()
 
             if (options.chapters) {
                 mangaObject.chapters = chapters.map { it.toBackupChapter() }

@@ -28,10 +28,13 @@ class MangaRestorer(
 
     /**
      * Restores [backupMangas] all together, so either every one of them is restored or none is.
+     *
+     * @param bookmarkTypeIds The bookmark types that the ones in the backup were restored as.
      */
     suspend fun restore(
         backupMangas: List<BackupManga>,
         backupCategories: List<BackupCategory>,
+        bookmarkTypeIds: Map<Long, Long>,
     ) {
         val dbCategoriesByName = getCategories.await().associateBy { it.name }
         val backupCategoriesByOrder = backupCategories.associateBy { it.order }
@@ -57,6 +60,10 @@ class MangaRestorer(
                 },
                 tracks = backupManga.tracking.map { it.getTrackImpl(timeZone) },
                 excludedScanlators = backupManga.excludedScanlators,
+                bookmarks = backupManga.saved?.bookmarks.orEmpty().map { it.toRestoredBookmark(bookmarkTypeIds) },
+                chapterNotes = backupManga.saved?.notes.orEmpty().associate { it.chapterNumber to it.text },
+                images = backupManga.saved?.images.orEmpty().map { it.toRestoredImage() },
+                seriesDetails = backupManga.seriesDetails?.toSeriesDetails(),
             )
         }
 

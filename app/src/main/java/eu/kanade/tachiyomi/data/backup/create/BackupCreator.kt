@@ -13,9 +13,12 @@ import eu.kanade.tachiyomi.data.backup.create.creators.CategoriesBackupCreator
 import eu.kanade.tachiyomi.data.backup.create.creators.ExtensionStoresBackupCreator
 import eu.kanade.tachiyomi.data.backup.create.creators.MangaBackupCreator
 import eu.kanade.tachiyomi.data.backup.create.creators.PreferenceBackupCreator
+import eu.kanade.tachiyomi.data.backup.create.creators.SavedBackupCreator
 import eu.kanade.tachiyomi.data.backup.create.creators.SourcesBackupCreator
 import eu.kanade.tachiyomi.data.backup.models.Backup
+import eu.kanade.tachiyomi.data.backup.models.BackupBookmarkType
 import eu.kanade.tachiyomi.data.backup.models.BackupCategory
+import eu.kanade.tachiyomi.data.backup.models.BackupCollection
 import eu.kanade.tachiyomi.data.backup.models.BackupExtensionStore
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
 import eu.kanade.tachiyomi.data.backup.models.BackupPreference
@@ -23,6 +26,7 @@ import eu.kanade.tachiyomi.data.backup.models.BackupSource
 import eu.kanade.tachiyomi.data.backup.models.BackupSourcePreferences
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -32,6 +36,7 @@ import kotlinx.datetime.format.char
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.protobuf.ProtoBuf
 import logcat.LogPriority
+import mihon.domain.saved.repository.SavedRepository
 import okio.buffer
 import okio.gzip
 import okio.sink
@@ -55,6 +60,8 @@ class BackupCreator(
     private val mangaRepository: MangaRepository,
     private val categoriesBackupCreator: CategoriesBackupCreator,
     private val mangaBackupCreator: MangaBackupCreator,
+    private val savedBackupCreator: SavedBackupCreator,
+    private val savedRepository: SavedRepository,
     private val preferenceBackupCreator: PreferenceBackupCreator,
     private val extensionStoresBackupCreator: ExtensionStoresBackupCreator,
     private val sourcesBackupCreator: SourcesBackupCreator,
@@ -90,8 +97,8 @@ class BackupCreator(
                 throw IllegalStateException(context.stringResource(MR.strings.create_backup_file_error))
             }
 
-            val nonFavoriteManga = if (options.readEntries) mangaRepository.getReadMangaNotInLibrary() else emptyList()
-            val backupManga = backupMangas(getFavorites.await() + nonFavoriteManga, options)
+            val mangas = getMangas(options)
+            val backupManga = backupMangas(mangas, options)
 
             file.openOutputStream()
                 .also {
@@ -113,6 +120,8 @@ class BackupCreator(
                             backupPreferences = backupAppPreferences(options),
                             backupExtensionStores = backupExtensionStores(options),
                             backupSourcePreferences = backupSourcePreferences(options),
+                            backupBookmarkTypes = backupBookmarkTypes(options),
+                            backupCollections = backupCollections(mangas, options),
                         ),
                     )
                     if (writer.isEmpty) {
@@ -134,6 +143,28 @@ class BackupCreator(
             file?.delete()
             throw e
         }
+    }
+
+    private suspend fun getMangas(options: BackupOptions): List<Manga> {
+        val favorites = getFavorites.await()
+        if (!options.readEntries) return favorites
+
+        val readOrFavorite = favorites + mangaRepository.getReadMangaNotInLibrary()
+        val savedIds = savedRepository.getAllAsFlow().first().keys
+        val otherSavedIds = savedIds - readOrFavorite.mapTo(HashSet()) { it.id }
+        return readOrFavorite + otherSavedIds.map { mangaRepository.getMangaById(it) }
+    }
+
+    private suspend fun backupBookmarkTypes(options: BackupOptions): List<BackupBookmarkType> {
+        if (!options.libraryEntries || !options.chapters) return emptyList()
+
+        return savedBackupCreator.createBookmarkTypes()
+    }
+
+    private suspend fun backupCollections(mangas: List<Manga>, options: BackupOptions): List<BackupCollection> {
+        if (!options.libraryEntries || !options.chapters) return emptyList()
+
+        return savedBackupCreator.createCollections(mangas)
     }
 
     private suspend fun backupCategories(options: BackupOptions): List<BackupCategory> {
