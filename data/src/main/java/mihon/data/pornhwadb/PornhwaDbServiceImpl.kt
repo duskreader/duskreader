@@ -52,6 +52,16 @@ class PornhwaDbServiceImpl(
     // Changes to the user's library are limited to 30 a minute
     private val trackingClient = client.newBuilder().rateLimit(permits = 28, period = 1.minutes).build()
 
+    override suspend fun checkApiKey(apiKey: String) {
+        val headers = headersOf("X-API-Key", apiKey)
+        withContext(Dispatchers.IO) {
+            listOf(SERIES_URL, TRACKING_URL).forEach {
+                val url = it.newBuilder().addQueryParameter("limit", "1").build()
+                client.awaitResponse(GET(url, headers, CacheControl.FORCE_NETWORK)).close()
+            }
+        }
+    }
+
     override suspend fun search(query: String): List<SeriesSearchResult> {
         val url = SERIES_URL.newBuilder()
             .addQueryParameter("search", query.take(MAX_QUERY_LENGTH))

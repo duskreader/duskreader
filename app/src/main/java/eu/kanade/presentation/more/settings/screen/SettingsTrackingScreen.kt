@@ -59,6 +59,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
+import mihon.core.navigation.ApiKeyGuideRoute
 import mihon.core.navigation.LibrarySyncRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.ProgressImportRoute
@@ -213,6 +214,10 @@ data object SettingsTrackingScreen : SearchableSettings {
                             if (pornhwaDbApiKey.isBlank()) MR.strings.none else MR.strings.pornhwadb_api_key_set,
                         ),
                         onClick = { dialog = PornhwaDbApiKeyDialog },
+                    ),
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(MR.strings.api_key_guide),
+                        onClick = { navigator.push(ApiKeyGuideRoute) },
                     ),
                     Preference.PreferenceItem.SwitchPreference(
                         preference = pornhwaDbPreferences.syncReading,

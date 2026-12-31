@@ -33,6 +33,7 @@ import kotlinx.datetime.format
 import kotlinx.datetime.format.char
 import kotlinx.datetime.toLocalDateTime
 import logcat.LogPriority
+import mihon.domain.pornhwadb.service.PornhwaDbPreferences
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.source.repository.StubSourceRepository
@@ -64,6 +65,7 @@ class BackupRestorer(
     private val sourceManager: SourceManager,
     private val stubSourceRepository: StubSourceRepository,
     private val timeZoneContext: TimeZoneContext,
+    private val pornhwaDbPreferences: PornhwaDbPreferences,
 ) {
 
     @AssistedFactory
@@ -84,6 +86,7 @@ class BackupRestorer(
         val startTime = TimeSource.Monotonic.markNow()
 
         restoreFromFile(uri, options)
+        pornhwaDbPreferences.shownApiKeyGuide.set(false)
 
         // Invalidate download cache to ensure UI reflects any restored downloads
         if (options.libraryEntries) {

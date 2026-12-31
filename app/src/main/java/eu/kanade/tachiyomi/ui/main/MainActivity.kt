@@ -35,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -67,6 +68,7 @@ import eu.kanade.presentation.components.IndexingBannerBackgroundColor
 import eu.kanade.presentation.more.AppMigratingScreen
 import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoreDeepLinkEvent
 import eu.kanade.presentation.more.settings.screen.openSettings
+import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreWorker
 import eu.kanade.tachiyomi.data.download.DownloadCache
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.extension.ExtensionManager
@@ -77,6 +79,7 @@ import eu.kanade.tachiyomi.util.system.isBenchmarkBuildType
 import eu.kanade.tachiyomi.util.system.isNavigationBarNeedsScrim
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.updaterEnabled
+import eu.kanade.tachiyomi.util.system.workManager
 import eu.kanade.tachiyomi.util.view.setComposeContent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.awaitClose
@@ -84,6 +87,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
@@ -95,6 +100,7 @@ import mihon.app.di.AppGraph
 import mihon.app.di.appGraph
 import mihon.core.metro.metroGraph
 import mihon.core.migration.Migrator
+import mihon.core.navigation.ApiKeyGuideRoute
 import mihon.core.navigation.AssistContentManager
 import mihon.core.navigation.BrowseSourceRoute
 import mihon.core.navigation.DeepLinkRoute
@@ -357,6 +363,7 @@ class MainActivity : BaseActivity() {
                         ImportReadingProgress()
                     }
                     ShowOnboarding()
+                    ShowApiKeyGuide()
                 }
             }
         }
@@ -499,6 +506,30 @@ class MainActivity : BaseActivity() {
             if (!preferences.shownOnboardingFlow.get() && OnboardingRoute !in navigator.routes) {
                 navigator.push(OnboardingRoute)
             }
+        }
+    }
+
+    /** Offers the guide once the user is done setting up or restoring a backup and back at the start. */
+    @Composable
+    private fun ShowApiKeyGuide() {
+        val context = LocalContext.current
+        val navigator = LocalNavigator.current
+
+        LaunchedEffect(Unit) {
+            val pornhwaDbPreferences = context.appGraph.pornhwaDbPreferences
+            val isAtStart = combine(
+                preferences.shownOnboardingFlow.changes(),
+                snapshotFlow { navigator.current == HomeRoute },
+                BackupRestoreWorker.isPendingAsFlow(context.workManager),
+            ) { isSetUp, isHome, isRestoring -> isSetUp && isHome && !isRestoring }
+
+            combine(isAtStart, pornhwaDbPreferences.shownApiKeyGuide.changes()) { atStart, shown -> atStart && !shown }
+                .distinctUntilChanged()
+                .filter { it }
+                .collect {
+                    pornhwaDbPreferences.shownApiKeyGuide.set(true)
+                    if (pornhwaDbPreferences.apiKey.get().isBlank()) navigator.push(ApiKeyGuideRoute)
+                }
         }
     }
 

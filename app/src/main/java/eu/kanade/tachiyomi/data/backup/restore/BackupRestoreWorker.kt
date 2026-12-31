@@ -20,6 +20,8 @@ import eu.kanade.tachiyomi.util.system.isRunning
 import eu.kanade.tachiyomi.util.system.setForegroundSafely
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.app.di.AppGraph
@@ -85,6 +87,11 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
     companion object {
         suspend fun isRunning(workManager: WorkManager): Boolean {
             return workManager.isRunning(TAG)
+        }
+
+        /** Whether a restore is running or about to. */
+        fun isPendingAsFlow(workManager: WorkManager): Flow<Boolean> {
+            return workManager.getWorkInfosForUniqueWorkFlow(TAG).map { infos -> infos.any { !it.state.isFinished } }
         }
 
         fun start(

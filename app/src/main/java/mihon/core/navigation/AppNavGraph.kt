@@ -43,6 +43,7 @@ import eu.kanade.tachiyomi.ui.more.NewUpdateScreen
 import eu.kanade.tachiyomi.ui.more.OnboardingScreen
 import eu.kanade.tachiyomi.ui.stats.StatsScreen
 import eu.kanade.tachiyomi.ui.webview.WebViewScreen
+import mihon.feature.apikeyguide.ApiKeyGuideScreen
 import mihon.feature.collections.CollectionScreen
 import mihon.feature.collections.CollectionsScreen
 import mihon.feature.images.ImagesScreen
@@ -175,6 +176,9 @@ fun EntryProviderScope<NavKey>.appEntries() {
     }
     entry<OnboardingRoute> {
         OnboardingScreen()
+    }
+    entry<ApiKeyGuideRoute>(metadata = TwoPaneSettingsScene.fullScreen()) {
+        ApiKeyGuideScreen()
     }
     entry<SettingsMainScreen>(metadata = TwoPaneSettingsScene.listPane()) {
         SettingsMainScreen.Content()

@@ -9,6 +9,9 @@ import mihon.domain.pornhwadb.model.SimilarSeries
 
 interface PornhwaDbService {
 
+    /** Fails unless [apiKey] can read both the catalogue and the user's library. */
+    suspend fun checkApiKey(apiKey: String)
+
     /** Searches titles and alternative titles, though the results only have the main one. */
     suspend fun search(query: String): List<SeriesSearchResult>
 

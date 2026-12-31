@@ -48,6 +48,12 @@ internal class FakePornhwaDbService : PornhwaDbService {
     private val ratings = mutableMapOf<Long, Double>()
     private val favorites = mutableSetOf<Long>()
 
+    var apiKeyError: Exception? = null
+
+    override suspend fun checkApiKey(apiKey: String) {
+        apiKeyError?.let { throw it }
+    }
+
     override suspend fun search(query: String): List<SeriesSearchResult> {
         lastQuery = query
         return resultsByQuery?.let { it[query].orEmpty() } ?: results

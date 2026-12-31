@@ -131,6 +131,14 @@ class PornhwaDbServiceImplTest {
     }
 
     @Test
+    fun `checks the API key it is given`() = runTest {
+        service.checkApiKey("other")
+
+        server.lastRequest.header("X-API-Key") shouldBe "other"
+        server.lastRequest.url.toString() shouldBe "https://pornhwadb.com/api/v1/me/tracking?limit=1"
+    }
+
+    @Test
     fun `tells how long to wait when a limit is reached`() = runTest {
         val limit = Interceptor { chain ->
             chain.proceed(chain.request()).newBuilder().code(429).header("Retry-After", "90").build()

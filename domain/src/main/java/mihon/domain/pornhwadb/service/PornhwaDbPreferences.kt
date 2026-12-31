@@ -16,6 +16,12 @@ class PornhwaDbPreferences(
 
     val apiKey: Preference<String> = preferenceStore.getString(Preference.privateKey("pornhwadb_api_key"), "")
 
+    /** Whether the guide to adding an API key was already offered, which it is again after restoring a backup. */
+    val shownApiKeyGuide: Preference<Boolean> = preferenceStore.getBoolean(
+        Preference.appStateKey("pornhwadb_shown_api_key_guide"),
+        false,
+    )
+
     val syncReading: Preference<Boolean> = preferenceStore.getBoolean("pornhwadb_sync_reading", false)
 
     /** Whether chapters the user read further elsewhere are marked as read without asking. */
