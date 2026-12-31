@@ -75,7 +75,7 @@ have one, and tell me where it is. Don't push anything. When you're done, give m
 the path of the finished APK, what changed, and anything you couldn't test.
 ```
 
-Your APK installs beside the official Duskreader, because it's signed with your key. To bring your library over, create a backup in the official app and restore it in yours. Keep your key safe: later builds need it to update the app.
+Your APK is a separate app with its own ID, so it installs beside the official Duskreader. To bring your library over, create a backup in the official app and restore it in yours. Keep your key safe: later builds need it to update the app.
 
 ## Credits
 

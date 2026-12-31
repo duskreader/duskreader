@@ -49,7 +49,7 @@ Don't push, and don't open a merge request, unless the user asks.
 
 ## 5. Build the APK
 
-An app can only be updated by one signed with the same key. Duskreader's key isn't in the repository, so a fork needs its own, and its app installs beside the official one.
+An app can only be updated by one signed with the same key. Duskreader's key isn't in the repository, so a fork needs its own, and the `foss` build gives its app a separate id, so it installs beside the official one.
 
 1. If there is no `keystore.properties`, make a key once, outside the repository, and don't show its password in the chat:
 
