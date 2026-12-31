@@ -47,10 +47,13 @@ class SavedImageStore(
     private val mutex = Mutex()
     private var directory: UniFile? = null
 
-    private val _files = MutableStateFlow<Map<String, Uri>>(emptyMap())
+    private val _files = MutableStateFlow<Map<String, Uri>?>(null)
 
-    /** By name. Only what is really in the folders is opened or deleted, whatever a restored backup says. */
-    val files: StateFlow<Map<String, Uri>> = _files.asStateFlow()
+    /**
+     * By name, and null until the folders were read. Only what is really in them is opened or deleted, whatever a
+     * restored backup says.
+     */
+    val files: StateFlow<Map<String, Uri>?> = _files.asStateFlow()
 
     init {
         storageManager.changes
@@ -67,7 +70,7 @@ class SavedImageStore(
             val newName = getFileName(UUID.randomUUID().toString(), bytes)
             val file = write(storageManager.getImagesDirectory(), newName, bytes)
             val name = file.name!!
-            _files.update { it + (name to file.uri) }
+            _files.update { it?.plus(name to file.uri) }
             name
         }
     }
@@ -75,9 +78,9 @@ class SavedImageStore(
     suspend fun delete(name: String) {
         withContext(Dispatchers.IO) {
             mutex.withLock {
-                val file = _files.value[name] ?: return@withLock
+                val file = _files.value?.get(name) ?: return@withLock
                 delete(file)
-                _files.update { it - name }
+                _files.update { it?.minus(name) }
             }
         }
     }
@@ -111,7 +114,7 @@ class SavedImageStore(
 
     private suspend fun move(name: String, file: Uri, stored: Map<String, Uri>) {
         // Deleted while the ones before it were moved
-        if (_files.value[name] != file) return
+        if (_files.value?.get(name) != file) return
         val bytes = context.contentResolver.openInputStream(file)!!.use { it.readBytes() }
         val newName = getFileName(name, bytes)
         // Left by a move that was cut off, so it can be incomplete
@@ -120,7 +123,7 @@ class SavedImageStore(
         val newFile = write(directory, newName, bytes)
         val storedName = newFile.name!!
         database.savedQueries.renameScreenshots(storedName, name)
-        _files.update { it - name + (storedName to newFile.uri) }
+        _files.update { it?.minus(name)?.plus(storedName to newFile.uri) }
         delete(file)
     }
 

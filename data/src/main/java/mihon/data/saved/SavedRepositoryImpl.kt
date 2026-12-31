@@ -78,7 +78,13 @@ class SavedRepositoryImpl(
             val bookmarksByManga = allBookmarks.groupBy { (target, _) -> target.mangaId }
             val notesByManga = allNotes.groupBy { (mangaId, _, _) -> mangaId }
             val screenshotsByManga = allScreenshots
-                .map { it.copy(uri = files[it.fileName]?.toString()) }
+                .map {
+                    it.copy(
+                        uri = files?.get(it.fileName)?.toString(),
+                        isMissing =
+                        files?.contains(it.fileName) == false,
+                    )
+                }
                 .groupBy { it.mangaId }
             (bookmarksByManga.keys + notesByManga.keys + screenshotsByManga.keys).associateWith { mangaId ->
                 SavedData(
@@ -203,7 +209,7 @@ class SavedRepositoryImpl(
             mangaId = mangaId,
             chapterNumber = chapterNumber,
             fileName = fileName,
-            uri = imageStore.files.value[fileName]?.toString(),
+            uri = imageStore.files.value?.get(fileName)?.toString(),
             position = position,
         )
     }

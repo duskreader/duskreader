@@ -87,6 +87,8 @@ data class ChapterScreenshot(
     val fileName: String,
     /** Null while the file isn't found. */
     val uri: String? = null,
+    /** False while the files are still looked for. */
+    val isMissing: Boolean = false,
     /** Where it was taken, or null when the user added the image. */
     val position: PagePosition? = null,
     val edit: ImageEdit = ImageEdit.None,

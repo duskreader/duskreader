@@ -151,12 +151,12 @@ fun ScreenshotImage(
     modifier: Modifier = Modifier,
     isMoving: () -> Boolean = { false },
 ) {
-    var isMissing by remember(screenshot.uri) { mutableStateOf(false) }
+    var isUnreadable by remember(screenshot.uri) { mutableStateOf(false) }
     Box(
         modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest),
         contentAlignment = Alignment.Center,
     ) {
-        if (isMissing) {
+        if (screenshot.isMissing || isUnreadable) {
             Icon(
                 imageVector = MaterialSymbols.Rounded.Image,
                 contentDescription = stringResource(MR.strings.image_missing),
@@ -171,7 +171,7 @@ fun ScreenshotImage(
             } else {
                 stringResource(MR.strings.label_images)
             },
-            onError = { isMissing = true },
+            onError = { isUnreadable = screenshot.uri != null },
         )
         if (size != PreviewSize.Small) {
             var hasRested by remember(size) { mutableStateOf(!isMoving()) }

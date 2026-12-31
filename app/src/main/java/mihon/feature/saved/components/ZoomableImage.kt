@@ -93,7 +93,7 @@ fun ZoomableImage(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val state = remember(screenshot.uri, screenshot.edit) { ZoomState() }
-    var isMissing by remember(screenshot.uri) { mutableStateOf(false) }
+    var isUnreadable by remember(screenshot.uri) { mutableStateOf(false) }
     val currentOnImageSize by rememberUpdatedState(onImageSize)
     val currentOnTap by rememberUpdatedState(onTap)
     val currentOnDrag by rememberUpdatedState(onDrag)
@@ -188,7 +188,7 @@ fun ZoomableImage(
             contentDescription = null,
             onState = {
                 it.painter?.intrinsicSize?.takeIf { size -> size.isSpecified }?.let { size -> state.imageSize = size }
-                isMissing = it is AsyncImagePainter.State.Error
+                isUnreadable = it is AsyncImagePainter.State.Error && screenshot.uri != null
             },
             modifier = Modifier
                 .fillMaxSize()
@@ -218,7 +218,7 @@ fun ZoomableImage(
                     }
                 },
         )
-        if (isMissing) {
+        if (screenshot.isMissing || isUnreadable) {
             Text(text = stringResource(MR.strings.image_missing), color = Color.White)
         }
     }
