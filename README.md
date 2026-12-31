@@ -57,6 +57,26 @@ You need JDK 21 and the Android SDK.
 
 The APKs are written to `app/build/outputs/apk/release`. To sign them with your own key, add a `keystore.properties` file with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`.
 
+## Make your own version with Mihon's latest update
+
+An AI coding agent such as Claude Code can merge Mihon's newest release into your own copy, fix what breaks and build the APK for you.
+
+1. [Fork this project](https://gitlab.com/duskreader/duskreader/-/forks/new).
+2. Install Git, JDK 21 and the Android SDK on your computer.
+3. Open an agent that can run commands on your computer, in an empty folder.
+4. Send it this prompt with your fork's address filled in:
+
+```text
+Clone <address of my Duskreader fork> and open it. Read AGENTS.md, then follow
+.claude/skills/update-from-mihon/SKILL.md from start to finish: merge the newest
+Mihon release, resolve the conflicts without losing any Duskreader feature, run
+all checks, and build the APK signed with my own key. Make the key if I don't
+have one, and tell me where it is. Don't push anything. When you're done, give me
+the path of the finished APK, what changed, and anything you couldn't test.
+```
+
+Your APK installs beside the official Duskreader, because it's signed with your key. To bring your library over, create a backup in the official app and restore it in yours. Keep your key safe: later builds need it to update the app.
+
 ## Credits
 
 - [Mihon](https://github.com/mihonapp/mihon) and its contributors, who made the app this is built on. You can support them from **More → Support Mihon**.
