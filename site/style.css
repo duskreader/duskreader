@@ -85,6 +85,15 @@ td a { display: inline-flex; align-items: center; min-height: 44px; font-family:
 
 .steps .shot--small { max-width: 420px; }
 
+.steps h4 { margin: var(--space-xl) 0 0; font-family: var(--font-display); font-weight: 800; font-stretch: 75%; line-height: 1.1; font-size: var(--text-lg); color: var(--color-ink); }
+.steps h4 + p { margin-top: var(--space-xs); }
+.copy-list { list-style: none; margin: var(--space-md) 0 0; padding: 0; max-width: 30rem; }
+.copy-list li { padding-block: var(--space-2xs); display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 52px; border-top: var(--rule-hair) solid var(--color-rule); }
+.copy-list li:last-child { border-bottom: var(--rule-hair) solid var(--color-rule); }
+.copy { flex: none; min-width: 6rem; min-height: 44px; padding: 0 var(--space-md); border: var(--rule-hair) solid var(--color-ink); background: none; color: var(--color-ink); font-family: var(--font-display); font-weight: 600; cursor: pointer; transition: background-color var(--dur-short) var(--ease-out); }
+.copy:hover { background: var(--color-paper-2); }
+.copy[hidden] { display: none; }
+
 .facts { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: var(--space-2xl); }
 
 footer { margin-top: var(--section-gap-s); padding-block: var(--space-2xl); background: var(--color-ink); color: var(--color-paper); }
