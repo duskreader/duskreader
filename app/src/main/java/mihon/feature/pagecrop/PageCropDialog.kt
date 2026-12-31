@@ -24,10 +24,12 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -46,6 +48,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -226,22 +229,37 @@ private fun List<StripPart>.getTiles(state: PageCropState): List<Tile> = flatMap
 /**
  * The part to keep, with everything around it darkened. One finger changes it, two move and zoom the page. After an edge
  * was moved there is room around it again, so it can go on past the end of the screen.
+ *
+ * @param margin The space around the view of [state], which can be touched too.
+ * @param onStart Called when a finger touches it.
+ * @param onEnd Called when all fingers let go, with whether the part was changed.
  */
 @Composable
-private fun CropArea(state: PageCropState) {
+internal fun CropArea(
+    state: PageCropState,
+    margin: Dp = 0.dp,
+    onStart: () -> Unit = {},
+    onEnd: (changed: Boolean) -> Unit = {},
+) {
+    val currentOnStart by rememberUpdatedState(onStart)
+    val currentOnEnd by rememberUpdatedState(onEnd)
     val handleColor = MaterialTheme.colorScheme.primaryContainer
     val scope = rememberCoroutineScope()
     Canvas(
         modifier = Modifier
             .fillMaxSize()
             .pointerInput(state) {
+                val start = Offset(margin.toPx(), margin.toPx())
                 val reach = 28.dp.toPx()
                 val minSize = 48.dp.toPx()
                 var fitting: Job? = null
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     fitting?.cancel()
-                    val grab = state.grabAt(down.position, reach)
+                    currentOnStart()
+                    val position = down.position - start
+                    val grab = state.grabAt(position, reach)
+                    val oldArea = state.area
                     var isZooming = false
                     do {
                         val event = awaitPointerEvent()
@@ -251,26 +269,42 @@ private fun CropArea(state: PageCropState) {
                             isZooming -> {
                                 val centroid = event.calculateCentroid(useCurrent = false)
                                 if (centroid != Offset.Unspecified) {
-                                    state.transformPage(centroid, pan, event.calculateZoom())
+                                    state.transformPage(centroid - start, pan, event.calculateZoom())
                                 }
                             }
-                            grab == null -> state.transformPage(down.position, pan, zoom = 1f)
+                            grab == null -> state.transformPage(position, pan, zoom = 1f)
                             else -> state.drag(grab, pan, minSize)
                         }
                         event.changes.forEach { it.consume() }
                     } while (event.changes.any { it.pressed })
-                    if (grab != null && !grab.isWhole && !isZooming) fitting = scope.launch { state.fitArea() }
+                    val isChanged = grab != null && !isZooming && state.area != oldArea
+                    currentOnEnd(isChanged)
+                    if (isChanged && !grab.isWhole) fitting = scope.launch { state.fitArea() }
                 }
-            },
+            }
+            .padding(margin),
     ) {
         val area = state.area
+        val outside = Rect(Offset.Zero, size).inflate(margin.toPx())
         val shade = Color.Black.copy(alpha = 0.6f)
-        drawRect(shade, size = Size(size.width, area.top))
-        drawRect(shade, topLeft = Offset(0f, area.bottom), size = Size(size.width, size.height - area.bottom))
-        drawRect(shade, topLeft = area.topLeft, size = Size(-area.left, area.height))
-        drawRect(shade, topLeft = area.topRight, size = Size(size.width - area.right, area.height))
+        for (part in listOf(
+            outside.copy(bottom = area.top),
+            outside.copy(top = area.bottom),
+            area.copy(left = outside.left, right = area.left),
+            area.copy(left = area.right, right = outside.right),
+        )) {
+            drawRect(shade, topLeft = part.topLeft, size = part.size)
+        }
+        drawRect(
+            color = Color.Black.copy(alpha = 0.6f),
+            topLeft = area.topLeft,
+            size = area.size,
+            style = Stroke(4.dp.toPx()),
+        )
         drawRect(Color.White, topLeft = area.topLeft, size = area.size, style = Stroke(2.dp.toPx()))
         for (corner in listOf(area.topLeft, area.topRight, area.bottomLeft, area.bottomRight)) {
+            // Seen on a white page too
+            drawCircle(Color.Black.copy(alpha = 0.6f), radius = 12.dp.toPx(), center = corner)
             drawCircle(handleColor, radius = 10.dp.toPx(), center = corner)
         }
     }
@@ -296,7 +330,7 @@ internal class PageCropState(private val initialPageArea: Rect? = null) {
     /** The point of the page in the middle of the screen. */
     var center by mutableStateOf(Offset.Zero)
         private set
-    var scale by mutableStateOf(1f)
+    var scale by mutableFloatStateOf(1f)
         private set
     var area by mutableStateOf(Rect.Zero)
         private set
@@ -374,18 +408,29 @@ internal class PageCropState(private val initialPageArea: Rect? = null) {
     /** Moves the page so that [area] is in the middle again, without what lies outside of the page. */
     suspend fun fitArea() {
         val pageArea = getPageArea().intersect(Rect(Offset.Zero, imageSize))
-        if (pageArea.isEmpty) return
+        if (!pageArea.isEmpty) animateTo(pageArea)
+    }
+
+    /** Picks another part of the page. */
+    suspend fun animateTo(pageArea: Rect) {
+        val oldArea = getPageArea()
         val oldScale = scale
         val oldCenter = center
         val newScale = getFittingScale(pageArea)
         animate(initialValue = 0f, targetValue = 1f) { progress, _ ->
             scale = lerp(oldScale, newScale, progress)
             center = lerp(oldCenter, pageArea.center, progress)
-            area = toView(pageArea)
+            area = toView(lerp(oldArea, pageArea, progress))
         }
     }
 
-    private fun getPageArea(): Rect = Rect(toPage(area.topLeft), toPage(area.bottomRight))
+    /** Turns everything around, as in a mirror. */
+    fun mirror() {
+        center = center.copy(x = imageSize.width - center.x)
+        area = Rect(viewSize.width - area.right, area.top, viewSize.width - area.left, area.bottom)
+    }
+
+    fun getPageArea(): Rect = Rect(toPage(area.topLeft), toPage(area.bottomRight))
 
     private fun toPage(point: Offset): Offset {
         return center + (point - Offset(viewSize.width, viewSize.height) / 2f) / scale

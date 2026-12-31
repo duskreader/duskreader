@@ -1,6 +1,7 @@
 package tachiyomi.domain.backup.model
 
 import mihon.domain.pornhwadb.model.SeriesDetails
+import mihon.domain.saved.model.ImageEdit
 import mihon.domain.saved.model.PagePosition
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.model.Manga
@@ -31,6 +32,7 @@ data class RestoredImage(
     val fileName: String,
     val chapterNumber: Double,
     val position: PagePosition?,
+    val edit: ImageEdit,
 )
 
 data class RestoredHistory(

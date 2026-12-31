@@ -1,3 +1,5 @@
+import kotlin.Boolean;
+
 CREATE TABLE bookmark_type(
     id INTEGER NOT NULL PRIMARY KEY,
     name TEXT NOT NULL UNIQUE
@@ -39,6 +41,12 @@ CREATE TABLE chapter_screenshot(
     -- Where in the chapter it was taken, or null for an image the user added
     page INTEGER,
     page_offset REAL,
+    -- The part to show, relative to the size of the image
+    crop_left REAL NOT NULL DEFAULT 0,
+    crop_top REAL NOT NULL DEFAULT 0,
+    crop_right REAL NOT NULL DEFAULT 1,
+    crop_bottom REAL NOT NULL DEFAULT 1,
+    is_flipped INTEGER AS Boolean NOT NULL DEFAULT 0,
     FOREIGN KEY(manga_id) REFERENCES manga (id)
     ON DELETE CASCADE
 );
@@ -100,7 +108,9 @@ WHERE manga_id = :mangaId
 AND chapter_number = :chapterNumber;
 
 getScreenshots:
-SELECT id, manga_id, chapter_number, file_name, page, page_offset
+SELECT
+    id, manga_id, chapter_number, file_name, page, page_offset,
+    crop_left, crop_top, crop_right, crop_bottom, is_flipped
 FROM chapter_screenshot
 ORDER BY id;
 
@@ -110,8 +120,13 @@ VALUES (:mangaId, :chapterNumber, :fileName, :page, :pageOffset)
 RETURNING id;
 
 insertScreenshotIfMissing:
-INSERT INTO chapter_screenshot(manga_id, chapter_number, file_name, page, page_offset)
-SELECT :mangaId, :chapterNumber, :fileName, :page, :pageOffset
+INSERT INTO chapter_screenshot(
+    manga_id, chapter_number, file_name, page, page_offset,
+    crop_left, crop_top, crop_right, crop_bottom, is_flipped
+)
+SELECT
+    :mangaId, :chapterNumber, :fileName, :page, :pageOffset,
+    :cropLeft, :cropTop, :cropRight, :cropBottom, :isFlipped
 WHERE NOT EXISTS (
     SELECT 1
     FROM chapter_screenshot
@@ -127,6 +142,15 @@ renameScreenshots:
 UPDATE chapter_screenshot
 SET file_name = :newName
 WHERE file_name = :oldName;
+
+setImageEdit:
+UPDATE chapter_screenshot
+SET crop_left = :cropLeft,
+    crop_top = :cropTop,
+    crop_right = :cropRight,
+    crop_bottom = :cropBottom,
+    is_flipped = :isFlipped
+WHERE id = :id;
 
 deleteScreenshot:
 DELETE FROM chapter_screenshot

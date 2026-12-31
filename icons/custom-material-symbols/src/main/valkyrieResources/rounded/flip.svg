@@ -1,0 +1,7 @@
+<!--
+  Custom Material Symbols Rounded 'flip'.
+  A filled triangle and its outlined mirror image, drawn at the Material Symbols stroke weight.
+  Copyright (C) Google LLC
+  SPDX-License-Identifier: Apache-2.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 -960 960 960" width="24"><path d="M400-200H120l280-560v560Zm60-680h40v800h-40v-800Zm100 680v-560l280 560H560Zm80-80h71l-71-142v142Z"/></svg>

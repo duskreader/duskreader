@@ -47,6 +47,7 @@ import mihon.domain.extension.repository.ExtensionStoreRepository
 import mihon.domain.pornhwadb.interactor.ImportReadingProgress
 import mihon.domain.pornhwadb.service.PornhwaDbPreferences
 import mihon.domain.privacy.service.PrivateCategoriesLock
+import mihon.feature.images.ImagePreferences
 import mihon.feature.librarysync.LibrarySync
 import mihon.feature.librarysync.LibrarySyncWorker
 import mihon.feature.privacy.PrivateEntries
@@ -90,6 +91,7 @@ interface AppGraph : ViewModelGraph {
     val readerPreferences: ReaderPreferences
     val networkPreferences: NetworkPreferences
     val libraryPreferences: LibraryPreferences
+    val imagePreferences: ImagePreferences
     val sourcePreferences: SourcePreferences
     val trackPreferences: TrackPreferences
     val pornhwaDbPreferences: PornhwaDbPreferences

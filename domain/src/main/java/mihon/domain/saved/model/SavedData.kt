@@ -59,6 +59,26 @@ data class PagePosition(
     val offset: Float,
 )
 
+/**
+ * How the user changed an image, which stays as it is in its file. The part to keep is relative to the size of the image,
+ * and is cut out before the image is flipped.
+ */
+@Immutable
+data class ImageEdit(
+    val left: Float = 0f,
+    val top: Float = 0f,
+    val right: Float = 1f,
+    val bottom: Float = 1f,
+    val isFlipped: Boolean = false,
+) {
+    val isCropped: Boolean
+        get() = left > 0f || top > 0f || right < 1f || bottom < 1f
+
+    companion object {
+        val None = ImageEdit()
+    }
+}
+
 @Immutable
 data class ChapterScreenshot(
     val id: Long,
@@ -69,7 +89,16 @@ data class ChapterScreenshot(
     val uri: String? = null,
     /** Where it was taken, or null when the user added the image. */
     val position: PagePosition? = null,
-)
+    val edit: ImageEdit = ImageEdit.None,
+) {
+    val hasChapter: Boolean
+        get() = chapterNumber != NO_CHAPTER
+
+    companion object {
+        /** For an image that only belongs to an entry. A chapter whose number isn't known has -1. */
+        const val NO_CHAPTER = -2.0
+    }
+}
 
 /** The bookmarks, notes and screenshots of one library entry. Notes and screenshots are kept by chapter number. */
 @Immutable

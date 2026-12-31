@@ -1,9 +1,6 @@
 package mihon.feature.saved.components
 
 import android.content.Context
-import android.graphics.Rect
-import android.media.ExifInterface
-import android.net.Uri
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -17,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -43,9 +41,10 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.toSize
 import androidx.core.net.toUri
-import ca.mpreg.imagedecoder.ImageDecoder
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
+import coil3.imageLoader
+import coil3.memory.MemoryCache
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import kotlinx.coroutines.CancellationException
@@ -56,13 +55,18 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.domain.saved.model.ChapterScreenshot
+import mihon.domain.saved.model.ImageEdit
+import mihon.feature.saved.image.PreviewSize
+import mihon.feature.saved.image.SavedImageDecoder
+import mihon.feature.saved.image.toEditedImage
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val MAX_ZOOM = 6f
@@ -88,7 +92,7 @@ fun ZoomableImage(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val state = remember(screenshot.uri) { ZoomState() }
+    val state = remember(screenshot.uri, screenshot.edit) { ZoomState() }
     var isMissing by remember(screenshot.uri) { mutableStateOf(false) }
     val currentOnImageSize by rememberUpdatedState(onImageSize)
     val currentOnTap by rememberUpdatedState(onTap)
@@ -109,7 +113,7 @@ fun ZoomableImage(
                 return@collectLatest
             }
             delay(DETAIL_DELAY)
-            state.detail = screenshot.uri?.let { decodeDetail(context, it.toUri(), region, state) }
+            state.detail = decodeDetail(context, screenshot, region, state)
         }
     }
 
@@ -173,10 +177,11 @@ fun ZoomableImage(
         contentAlignment = Alignment.Center,
     ) {
         AsyncImage(
-            model = remember(screenshot.uri) {
+            model = remember(screenshot.uri, screenshot.edit) {
                 ImageRequest.Builder(context)
-                    .data(screenshot.uri)
-                    .placeholderMemoryCacheKey(screenshot.thumbnailKey)
+                    // The file itself can also be an animation
+                    .data(if (screenshot.edit == ImageEdit.None) screenshot.uri else screenshot.toEditedImage(null))
+                    .placeholderMemoryCacheKey(screenshot.getLoadedPreview(context))
                     .crossfade(false)
                     .build()
             },
@@ -219,6 +224,14 @@ fun ZoomableImage(
     }
 }
 
+/** The sharpest of its previews that is still in the memory. */
+private fun ChapterScreenshot.getLoadedPreview(context: Context): MemoryCache.Key? {
+    val memoryCache = context.imageLoader.memoryCache ?: return null
+    return PreviewSize.entries.reversed()
+        .map { MemoryCache.Key(toEditedImage(it).key) }
+        .find { memoryCache[it] != null }
+}
+
 private typealias Region = androidx.compose.ui.geometry.Rect
 
 /** A sharper [bitmap] of the [region] of an image, which is relative to its size. */
@@ -227,7 +240,7 @@ private class Detail(val region: Region, val bitmap: ImageBitmap)
 private class ZoomState {
     var viewSize by mutableStateOf(Size.Zero)
     var imageSize by mutableStateOf(Size.Zero)
-    var zoom by mutableStateOf(1f)
+    var zoom by mutableFloatStateOf(1f)
         private set
     var offset by mutableStateOf(Offset.Zero)
         private set
@@ -278,35 +291,25 @@ private class ZoomState {
 
 private suspend fun decodeDetail(
     context: Context,
-    uri: Uri,
+    screenshot: ChapterScreenshot,
     region: Region,
     state: ZoomState,
 ): Detail? = withContext(Dispatchers.IO) {
     try {
-        val orientation = context.contentResolver.openInputStream(uri)!!.use { ExifInterface(it) }
-            .getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
-        // The decoder doesn't turn photos the right way up
-        if (orientation > ExifInterface.ORIENTATION_NORMAL) return@withContext null
-        context.contentResolver.openInputStream(uri)!!.use { ImageDecoder.open(it) }.use { decoder ->
+        val uri = screenshot.uri?.toUri() ?: return@withContext null
+        SavedImageDecoder.open(context, uri, screenshot.edit).use { decoder ->
             if (decoder.width <= state.imageSize.width) return@withContext null
-            val bounds = Rect(
-                (region.left * decoder.width).toInt(),
-                (region.top * decoder.height).toInt(),
-                (region.right * decoder.width).roundToInt().coerceAtMost(decoder.width),
-                (region.bottom * decoder.height).roundToInt().coerceAtMost(decoder.height),
+            // On whole pixels, so that it lies exactly over the image
+            val pixels = Region(
+                left = floor(region.left * decoder.width) / decoder.width,
+                top = floor(region.top * decoder.height) / decoder.height,
+                right = (ceil(region.right * decoder.width) / decoder.width).coerceAtMost(1f),
+                bottom = (ceil(region.bottom * decoder.height) / decoder.height).coerceAtMost(1f),
             )
-            if (bounds.isEmpty) return@withContext null
+            if (pixels.isEmpty) return@withContext null
             var sampleSize = 1
-            while (bounds.width() / (sampleSize * 2) >= state.viewSize.width) sampleSize *= 2
-            Detail(
-                region = Region(
-                    left = bounds.left.toFloat() / decoder.width,
-                    top = bounds.top.toFloat() / decoder.height,
-                    right = bounds.right.toFloat() / decoder.width,
-                    bottom = bounds.bottom.toFloat() / decoder.height,
-                ),
-                bitmap = decoder.decodeToBitmap(bounds, sampleSize).asImageBitmap(),
-            )
+            while (pixels.width * decoder.width / (sampleSize * 2) >= state.viewSize.width) sampleSize *= 2
+            Detail(pixels, decoder.decode(pixels, sampleSize).asImageBitmap())
         }
     } catch (e: CancellationException) {
         throw e

@@ -18,7 +18,7 @@
 - **Gallery** tab for series that have one, with a refresh button and ad blocking.
 - **Bookmarks** with your own types for chapters and scenes. The tab lists your series beside their bookmarks, with a full search.
 - **Saved panels** while reading: crop one, even across pages, or keep a whole page or screen.
-- **Saved images** in one gallery, with a way back to the page. Each title has its own Images tab.
+- **Saved images** in one gallery, with a way back to the page. Pinch to resize them, sort them into albums by series, crop them, and add your own in bulk. Each title has its own Images tab.
 - **Collections** of chapters and scenes from different series, in your own order.
 - **Private categories**, hidden until you unlock them. This hides them, it doesn't encrypt them.
 - **Character lines**, coloured, in the chapter list, showing who has scenes where.

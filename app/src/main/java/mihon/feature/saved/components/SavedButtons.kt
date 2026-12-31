@@ -30,7 +30,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -39,12 +38,12 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import eu.kanade.presentation.manga.components.HoldPopup
 import mihon.domain.saved.model.BookmarkType
 import mihon.domain.saved.model.ChapterScreenshot
 import mihon.feature.saved.SavedItem
 import mihon.feature.saved.SavedUi
+import mihon.feature.saved.image.PreviewSize
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Bookmark
 import mihon.icons.materialsymbols.rounded.EditNote
@@ -238,10 +237,9 @@ private fun ScreenshotsPeek(screenshots: List<ChapterScreenshot>) {
             shown.chunked(PEEK_COLUMNS).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     row.forEach {
-                        AsyncImage(
-                            model = it.uri,
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
+                        ScreenshotImage(
+                            screenshot = it,
+                            size = PreviewSize.Medium,
                             modifier = Modifier
                                 .width(imageWidth)
                                 .aspectRatio(3f / 4f)

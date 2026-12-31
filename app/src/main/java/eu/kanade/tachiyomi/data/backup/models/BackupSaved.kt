@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.data.backup.models
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.protobuf.ProtoNumber
 import mihon.domain.saved.model.BookmarkTarget
+import mihon.domain.saved.model.ImageEdit
 import mihon.domain.saved.model.PagePosition
 import mihon.domain.saved.model.SavedData
 import tachiyomi.domain.backup.model.RestoredBookmark
@@ -63,11 +64,17 @@ data class BackupImage(
     @ProtoNumber(2) val chapterNumber: Double,
     @ProtoNumber(3) val page: Int? = null,
     @ProtoNumber(4) val pageOffset: Float = 0f,
+    @ProtoNumber(5) val cropLeft: Float = 0f,
+    @ProtoNumber(6) val cropTop: Float = 0f,
+    @ProtoNumber(7) val cropRight: Float = 1f,
+    @ProtoNumber(8) val cropBottom: Float = 1f,
+    @ProtoNumber(9) val isFlipped: Boolean = false,
 ) {
     fun toRestoredImage() = RestoredImage(
         fileName = fileName,
         chapterNumber = chapterNumber,
         position = page?.let { PagePosition(it, pageOffset) },
+        edit = ImageEdit(cropLeft, cropTop, cropRight, cropBottom, isFlipped),
     )
 }
 
@@ -77,6 +84,16 @@ fun SavedData.toBackupSaved() = BackupSaved(
     },
     notes = notes.map { (chapterNumber, text) -> BackupChapterNote(chapterNumber, text) },
     images = screenshots.values.flatten().sortedBy { it.id }.map {
-        BackupImage(it.fileName, it.chapterNumber, it.position?.page, it.position?.offset ?: 0f)
+        BackupImage(
+            fileName = it.fileName,
+            chapterNumber = it.chapterNumber,
+            page = it.position?.page,
+            pageOffset = it.position?.offset ?: 0f,
+            cropLeft = it.edit.left,
+            cropTop = it.edit.top,
+            cropRight = it.edit.right,
+            cropBottom = it.edit.bottom,
+            isFlipped = it.edit.isFlipped,
+        )
     },
 )

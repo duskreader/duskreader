@@ -179,4 +179,24 @@
         <item quantity="one">Remove %d bookmark?</item>
         <item quantity="other">Remove %d bookmarks?</item>
     </plurals>
+
+    <plurals name="images_count">
+        <item quantity="one">%d image</item>
+        <item quantity="other">%d images</item>
+    </plurals>
+
+    <plurals name="images_add">
+        <item quantity="one">Add %d image</item>
+        <item quantity="other">Add %d images</item>
+    </plurals>
+
+    <plurals name="images_added">
+        <item quantity="one">%d image added</item>
+        <item quantity="other">%d images added</item>
+    </plurals>
+
+    <plurals name="images_not_added">
+        <item quantity="one">%d image couldn\'t be read</item>
+        <item quantity="other">%d images couldn\'t be read</item>
+    </plurals>
 </resources>

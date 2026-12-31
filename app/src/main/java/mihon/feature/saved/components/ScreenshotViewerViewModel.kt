@@ -1,6 +1,7 @@
 package mihon.feature.saved.components
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
@@ -27,10 +28,15 @@ import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
 import mihon.domain.saved.interactor.EditChapterMemory
 import mihon.domain.saved.model.ChapterScreenshot
+import mihon.domain.saved.model.ImageEdit
+import mihon.feature.saved.image.SavedImageDecoder
+import tachiyomi.core.common.util.system.ImageUtil
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.i18n.MR
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 
 @Inject
 @ViewModelKey
@@ -83,17 +89,38 @@ class ScreenshotViewerViewModel(
         appScope.launch { editChapterMemory.deleteScreenshot(screenshot) }
     }
 
+    fun edit(screenshot: ChapterScreenshot, edit: ImageEdit) {
+        appScope.launch { editChapterMemory.setImageEdit(screenshot.id, edit) }
+    }
+
+    /** The file as it is, unless the user edited the image. */
+    private fun open(context: Context, screenshot: ChapterScreenshot): InputStream {
+        val uri = screenshot.uri!!.toUri()
+        fun openFile() = context.contentResolver.openInputStream(uri)!!
+        if (screenshot.edit == ImageEdit.None) return openFile()
+
+        val isJpeg = openFile().use { ImageUtil.findImageType(it) } == ImageUtil.ImageType.JPEG
+        val format = if (isJpeg) Bitmap.CompressFormat.JPEG else Bitmap.CompressFormat.PNG
+        val bitmap = SavedImageDecoder.open(context, uri, screenshot.edit).use { it.decode() }
+        val output = ByteArrayOutputStream()
+        check(bitmap.compress(format, 95, output))
+        bitmap.recycle()
+        return output.toByteArray().inputStream()
+    }
+
     private suspend fun copy(
         context: Context,
         screenshot: ChapterScreenshot,
         location: Location,
     ): Uri? = withContext(Dispatchers.IO) {
         try {
-            val chapter = formatChapterNumber(screenshot.chapterNumber)
+            val chapter = formatChapterNumber(screenshot.chapterNumber).takeIf { screenshot.hasChapter }
+            // The saver opens it more than once
+            val image = open(context, screenshot).use { it.readBytes() }
             imageSaver.save(
                 Image.Page(
-                    inputStream = { context.contentResolver.openInputStream(screenshot.uri!!.toUri())!! },
-                    name = "${getTitle(screenshot.mangaId)} - $chapter - ${screenshot.id}",
+                    inputStream = { image.inputStream() },
+                    name = listOfNotNull(getTitle(screenshot.mangaId), chapter, screenshot.id).joinToString(" - "),
                     location = location,
                 ),
             )

@@ -28,6 +28,7 @@ import mihon.domain.pornhwadb.model.SeriesDetails
 import mihon.domain.pornhwadb.model.SeriesScene
 import mihon.domain.saved.model.BookmarkTarget
 import mihon.domain.saved.model.ChapterScreenshot
+import mihon.domain.saved.model.ImageEdit
 import mihon.domain.saved.model.PagePosition
 import mihon.domain.saved.model.SavedData
 import okio.Buffer
@@ -173,8 +174,8 @@ class BackupStreamTest {
         )
         restored.saved!!.notes shouldBe listOf(BackupChapterNote(1.5, "Read again"))
         restored.saved!!.images.map { it.toRestoredImage() } shouldBe listOf(
-            RestoredImage("a.jpg", 1.5, PagePosition(0, 0f)),
-            RestoredImage("b.png", 2.0, null),
+            RestoredImage("a.jpg", 1.5, PagePosition(0, 0f), ImageEdit.None),
+            RestoredImage("b.png", 2.0, null, IMAGE_EDIT),
         )
         restored.seriesDetails!!.toSeriesDetails() shouldBe seriesDetails
     }
@@ -214,7 +215,7 @@ class BackupStreamTest {
         notes = mapOf(1.5 to "Read again"),
         screenshots = mapOf(
             1.5 to listOf(ChapterScreenshot(1, 1, 1.5, "a.jpg", position = PagePosition(0, 0f))),
-            2.0 to listOf(ChapterScreenshot(2, 1, 2.0, "b.png")),
+            2.0 to listOf(ChapterScreenshot(2, 1, 2.0, "b.png", edit = IMAGE_EDIT)),
         ),
     )
 
@@ -284,3 +285,5 @@ class BackupStreamTest {
         backupCollections = listOf(BackupCollection("Best", listOf(BackupCollectionItem(1L, "/manga/1", 1.5, 7)))),
     )
 }
+
+private val IMAGE_EDIT = ImageEdit(left = 0.25f, top = 0f, right = 1f, bottom = 0.5f, isFlipped = true)

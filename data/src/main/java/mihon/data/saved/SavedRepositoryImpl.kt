@@ -12,6 +12,7 @@ import mihon.domain.saved.model.BookmarkTarget
 import mihon.domain.saved.model.BookmarkType
 import mihon.domain.saved.model.ChapterScreenshot
 import mihon.domain.saved.model.EntryNote
+import mihon.domain.saved.model.ImageEdit
 import mihon.domain.saved.model.PagePosition
 import mihon.domain.saved.model.SavedChapter
 import mihon.domain.saved.model.SavedData
@@ -38,13 +39,32 @@ class SavedRepositoryImpl(
             .subscribeToList()
         val notes = database.savedQueries.getNotes(::Triple).subscribeToList()
         val screenshots = database.savedQueries
-            .getScreenshots { id, mangaId, chapterNumber, fileName, page, pageOffset ->
+            .getScreenshots {
+                    id,
+                    mangaId,
+                    chapterNumber,
+                    fileName,
+                    page,
+                    pageOffset,
+                    cropLeft,
+                    cropTop,
+                    cropRight,
+                    cropBottom,
+                    isFlipped,
+                ->
                 ChapterScreenshot(
                     id = id,
                     mangaId = mangaId,
                     chapterNumber = chapterNumber,
                     fileName = fileName,
                     position = page?.let { PagePosition(it.toInt(), pageOffset?.toFloat() ?: 0f) },
+                    edit = ImageEdit(
+                        left = cropLeft.toFloat(),
+                        top = cropTop.toFloat(),
+                        right = cropRight.toFloat(),
+                        bottom = cropBottom.toFloat(),
+                        isFlipped = isFlipped,
+                    ),
                 )
             }
             .subscribeToList()
@@ -58,7 +78,7 @@ class SavedRepositoryImpl(
             val bookmarksByManga = allBookmarks.groupBy { (target, _) -> target.mangaId }
             val notesByManga = allNotes.groupBy { (mangaId, _, _) -> mangaId }
             val screenshotsByManga = allScreenshots
-                .map { it.copy(uri = files[it.fileName]?.uri?.toString()) }
+                .map { it.copy(uri = files[it.fileName]?.toString()) }
                 .groupBy { it.mangaId }
             (bookmarksByManga.keys + notesByManga.keys + screenshotsByManga.keys).associateWith { mangaId ->
                 SavedData(
@@ -166,22 +186,36 @@ class SavedRepositoryImpl(
         position: PagePosition?,
     ): ChapterScreenshot {
         val fileName = imageStore.add(image)
-        val id = database.savedQueries
-            .insertScreenshot(
-                mangaId = mangaId,
-                chapterNumber = chapterNumber,
-                fileName = fileName,
-                page = position?.page?.toLong(),
-                pageOffset = position?.offset?.toDouble(),
-            )
-            .awaitAsOne()
+        // Outside of a transaction, what listens to the images is told of the new one before it's there
+        val id = database.transactionWithResult {
+            database.savedQueries
+                .insertScreenshot(
+                    mangaId = mangaId,
+                    chapterNumber = chapterNumber,
+                    fileName = fileName,
+                    page = position?.page?.toLong(),
+                    pageOffset = position?.offset?.toDouble(),
+                )
+                .awaitAsOne()
+        }
         return ChapterScreenshot(
             id = id,
             mangaId = mangaId,
             chapterNumber = chapterNumber,
             fileName = fileName,
-            uri = imageStore.files.value[fileName]?.uri?.toString(),
+            uri = imageStore.files.value[fileName]?.toString(),
             position = position,
+        )
+    }
+
+    override suspend fun setImageEdit(screenshotId: Long, edit: ImageEdit) {
+        database.savedQueries.setImageEdit(
+            cropLeft = edit.left.toDouble(),
+            cropTop = edit.top.toDouble(),
+            cropRight = edit.right.toDouble(),
+            cropBottom = edit.bottom.toDouble(),
+            isFlipped = edit.isFlipped,
+            id = screenshotId,
         )
     }
 

@@ -20,6 +20,11 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - See all saved images in one place, or those of an entry in its Images tab, full screen, and go back to the exact page they were taken from.
 - Save a panel to a chapter's images while reading, even if it runs on over several pages, or a whole page or the whole screen.
 - Add images from the device to the chapter you are reading.
+- Add as many images as you like to a series at once, or a whole folder of them. The chapter and page are optional.
+- Pinch your saved images with two fingers to make them larger or smaller.
+- See saved images as one album for each series, or pick the series to show, with search, pins and categories.
+- Choose whether saved images show their title, chapter, both or neither.
+- Crop and flip a saved image, trim its borders, and bring the original back at any time.
 - Group bookmarked chapters and scenes from any series into collections, in your own order.
 - Choose portrait shapes and switch characters, chapters, scenes and saved items between lists and grids.
 - Rate a series, favorite it and read its reviews from an entry.

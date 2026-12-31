@@ -4,13 +4,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -85,6 +85,7 @@ import mihon.domain.saved.model.ChapterScreenshot
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Book
 import mihon.icons.materialsymbols.rounded.Close
+import mihon.icons.materialsymbols.rounded.Crop
 import mihon.icons.materialsymbols.rounded.Delete
 import mihon.icons.materialsymbols.rounded.Save
 import mihon.icons.materialsymbols.rounded.Share
@@ -94,6 +95,7 @@ import kotlin.math.abs
 import kotlin.math.max
 
 private val BarColor = Color.Black.copy(alpha = 0.6f)
+private val EditorSpring = spring<Float>(Spring.DampingRatioNoBouncy, Spring.StiffnessMediumLow)
 
 /**
  * Shows [screenshots] full screen. The open one grows out of its slot, and goes back into it when it is dragged up or
@@ -107,8 +109,9 @@ fun ScreenshotViewer(
     onDismissRequest: () -> Unit,
 ) {
     var isClosing by remember { mutableStateOf(false) }
+    var isEditing by rememberSaveable { mutableStateOf(false) }
     Dialog(
-        onDismissRequest = { isClosing = true },
+        onDismissRequest = { if (isEditing) isEditing = false else isClosing = true },
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         val context = LocalContext.current
@@ -129,6 +132,7 @@ fun ScreenshotViewer(
         LaunchedEffect(Unit) {
             if (hasOpened) return@LaunchedEffect
             transition.slot = slots.getBounds(initialId)
+            transition.slotCorner = slots.corner
             slots.openId = initialId
             // Composing the window takes longer than a frame, which would be cut from the animation
             repeat(2) { withFrameNanos {} }
@@ -192,7 +196,7 @@ fun ScreenshotViewer(
             }
 
             AnimatedVisibility(
-                visible = showBars,
+                visible = showBars && !isEditing,
                 enter = fadeIn(),
                 exit = fadeOut(),
                 modifier = Modifier.align(Alignment.TopCenter),
@@ -208,7 +212,7 @@ fun ScreenshotViewer(
                 )
             }
             AnimatedVisibility(
-                visible = showBars,
+                visible = showBars && !isEditing,
                 enter = fadeIn(),
                 exit = fadeOut(),
                 modifier = Modifier.align(Alignment.BottomCenter),
@@ -217,7 +221,8 @@ fun ScreenshotViewer(
                     ActivityResultContracts.RequestPermission(),
                 ) { isGranted -> if (isGranted) viewModel.save(context, current) }
                 BottomBar(
-                    onOpenChapter = { viewModel.openChapter(context, current) },
+                    onOpenChapter = if (current.hasChapter) ({ viewModel.openChapter(context, current) }) else null,
+                    onEdit = { isEditing = true },
                     onShare = { viewModel.share(context, current) },
                     onSave = {
                         if (context.hasLegacyStoragePermission()) {
@@ -227,6 +232,21 @@ fun ScreenshotViewer(
                         }
                     },
                     onDelete = { showDeleteDialog = true },
+                )
+            }
+
+            AnimatedVisibility(
+                visible = isEditing,
+                enter = fadeIn(EditorSpring) + scaleIn(EditorSpring, initialScale = 0.94f),
+                exit = fadeOut(EditorSpring) + scaleOut(EditorSpring, targetScale = 0.94f),
+            ) {
+                ImageEditor(
+                    screenshot = current,
+                    onSave = {
+                        viewModel.edit(current, it)
+                        isEditing = false
+                    },
+                    onClose = { isEditing = false },
                 )
             }
         }
@@ -260,6 +280,7 @@ fun ScreenshotViewer(
 private fun getTitle(screenshot: ChapterScreenshot, viewModel: ScreenshotViewerViewModel): String {
     var title by remember { mutableStateOf("") }
     LaunchedEffect(screenshot.mangaId) { title = viewModel.getTitle(screenshot.mangaId) }
+    if (!screenshot.hasChapter) return title
     val chapter = formatChapterNumber(screenshot.chapterNumber)
     val position = screenshot.position ?: return stringResource(MR.strings.image_title, title, chapter)
     return stringResource(MR.strings.image_title_page, title, chapter, position.page + 1)
@@ -332,7 +353,8 @@ private fun TopBar(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BottomBar(
-    onOpenChapter: () -> Unit,
+    onOpenChapter: (() -> Unit)?,
+    onEdit: () -> Unit,
     onShare: () -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
@@ -345,10 +367,17 @@ private fun BottomBar(
             .padding(8.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
+        if (onOpenChapter != null) {
+            BarButton(
+                title = stringResource(MR.strings.image_open_chapter),
+                icon = MaterialSymbols.Rounded.Book,
+                onClick = onOpenChapter,
+            )
+        }
         BarButton(
-            title = stringResource(MR.strings.image_open_chapter),
-            icon = MaterialSymbols.Rounded.Book,
-            onClick = onOpenChapter,
+            title = stringResource(MR.strings.action_edit),
+            icon = MaterialSymbols.Rounded.Crop,
+            onClick = onEdit,
         )
         BarButton(
             title = stringResource(MR.strings.action_share),
@@ -377,7 +406,7 @@ private fun BarButton(
     Column(
         modifier = Modifier
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -402,11 +431,12 @@ private class SlotTransition(isOpen: Boolean) {
 
     /** On the screen, or null when the image isn't in sight there. It fades then. */
     var slot by mutableStateOf<Rect?>(null)
+    var slotCorner by mutableStateOf(0.dp)
 
     val backgroundAlpha: Float
         get() {
             val dragged = if (viewSize.height > 0) abs(drag.value.y) / (viewSize.height * 0.6f) else 0f
-            return progress.value * (1f - dragged).coerceIn(0f, 1f)
+            return (progress.value * (1f - dragged)).coerceIn(0f, 1f)
         }
 
     fun setView(position: Offset, size: Size) {
@@ -415,11 +445,12 @@ private class SlotTransition(isOpen: Boolean) {
     }
 
     suspend fun open() {
-        progress.animateTo(1f, tween(DURATION, easing = Easing))
+        progress.animateTo(1f, spring(dampingRatio = 0.86f, stiffness = 260f))
     }
 
     suspend fun close() {
-        progress.animateTo(0f, tween(DURATION, easing = Easing))
+        // Without a bounce, which would make the image smaller than its slot
+        progress.animateTo(0f, spring(Spring.DampingRatioNoBouncy, stiffness = 320f))
     }
 
     suspend fun drag(change: Offset) = drag.snapTo(drag.value + change)
@@ -456,7 +487,7 @@ private class SlotTransition(isOpen: Boolean) {
         val slotOffset = slotBounds.center - viewPosition - viewSize.center
         val newScale = lerp(slotScale, draggedScale, fraction)
         val visible = lerp(slotBounds.size / slotScale, image, fraction)
-        val corner = lerp(8.dp.toPx() / slotScale, 0f, fraction)
+        val corner = lerp(slotCorner.toPx() / slotScale, 0f, fraction).coerceAtLeast(0f)
         scaleX = newScale
         scaleY = newScale
         val offset = lerp(slotOffset, drag.value, fraction)
@@ -467,10 +498,5 @@ private class SlotTransition(isOpen: Boolean) {
             val bounds = Rect(size.center - visible.center, visible)
             addRoundRect(RoundRect(bounds, CornerRadius(corner)))
         }
-    }
-
-    private companion object {
-        const val DURATION = 420
-        val Easing = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
     }
 }

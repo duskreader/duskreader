@@ -5,6 +5,7 @@ import mihon.domain.saved.model.BookmarkTarget
 import mihon.domain.saved.model.BookmarkType
 import mihon.domain.saved.model.ChapterScreenshot
 import mihon.domain.saved.model.EntryNote
+import mihon.domain.saved.model.ImageEdit
 import mihon.domain.saved.model.PagePosition
 import mihon.domain.saved.model.SavedChapter
 import mihon.domain.saved.model.SavedData
@@ -37,6 +38,8 @@ interface SavedRepository {
         image: InputStream,
         position: PagePosition?,
     ): ChapterScreenshot
+
+    suspend fun setImageEdit(screenshotId: Long, edit: ImageEdit)
 
     suspend fun deleteScreenshot(screenshot: ChapterScreenshot)
 }

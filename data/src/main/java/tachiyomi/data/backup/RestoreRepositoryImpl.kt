@@ -354,6 +354,11 @@ class RestoreRepositoryImpl(
                 fileName = image.fileName,
                 page = image.position?.page?.toLong(),
                 pageOffset = image.position?.offset?.toDouble(),
+                cropLeft = image.edit.left.toDouble(),
+                cropTop = image.edit.top.toDouble(),
+                cropRight = image.edit.right.toDouble(),
+                cropBottom = image.edit.bottom.toDouble(),
+                isFlipped = image.edit.isFlipped,
             )
         }
     }

@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -117,7 +116,10 @@ import mihon.domain.pornhwadb.model.SeriesCharacter
 import mihon.domain.pornhwadb.model.SeriesDetails
 import mihon.domain.saved.model.ChapterScreenshot
 import mihon.feature.images.ScreenshotGrid
+import mihon.feature.images.rememberImageRowsState
+import mihon.feature.images.rememberZoomGridState
 import mihon.feature.images.screenshotRows
+import mihon.feature.images.zoomImageRows
 import mihon.feature.saved.SavedItemChapter
 import mihon.feature.saved.SavedUi
 import mihon.feature.saved.components.SavedButtons
@@ -378,7 +380,7 @@ private fun MangaScreenSmallImpl(
     onInvertSelection: () -> Unit,
 ) {
     val screenshots = rememberScreenshots(saved)
-    val screenshotSlots = remember { ScreenshotSlots() }
+    val screenshotSlots = remember { ScreenshotSlots(corner = 0.dp) }
     var openedScreenshotId by rememberSaveable { mutableStateOf<Long?>(null) }
     openedScreenshotId?.let {
         ScreenshotViewer(
@@ -399,6 +401,10 @@ private fun MangaScreenSmallImpl(
     val sceneGrid by preferences.sceneGrid.collectAsState()
     val savedGrid by preferences.savedGrid.collectAsState()
     val chapterListState = rememberLazyListState()
+    val imagePreferences = LocalContext.current.appGraph.imagePreferences
+    val imageText by imagePreferences.text.collectAsState()
+    val imageRowsState =
+        rememberImageRowsState(chapterListState, remember { imagePreferences.size(isLandscape = false) })
 
     val (chapters, listItem, isAnySelected) = remember(state) {
         Triple(
@@ -496,7 +502,9 @@ private fun MangaScreenSmallImpl(
                 endContentPadding = contentPadding.calculateEndPadding(layoutDirection),
             ) {
                 LazyColumn(
-                    modifier = Modifier.fillMaxHeight(),
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .zoomImageRows(imageRowsState, enabled = selectedTab == MangaTab.Images),
                     state = chapterListState,
                     contentPadding = PaddingValues(
                         start = contentPadding.calculateStartPadding(layoutDirection),
@@ -604,7 +612,13 @@ private fun MangaScreenSmallImpl(
                         if (screenshots.isEmpty()) {
                             item { Text(stringResource(MR.strings.images_empty), Modifier.padding(16.dp)) }
                         }
-                        screenshotRows(screenshots, screenshotSlots, onClick = { openedScreenshotId = it })
+                        screenshotRows(
+                            screenshots = screenshots,
+                            slots = screenshotSlots,
+                            state = imageRowsState,
+                            text = imageText,
+                            onClick = { openedScreenshotId = it },
+                        )
                         return@LazyColumn
                     }
                     if (selectedTab == MangaTab.Similar && seriesDetails != null) {
@@ -762,7 +776,7 @@ fun MangaScreenLargeImpl(
     val chapterListState = rememberLazyListState()
     val sceneListState = rememberLazyListState()
     val similarListState = rememberLazyListState()
-    val imagesGridState = rememberLazyGridState()
+    val imagesGridState = rememberZoomGridState()
     val screenshots = rememberScreenshots(saved)
     val savedListState = rememberLazyListState()
     var selectedTab by rememberSaveable { mutableStateOf(MangaTab.Chapters) }
