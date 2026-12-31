@@ -74,6 +74,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Match Komga, Kavita and Suwayomi enhanced trackers to their sources by source ID instead of class name ([@AwkwardPeak7](https://github.com/AwkwardPeak7)) ([#4419](https://github.com/mihonapp/mihon/pull/4419))
 - Use Material3 ModalBottomSheet instead of a vendored one for phones in AdaptiveSheet ([@AntsyLich](https://github.com/AntsyLich))
   - Fix delay when opening the tracker sheet ([@AntsyLich](https://github.com/AntsyLich))
+- Saved images are kept in the `images` folder of your storage location, so they stay when you uninstall the app. The ones you already have are moved there.
 
 ### Improved
 - Read full descriptions, character names and saved notes, with series descriptions open by default.

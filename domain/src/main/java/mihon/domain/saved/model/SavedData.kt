@@ -64,7 +64,9 @@ data class ChapterScreenshot(
     val id: Long,
     val mangaId: Long,
     val chapterNumber: Double,
-    val path: String,
+    val fileName: String,
+    /** Null while the file isn't found. */
+    val uri: String? = null,
     /** Where it was taken, or null when the user added the image. */
     val position: PagePosition? = null,
 )

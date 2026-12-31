@@ -33,7 +33,6 @@ import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Image
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
-import java.io.File
 
 /**
  * Where the thumbnails are, so that a [ScreenshotViewer] can open and close from them.
@@ -74,7 +73,7 @@ fun ScreenshotThumbnail(
         onDispose { slots.remove(screenshot.id) }
     }
     val context = LocalContext.current
-    var isMissing by remember(screenshot.path) { mutableStateOf(false) }
+    var isMissing by remember(screenshot.uri) { mutableStateOf(false) }
     Box(
         modifier = modifier
             .aspectRatio(3f / 4f)
@@ -93,9 +92,9 @@ fun ScreenshotThumbnail(
             )
         }
         AsyncImage(
-            model = remember(screenshot.path) {
+            model = remember(screenshot.uri) {
                 ImageRequest.Builder(context)
-                    .data(File(screenshot.path))
+                    .data(screenshot.uri)
                     .memoryCacheKey(screenshot.thumbnailKey)
                     .build()
             },
@@ -111,4 +110,4 @@ fun ScreenshotThumbnail(
 }
 
 /** The viewer shows the thumbnail until the whole image is loaded. */
-internal val ChapterScreenshot.thumbnailKey get() = "thumbnail:$path"
+internal val ChapterScreenshot.thumbnailKey get() = "thumbnail:$fileName"

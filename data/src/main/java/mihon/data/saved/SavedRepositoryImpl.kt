@@ -1,16 +1,13 @@
 package mihon.data.saved
 
-import android.content.Context
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOne
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.withContext
 import mihon.domain.saved.model.BookmarkTarget
 import mihon.domain.saved.model.BookmarkType
 import mihon.domain.saved.model.ChapterScreenshot
@@ -23,19 +20,15 @@ import tachiyomi.data.Database
 import tachiyomi.data.subscribeToList
 import tachiyomi.domain.chapter.model.toChapterNumber
 import tachiyomi.domain.manga.model.MangaCover
-import java.io.File
 import java.io.InputStream
-import java.util.UUID
 
 @Inject
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
 class SavedRepositoryImpl(
-    context: Context,
     private val database: Database,
+    private val imageStore: SavedImageStore,
 ) : SavedRepository {
-
-    private val screenshotsDir = File(context.filesDir, "chapter_screenshots")
 
     override fun getAllAsFlow(): Flow<Map<Long, SavedData>> {
         val bookmarks = database.savedQueries
@@ -50,16 +43,23 @@ class SavedRepositoryImpl(
                     id = id,
                     mangaId = mangaId,
                     chapterNumber = chapterNumber,
-                    path = File(screenshotsDir, fileName).path,
+                    fileName = fileName,
                     position = page?.let { PagePosition(it.toInt(), pageOffset?.toFloat() ?: 0f) },
                 )
             }
             .subscribeToList()
 
-        return combine(bookmarks, notes, screenshots) { allBookmarks, allNotes, allScreenshots ->
+        return combine(bookmarks, notes, screenshots, imageStore.files) {
+                allBookmarks,
+                allNotes,
+                allScreenshots,
+                files,
+            ->
             val bookmarksByManga = allBookmarks.groupBy { (target, _) -> target.mangaId }
             val notesByManga = allNotes.groupBy { (mangaId, _, _) -> mangaId }
-            val screenshotsByManga = allScreenshots.groupBy { it.mangaId }
+            val screenshotsByManga = allScreenshots
+                .map { it.copy(uri = files[it.fileName]?.uri?.toString()) }
+                .groupBy { it.mangaId }
             (bookmarksByManga.keys + notesByManga.keys + screenshotsByManga.keys).associateWith { mangaId ->
                 SavedData(
                     bookmarks = bookmarksByManga[mangaId].orEmpty()
@@ -165,30 +165,28 @@ class SavedRepositoryImpl(
         image: InputStream,
         position: PagePosition?,
     ): ChapterScreenshot {
-        val file = File(screenshotsDir, UUID.randomUUID().toString())
-        withContext(Dispatchers.IO) {
-            screenshotsDir.mkdirs()
-            try {
-                file.outputStream().use { image.copyTo(it) }
-            } catch (e: Exception) {
-                file.delete()
-                throw e
-            }
-        }
+        val fileName = imageStore.add(image)
         val id = database.savedQueries
             .insertScreenshot(
                 mangaId = mangaId,
                 chapterNumber = chapterNumber,
-                fileName = file.name,
+                fileName = fileName,
                 page = position?.page?.toLong(),
                 pageOffset = position?.offset?.toDouble(),
             )
             .awaitAsOne()
-        return ChapterScreenshot(id, mangaId, chapterNumber, file.path, position)
+        return ChapterScreenshot(
+            id = id,
+            mangaId = mangaId,
+            chapterNumber = chapterNumber,
+            fileName = fileName,
+            uri = imageStore.files.value[fileName]?.uri?.toString(),
+            position = position,
+        )
     }
 
     override suspend fun deleteScreenshot(screenshot: ChapterScreenshot) {
         database.savedQueries.deleteScreenshot(screenshot.id)
-        withContext(Dispatchers.IO) { File(screenshot.path).delete() }
+        imageStore.delete(screenshot.fileName)
     }
 }

@@ -42,7 +42,6 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.secondaryItemAlpha
-import java.io.File
 
 /** These stand in for a bookmark type in the filter. */
 private const val FILTER_IMAGES = -1L
@@ -168,7 +167,7 @@ private fun SavedRow(
         val screenshot = item.getScreenshots(saved.data).firstOrNull()
         if (grid && screenshot != null) {
             AsyncImage(
-                model = File(screenshot.path),
+                model = screenshot.uri,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxWidth().height(96.dp),
@@ -185,7 +184,7 @@ private fun SavedRow(
             if (selected != null) Checkbox(checked = selected, onCheckedChange = null)
             if (!grid && screenshot != null) {
                 AsyncImage(
-                    model = File(screenshot.path),
+                    model = screenshot.uri,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier

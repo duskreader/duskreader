@@ -52,6 +52,9 @@ class StorageManager(
                     parent.createDirectory(DOWNLOADS_PATH).also {
                         DiskUtil.createNoMediaFile(it, context)
                     }
+                    parent.createDirectory(IMAGES_PATH).also {
+                        DiskUtil.createNoMediaFile(it, context)
+                    }
                 }
                 _changes.send(Unit)
             }
@@ -75,6 +78,10 @@ class StorageManager(
         return getChildDirectory(LOCAL_SOURCE_PATH)
     }
 
+    fun getImagesDirectory(): UniFile? {
+        return getChildDirectory(IMAGES_PATH)
+    }
+
     private fun getChildDirectory(name: String): UniFile? {
         val parent = baseDir ?: return null
         childDirectories[name]
@@ -87,3 +94,4 @@ class StorageManager(
 private const val AUTOMATIC_BACKUPS_PATH = "autobackup"
 private const val DOWNLOADS_PATH = "downloads"
 private const val LOCAL_SOURCE_PATH = "local"
+private const val IMAGES_PATH = "images"

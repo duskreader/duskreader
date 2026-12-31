@@ -2,6 +2,7 @@ package mihon.feature.saved.components
 
 import android.content.Context
 import android.net.Uri
+import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.zacsweers.metro.AppScope
@@ -30,7 +31,6 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.i18n.MR
-import java.io.File
 
 @Inject
 @ViewModelKey
@@ -62,7 +62,7 @@ class ScreenshotViewerViewModel(
 
     fun share(context: Context, screenshot: ChapterScreenshot) {
         viewModelScope.launch {
-            val uri = copy(screenshot, Location.Cache)
+            val uri = copy(context, screenshot, Location.Cache)
             if (uri == null) {
                 context.toast(MR.strings.image_missing)
             } else {
@@ -74,7 +74,7 @@ class ScreenshotViewerViewModel(
     /** Saves [screenshot] to the pictures of the device. */
     fun save(context: Context, screenshot: ChapterScreenshot) {
         viewModelScope.launch {
-            val uri = copy(screenshot, Location.Pictures.create())
+            val uri = copy(context, screenshot, Location.Pictures.create())
             context.toast(if (uri == null) MR.strings.error_saving_picture else MR.strings.picture_saved)
         }
     }
@@ -83,12 +83,16 @@ class ScreenshotViewerViewModel(
         appScope.launch { editChapterMemory.deleteScreenshot(screenshot) }
     }
 
-    private suspend fun copy(screenshot: ChapterScreenshot, location: Location): Uri? = withContext(Dispatchers.IO) {
+    private suspend fun copy(
+        context: Context,
+        screenshot: ChapterScreenshot,
+        location: Location,
+    ): Uri? = withContext(Dispatchers.IO) {
         try {
             val chapter = formatChapterNumber(screenshot.chapterNumber)
             imageSaver.save(
                 Image.Page(
-                    inputStream = { File(screenshot.path).inputStream() },
+                    inputStream = { context.contentResolver.openInputStream(screenshot.uri!!.toUri())!! },
                     name = "${getTitle(screenshot.mangaId)} - $chapter - ${screenshot.id}",
                     location = location,
                 ),

@@ -1,7 +1,9 @@
 package mihon.feature.saved.components
 
+import android.content.Context
 import android.graphics.Rect
 import android.media.ExifInterface
+import android.net.Uri
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -40,6 +42,7 @@ import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.toSize
+import androidx.core.net.toUri
 import ca.mpreg.imagedecoder.ImageDecoder
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
@@ -56,7 +59,6 @@ import mihon.domain.saved.model.ChapterScreenshot
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
-import java.io.File
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -86,8 +88,8 @@ fun ZoomableImage(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val state = remember(screenshot.path) { ZoomState() }
-    var isMissing by remember(screenshot.path) { mutableStateOf(false) }
+    val state = remember(screenshot.uri) { ZoomState() }
+    var isMissing by remember(screenshot.uri) { mutableStateOf(false) }
     val currentOnImageSize by rememberUpdatedState(onImageSize)
     val currentOnTap by rememberUpdatedState(onTap)
     val currentOnDrag by rememberUpdatedState(onDrag)
@@ -107,7 +109,7 @@ fun ZoomableImage(
                 return@collectLatest
             }
             delay(DETAIL_DELAY)
-            state.detail = decodeDetail(File(screenshot.path), region, state)
+            state.detail = screenshot.uri?.let { decodeDetail(context, it.toUri(), region, state) }
         }
     }
 
@@ -171,9 +173,9 @@ fun ZoomableImage(
         contentAlignment = Alignment.Center,
     ) {
         AsyncImage(
-            model = remember(screenshot.path) {
+            model = remember(screenshot.uri) {
                 ImageRequest.Builder(context)
-                    .data(File(screenshot.path))
+                    .data(screenshot.uri)
                     .placeholderMemoryCacheKey(screenshot.thumbnailKey)
                     .crossfade(false)
                     .build()
@@ -274,13 +276,18 @@ private class ZoomState {
     }
 }
 
-private suspend fun decodeDetail(file: File, region: Region, state: ZoomState): Detail? = withContext(Dispatchers.IO) {
+private suspend fun decodeDetail(
+    context: Context,
+    uri: Uri,
+    region: Region,
+    state: ZoomState,
+): Detail? = withContext(Dispatchers.IO) {
     try {
-        val orientation = ExifInterface(file.path)
+        val orientation = context.contentResolver.openInputStream(uri)!!.use { ExifInterface(it) }
             .getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
         // The decoder doesn't turn photos the right way up
         if (orientation > ExifInterface.ORIENTATION_NORMAL) return@withContext null
-        file.inputStream().use { ImageDecoder.open(it) }.use { decoder ->
+        context.contentResolver.openInputStream(uri)!!.use { ImageDecoder.open(it) }.use { decoder ->
             if (decoder.width <= state.imageSize.width) return@withContext null
             val bounds = Rect(
                 (region.left * decoder.width).toInt(),

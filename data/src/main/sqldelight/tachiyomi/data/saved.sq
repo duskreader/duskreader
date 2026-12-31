@@ -105,6 +105,15 @@ INSERT INTO chapter_screenshot(manga_id, chapter_number, file_name, page, page_o
 VALUES (:mangaId, :chapterNumber, :fileName, :page, :pageOffset)
 RETURNING id;
 
+getScreenshotFileNames:
+SELECT file_name
+FROM chapter_screenshot;
+
+renameScreenshots:
+UPDATE chapter_screenshot
+SET file_name = :newName
+WHERE file_name = :oldName;
+
 deleteScreenshot:
 DELETE FROM chapter_screenshot
 WHERE id = :id;

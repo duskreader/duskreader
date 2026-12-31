@@ -56,7 +56,6 @@ import mihon.icons.materialsymbols.roundedfilled.Favorite
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
 import tachiyomi.presentation.core.i18n.stringResource
-import java.io.File
 
 private const val MAX_PEEK_SCREENSHOTS = 6
 private const val PEEK_COLUMNS = 3
@@ -240,7 +239,7 @@ private fun ScreenshotsPeek(screenshots: List<ChapterScreenshot>) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     row.forEach {
                         AsyncImage(
-                            model = File(it.path),
+                            model = it.uri,
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
