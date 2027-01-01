@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -30,6 +32,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -135,7 +138,10 @@ fun FindSeriesButton(
     }
 }
 
-/** @param width of the list, which decides how many characters fit in a row. */
+/**
+ * @param width of the list, which decides how many characters fit in a row.
+ * @param swipeRow whether the characters are in a row to swipe through while not [expanded], instead of hidden.
+ */
 fun LazyListScope.seriesCharacters(
     details: SeriesDetails,
     width: Dp,
@@ -147,19 +153,37 @@ fun LazyListScope.seriesCharacters(
     onCreditClick: () -> Unit,
     onChangeMatchClick: () -> Unit,
     selectedCharacterId: Long? = null,
+    swipeRow: Boolean = false,
 ) {
     val characters = details.characters
     // The colours are for the lines of the scenes in the chapter list
     val hasScenes = details.scenes.isNotEmpty()
     if (characters.isNotEmpty()) {
         item(key = "characters-header", contentType = "characters-header") {
-            CharactersHeader(count = characters.size, expanded = expanded, onExpandedChange = onExpandedChange)
+            CharactersHeader(
+                count = characters.size,
+                expanded = expanded,
+                onExpandedChange = onExpandedChange,
+                showSeeAll = swipeRow,
+            )
+        }
+    }
+    if (!expanded && swipeRow && characters.isNotEmpty()) {
+        item(key = "characters-swipe-row", contentType = "characters-swipe-row") {
+            CharacterSwipeRow(
+                characters = characters,
+                showColors = hasScenes,
+                selectedId = selectedCharacterId,
+                onCharacterClick = onCharacterClick,
+                modifier = Modifier.animateItem(),
+            )
         }
     }
     if (expanded && !grid) {
         items(count = characters.size, key = { "person-${characters[it].id}" }) { index ->
             val character = characters[index]
             val color = rememberCharacterColors(characters)[character.id].takeIf { hasScenes }
+            val textColor = characterTextColor(character.id == selectedCharacterId)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -174,10 +198,10 @@ fun LazyListScope.seriesCharacters(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         color?.let { CharacterColorDot(it) }
-                        Text(character.name, style = MaterialTheme.typography.titleMedium)
+                        Text(character.name, color = textColor, style = MaterialTheme.typography.titleMedium)
                     }
-                    character.role?.let { Text(it, style = MaterialTheme.typography.labelLarge) }
-                    character.description?.let { Text(it) }
+                    character.role?.let { Text(it, color = textColor, style = MaterialTheme.typography.labelLarge) }
+                    character.description?.let { Text(it, color = textColor) }
                 }
             }
         }
@@ -204,6 +228,8 @@ fun LazyListScope.seriesCharacters(
         FlowRow(
             modifier = Modifier
                 .animateItem()
+                // One line leaves more room for the chapters on a phone
+                .then(if (swipeRow) Modifier.horizontalScroll(rememberScrollState()) else Modifier)
                 .padding(horizontal = 4.dp),
         ) {
             TextButton(onClick = onRateClick) {
@@ -229,6 +255,7 @@ private fun CharactersHeader(
     count: Int,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
+    showSeeAll: Boolean,
 ) {
     Row(
         modifier = Modifier
@@ -243,6 +270,13 @@ private fun CharactersHeader(
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.weight(1f),
         )
+        if (showSeeAll && !expanded) {
+            Text(
+                text = stringResource(MR.strings.series_characters_see_all),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
         Icon(
             imageVector = if (expanded) {
                 MaterialSymbols.Rounded.KeyboardArrowUp
@@ -251,6 +285,34 @@ private fun CharactersHeader(
             },
             contentDescription = null,
         )
+    }
+}
+
+@Composable
+private fun CharacterSwipeRow(
+    characters: List<SeriesCharacter>,
+    showColors: Boolean,
+    selectedId: Long?,
+    onCharacterClick: (SeriesCharacter) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = rememberCharacterColors(characters)
+    LazyRow(
+        modifier = modifier,
+        contentPadding = PaddingValues(horizontal = CHARACTERS_PADDING, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(CHARACTER_SPACING),
+    ) {
+        itemsIndexed(items = characters, key = { _, character -> character.id }) { index, character ->
+            CharacterCell(
+                characters = characters,
+                index = index,
+                color = colors[character.id].takeIf { showColors },
+                isSelected = character.id == selectedId,
+                onClick = { onCharacterClick(character) },
+                modifier = Modifier.width(MIN_CHARACTER_WIDTH),
+                maxNameLines = 1,
+            )
+        }
     }
 }
 
@@ -296,6 +358,11 @@ private fun Modifier.characterSelection(isSelected: Boolean, onClick: () -> Unit
 }
 
 @Composable
+private fun characterTextColor(isSelected: Boolean): Color {
+    return if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer else LocalContentColor.current
+}
+
+@Composable
 private fun CharacterCell(
     characters: List<SeriesCharacter>,
     index: Int,
@@ -303,6 +370,7 @@ private fun CharacterCell(
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    maxNameLines: Int = Int.MAX_VALUE,
 ) {
     val character = characters[index]
     Column(
@@ -322,14 +390,18 @@ private fun CharacterCell(
             color?.let { CharacterColorDot(it) }
             Text(
                 text = character.name,
+                color = characterTextColor(isSelected),
                 style = MaterialTheme.typography.bodySmall,
                 textAlign = TextAlign.Center,
+                maxLines = maxNameLines,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
         }
         if (character.role != null) {
             Text(
                 text = character.role!!,
+                color = characterTextColor(isSelected),
                 style = MaterialTheme.typography.labelSmall,
                 modifier = Modifier.secondaryItemAlpha(),
             )

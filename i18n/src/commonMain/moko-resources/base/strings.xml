@@ -619,7 +619,7 @@
     <string name="enhanced_services_not_installed">Available but source not installed: %s</string>
     <string name="enhanced_tracking_info">Provides enhanced features for specific sources. Entries are automatically tracked when added to your library.</string>
     <string name="pornhwadb">Pornhwa Database</string>
-    <string name="pornhwadb_info">Shows characters and scenes on the entry screen in tablet UI. The title of every entry you open is sent to pornhwadb.com to find its match.</string>
+    <string name="pornhwadb_info">Shows characters and scenes on the entry screen. The title of every entry you open is sent to pornhwadb.com to find its match.</string>
     <string name="pornhwadb_api_key">API key</string>
     <string name="pornhwadb_api_key_set">Added</string>
     <string name="pornhwadb_sync">Sync reading progress</string>
@@ -968,6 +968,7 @@
     <string name="series_scenes">Scenes (%d)</string>
     <string name="series_scenes_unknown">Scenes</string>
     <string name="series_characters">Characters (%d)</string>
+    <string name="series_characters_see_all">See all</string>
     <string name="character_about">About %s</string>
     <string name="series_scenes_empty">No scenes listed yet</string>
     <string name="series_scene_chapter">Ch %s</string>

@@ -15,7 +15,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - A guide with pictures shows how to add your Pornhwa Database API key. It opens after setting up the app or restoring a backup, and from Settings → Tracking.
 - Make a category private: its entries are hidden everywhere in the app until you unlock them with your fingerprint or screen lock.
 - Coloured lines in the chapter list show which characters have a scene in which chapters. Hold them for the names, tap them for the scene.
-- In tablet UI, tap a character to see only the chapters they have a scene in, and tap again to see all chapters.
+- Tap a character to see only the chapters they have a scene in, and tap again to see all chapters.
+- On phones, swipe through an entry's characters right below its buttons.
 - The statistics show the tags, characters and artists you read the most, this month, this year or in total.
 - See all saved images in one place, or those of an entry in its Images tab, full screen, and go back to the exact page they were taken from.
 - Save a panel to a chapter's images while reading, even if it runs on over several pages, or a whole page or the whole screen.

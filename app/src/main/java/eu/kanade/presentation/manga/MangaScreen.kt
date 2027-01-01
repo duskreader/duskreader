@@ -239,6 +239,7 @@ fun MangaScreen(
             isMatchMissing = series.isMatchMissing,
             similar = similar,
             onCharacterClicked = onCharacterClicked,
+            onCharacterFilterClicked = onCharacterFilterClicked,
             onCharacterFilterCleared = onCharacterFilterCleared,
             onSceneLinesClicked = onSceneLinesClicked,
             onSeriesLinkClicked = onSeriesLinkClicked,
@@ -339,6 +340,7 @@ private fun MangaScreenSmallImpl(
     isMatchMissing: Boolean,
     similar: SimilarSeriesUi,
     onCharacterClicked: (SeriesCharacter) -> Unit,
+    onCharacterFilterClicked: (SeriesCharacter) -> Unit,
     onCharacterFilterCleared: () -> Unit,
     onSceneLinesClicked: (Chapter) -> Unit,
     onSeriesLinkClicked: (String) -> Unit,
@@ -549,6 +551,29 @@ private fun MangaScreenSmallImpl(
                         )
                     }
 
+                    if (seriesDetails != null) {
+                        seriesCharacters(
+                            grid = characterGrid,
+                            details = seriesDetails,
+                            width = phoneWidth,
+                            expanded = charactersExpanded,
+                            onExpandedChange = { charactersExpanded = it },
+                            onCharacterClick = { character ->
+                                onCharacterFilterClicked(character)
+                                if (seriesDetails.scenes.any { character.id in it.characterIds }) {
+                                    selectedTab = MangaTab.Chapters
+                                    // Brings the chapters back up, which a long list of characters pushes off the screen
+                                    charactersExpanded = false
+                                }
+                            },
+                            selectedCharacterId = state.characterFilter?.character?.id,
+                            swipeRow = true,
+                            onRateClick = onRateSeriesClicked,
+                            onCreditClick = { onSeriesLinkClicked(seriesDetails.url) },
+                            onChangeMatchClick = onFindSeriesClicked,
+                        )
+                    }
+
                     item(
                         key = MangaScreenItem.DESCRIPTION_WITH_TAG,
                         contentType = MangaScreenItem.DESCRIPTION_WITH_TAG,
@@ -563,19 +588,6 @@ private fun MangaScreenSmallImpl(
                         )
                     }
 
-                    if (seriesDetails != null) {
-                        seriesCharacters(
-                            grid = characterGrid,
-                            details = seriesDetails,
-                            width = phoneWidth,
-                            expanded = charactersExpanded,
-                            onExpandedChange = { charactersExpanded = it },
-                            onCharacterClick = onCharacterClicked,
-                            onRateClick = onRateSeriesClicked,
-                            onCreditClick = { onSeriesLinkClicked(seriesDetails.url) },
-                            onChangeMatchClick = onFindSeriesClicked,
-                        )
-                    }
                     item {
                         MangaTabs(
                             tabs = listOfNotNull(
