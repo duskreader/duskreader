@@ -27,7 +27,8 @@ Keep Duskreader's side for:
 - the app's name, id, icon, colours, `versionCode` and `versionName`
 - `README.md`, `site/`, `docs/` and store texts
 - the updater, which looks at this project's own releases instead of Mihon's
-- files it deleted on purpose: `.github/`, `CODE_OF_CONDUCT.md`, `app/google-services.json`, the Mihon logo and `fastlane/`
+- `.github/`, which holds only Duskreader's issue forms, none of Mihon's files
+- files it deleted on purpose: `CODE_OF_CONDUCT.md`, `app/google-services.json`, the Mihon logo and `fastlane/`
 - telemetry, which stays off
 
 Take Mihon's side for `gradle/` and the translated strings. In `CHANGELOG.md`, keep both lists.

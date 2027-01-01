@@ -1,0 +1,25 @@
+name: New feature suggestion
+description: Something you'd like Duskreader to do
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: One suggestion per issue, please. Don't attach explicit images.
+  - type: textarea
+    id: feature
+    attributes:
+      label: What would you like Duskreader to do?
+    validations:
+      required: true
+  - type: textarea
+    id: use
+    attributes:
+      label: When would you use it?
+  - type: textarea
+    id: workaround
+    attributes:
+      label: How do you manage without it now?
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else?
