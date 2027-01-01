@@ -8,7 +8,7 @@
 
 **For adults only (18+).** The app contains no comics or images. It isn't affiliated with Mihon or Pornhwa Database.
 
-<a href="https://gitlab.com/duskreader/duskreader/-/releases"><img src="docs/download.png" alt="Download Duskreader APK: already compiled, no need to build" width="480"></a>
+<a href="https://github.com/duskreader/duskreader/releases"><img src="docs/download.png" alt="Download Duskreader APK: already compiled, no need to build" width="480"></a>
 
 **[Open the Duskreader website](https://duskreader.vercel.app)** for downloads and help choosing your file.
 
@@ -61,7 +61,7 @@ The APKs are written to `app/build/outputs/apk/release`. To sign them with your 
 
 An AI coding agent such as Claude Code can merge Mihon's newest release into your own copy, fix what breaks and build the APK for you.
 
-1. [Fork this project](https://gitlab.com/duskreader/duskreader/-/forks/new).
+1. [Fork this project](https://github.com/duskreader/duskreader/fork).
 2. Install Git, JDK 21 and the Android SDK on your computer.
 3. Open an agent that can run commands on your computer, in an empty folder.
 4. Send it this prompt with your fork's address filled in:
