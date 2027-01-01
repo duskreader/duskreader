@@ -77,6 +77,10 @@ the path of the finished APK, what changed, and anything you couldn't test.
 
 Your APK is a separate app with its own ID, so it installs beside the official Duskreader. To bring your library over, create a backup in the official app and restore it in yours. Keep your key safe: later builds need it to update the app.
 
+## Support Duskreader
+
+You can help with development and testing by [leaving a tip on Ko-fi](https://ko-fi.com/duskreaderdev). Tips don't unlock any features.
+
 ## Credits
 
 - [Mihon](https://github.com/mihonapp/mihon) and its contributors, who made the app this is built on. You can support them from **More → Support Mihon**.
