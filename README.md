@@ -14,7 +14,7 @@
 
 ## What it adds to Mihon
 
-- **Characters and scenes** beside the chapter list, with images, descriptions and tags. Tap a scene to open its chapter.
+- **Characters and scenes** with the chapter list, with images, descriptions and tags. Tap a character to see only their chapters, or a scene to open its chapter.
 - **Gallery** tab for series that have one, with a refresh button and ad blocking.
 - **Bookmarks** with your own types for chapters and scenes. The tab lists your series beside their bookmarks, with a full search.
 - **Saved panels** while reading: crop one, even across pages, or keep a whole page or screen.
