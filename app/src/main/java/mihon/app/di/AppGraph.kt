@@ -44,12 +44,14 @@ import mihon.core.metro.IsDebugBuild
 import mihon.data.cache.ChapterCache
 import mihon.domain.extension.interactor.GetExtensionStoreCountAsFlow
 import mihon.domain.extension.repository.ExtensionStoreRepository
+import mihon.domain.phonesync.service.PhoneSyncPreferences
 import mihon.domain.pornhwadb.interactor.ImportReadingProgress
 import mihon.domain.pornhwadb.service.PornhwaDbPreferences
 import mihon.domain.privacy.service.PrivateCategoriesLock
 import mihon.feature.images.ImagePreferences
 import mihon.feature.librarysync.LibrarySync
 import mihon.feature.librarysync.LibrarySyncWorker
+import mihon.feature.phonesync.PhoneSyncWorker
 import mihon.feature.privacy.PrivateEntries
 import nl.adaptivity.xmlutil.serialization.XML
 import tachiyomi.domain.backup.service.BackupPreferences
@@ -74,6 +76,7 @@ interface AppGraph : ViewModelGraph {
     fun inject(baseOAuthLoginActivity: BaseOAuthLoginActivity)
     fun inject(libraryUpdateWorker: LibraryUpdateWorker)
     fun inject(librarySyncWorker: LibrarySyncWorker)
+    fun inject(phoneSyncWorker: PhoneSyncWorker)
     fun inject(backupRestoreWorker: BackupRestoreWorker)
     fun inject(backupCreateWorker: BackupCreateWorker)
     fun inject(delayedTrackingUpdateWorker: DelayedTrackingUpdateWorker)
@@ -95,6 +98,7 @@ interface AppGraph : ViewModelGraph {
     val sourcePreferences: SourcePreferences
     val trackPreferences: TrackPreferences
     val pornhwaDbPreferences: PornhwaDbPreferences
+    val phoneSyncPreferences: PhoneSyncPreferences
     val backupPreferences: BackupPreferences
     val storagePreferences: StoragePreferences
     val privacyPreferences: PrivacyPreferences

@@ -1,0 +1,637 @@
+import kotlin.Boolean;
+
+-- One row: where the last round stopped, and whether changes are noted
+CREATE TABLE sync_state(
+    id INTEGER NOT NULL PRIMARY KEY CHECK (id = 0),
+    -- The number of the last change of the PC that is stored here
+    cursor INTEGER NOT NULL,
+    -- On while paired, and off while changes from the PC are stored, so they aren't sent back
+    is_recording INTEGER AS Boolean NOT NULL
+);
+
+INSERT OR IGNORE INTO sync_state(id, cursor, is_recording) VALUES (0, 0, 0);
+
+-- What changed here since it was last sent. Only which record changed is noted, and it is read when sent, so a record
+-- that is gone by then is sent as deleted.
+CREATE TABLE sync_change(
+    kind TEXT NOT NULL,
+    -- 0 for what belongs to no entry
+    manga_id INTEGER NOT NULL,
+    -- Which record of the kind, or '' when an entry has only one
+    key TEXT NOT NULL,
+    changed_at INTEGER NOT NULL,
+    PRIMARY KEY(kind, manga_id, key)
+);
+
+-- Saved images as both apps know them, once sent or received
+CREATE TABLE sync_image(
+    screenshot_id INTEGER NOT NULL PRIMARY KEY,
+    sync_id TEXT NOT NULL UNIQUE,
+    sha256 TEXT NOT NULL
+);
+
+-- What came from the PC and can't be stored yet: progress until the entry's chapters are there, images until their file
+CREATE TABLE sync_pending(
+    kind TEXT NOT NULL,
+    key TEXT NOT NULL,
+    record TEXT NOT NULL,
+    received_at INTEGER NOT NULL,
+    PRIMARY KEY(kind, key)
+);
+
+-- The PC's change number of each note as last received. It goes with the phone's change to the note, so the PC can tell
+-- whether both sides changed it.
+CREATE TABLE sync_note_base(
+    manga_id INTEGER NOT NULL,
+    chapter_number REAL NOT NULL,
+    pc_change INTEGER NOT NULL,
+    PRIMARY KEY(manga_id, chapter_number),
+    FOREIGN KEY(manga_id) REFERENCES manga (id)
+    ON DELETE CASCADE
+);
+
+CREATE TRIGGER sync_library_insert AFTER INSERT ON manga
+WHEN (SELECT is_recording FROM sync_state) AND new.user_favorite_at IS NOT NULL
+BEGIN
+    INSERT INTO sync_change(kind, manga_id, key, changed_at)
+    VALUES ('library', new.id, '', CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+    ON CONFLICT(kind, manga_id, key) DO UPDATE SET changed_at = excluded.changed_at;
+END;
+
+CREATE TRIGGER sync_library_update AFTER UPDATE OF user_favorite_at ON manga
+WHEN (SELECT is_recording FROM sync_state) AND old.user_favorite_at IS NOT new.user_favorite_at
+BEGIN
+    INSERT INTO sync_change(kind, manga_id, key, changed_at)
+    VALUES ('library', new.id, '', CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+    ON CONFLICT(kind, manga_id, key) DO UPDATE SET changed_at = excluded.changed_at;
+END;
+
+CREATE TRIGGER sync_category_insert AFTER INSERT ON category
+WHEN (SELECT is_recording FROM sync_state) AND new.id > 0
+BEGIN
+    INSERT INTO sync_change(kind, manga_id, key, changed_at)
+    VALUES ('category', 0, new.name, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+    ON CONFLICT(kind, manga_id, key) DO UPDATE SET changed_at = excluded.changed_at;
+END;
+
+CREATE TRIGGER sync_category_update AFTER UPDATE OF name, `order` ON category
+WHEN (SELECT is_recording FROM sync_state) AND new.id > 0
+BEGIN
+    INSERT INTO sync_change(kind, manga_id, key, changed_at)
+    VALUES ('category', 0, old.name, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+    ON CONFLICT(kind, manga_id, key) DO UPDATE SET changed_at = excluded.changed_at;
+    INSERT INTO sync_change(kind, manga_id, key, changed_at)
+    VALUES ('category', 0, new.name, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+    ON CONFLICT(kind, manga_id, key) DO UPDATE SET changed_at = excluded.changed_at;
+END;
+
+CREATE TRIGGER sync_category_delete AFTER DELETE ON category
+WHEN (SELECT is_recording FROM sync_state) AND old.id > 0
+BEGIN
+    INSERT INTO sync_change(kind, manga_id, key, changed_at)
+    VALUES ('category', 0, old.name, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+    ON CONFLICT(kind, manga_id, key) DO UPDATE SET changed_at = excluded.changed_at;
+END;
+
+CREATE TRIGGER sync_manga_category_insert AFTER INSERT ON manga_category
+WHEN (SELECT is_recording FROM sync_state) AND new.category_id > 0
+BEGIN
+    INSERT INTO sync_change(kind, manga_id, key, changed_at)
+    VALUES ('entry_category', new.manga_id, (SELECT name FROM category WHERE id = new.category_id), CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+    ON CONFLICT(kind, manga_id, key) DO UPDATE SET changed_at = excluded.changed_at;
+END;
+
+CREATE TRIGGER sync_manga_category_delete AFTER DELETE ON manga_category
+WHEN (SELECT is_recording FROM sync_state) AND old.category_id > 0
+AND EXISTS (SELECT 1 FROM category WHERE id = old.category_id)
+AND EXISTS (SELECT 1 FROM manga WHERE id = old.manga_id)
+BEGIN
+    INSERT INTO sync_change(kind, manga_id, key, changed_at)
+    VALUES ('entry_category', old.manga_id, (SELECT name FROM category WHERE id = old.category_id), CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+    ON CONFLICT(kind, manga_id, key) DO UPDATE SET changed_at = excluded.changed_at;
+END;
+
+CREATE TRIGGER sync_chapter_progress AFTER UPDATE OF user_read, user_last_page_read ON chapter
+WHEN (SELECT is_recording FROM sync_state) AND (old.user_read IS NOT new.user_read OR old.user_last_page_read IS NOT new.user_last_page_read)
+BEGIN
+    INSERT INTO sync_change(kind, manga_id, key, changed_at)
+    VALUES ('progress', new.manga_id, new.remote_url, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+    ON CONFLICT(kind, manga_id, key) DO UPDATE SET changed_at = excluded.changed_at;
+END;
+
+CREATE TRIGGER sync_history_insert AFTER INSERT ON history
+WHEN (SELECT is_recording FROM sync_state) AND new.read_at IS NOT NULL
+BEGIN
+    INSERT INTO sync_change(kind, manga_id, key, changed_at)
+    VALUES ('progress', new.manga_id, (SELECT remote_url FROM chapter WHERE id = new.chapter_id), CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+    ON CONFLICT(kind, manga_id, key) DO UPDATE SET changed_at = excluded.changed_at;
+END;
+
+CREATE TRIGGER sync_history_update AFTER UPDATE OF read_at ON history
+WHEN (SELECT is_recording FROM sync_state) AND old.read_at IS NOT new.read_at
+BEGIN
+    INSERT INTO sync_change(kind, manga_id, key, changed_at)
+    VALUES ('progress', new.manga_id, (SELECT remote_url FROM chapter WHERE id = new.chapter_id), CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+    ON CONFLICT(kind, manga_id, key) DO UPDATE SET changed_at = excluded.changed_at;
+END;
+
+CREATE TRIGGER sync_bookmark_type_insert AFTER INSERT ON bookmark_type
+WHEN (SELECT is_recording FROM sync_state)
+BEGIN
+    INSERT INTO sync_change(kind, manga_id, key, changed_at)
+    VALUES ('bookmark_type', 0, new.name, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+    ON CONFLICT(kind, manga_id, key) DO UPDATE SET changed_at = excluded.changed_at;
+END;
+
+CREATE TRIGGER sync_bookmark_type_delete AFTER DELETE ON bookmark_type
+WHEN (SELECT is_recording FROM sync_state)
+BEGIN
+    INSERT INTO sync_change(kind, manga_id, key, changed_at)
+    VALUES ('bookmark_type', 0, old.name, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+    ON CONFLICT(kind, manga_id, key) DO UPDATE SET changed_at = excluded.changed_at;
+END;
+
+CREATE TRIGGER sync_bookmark_insert AFTER INSERT ON bookmark
+WHEN (SELECT is_recording FROM sync_state)
+BEGIN
+    INSERT INTO sync_change(kind, manga_id, key, changed_at)
+    VALUES ('bookmark', new.manga_id, CAST(new.chapter_number AS TEXT) || '|' || new.scene_id || '|' || (SELECT name FROM bookmark_type WHERE id = new.type_id), CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+    ON CONFLICT(kind, manga_id, key) DO UPDATE SET changed_at = excluded.changed_at;
+END;
+
+CREATE TRIGGER sync_bookmark_delete AFTER DELETE ON bookmark
+WHEN (SELECT is_recording FROM sync_state) AND EXISTS (SELECT 1 FROM bookmark_type WHERE id = old.type_id)
+AND EXISTS (SELECT 1 FROM manga WHERE id = old.manga_id)
+BEGIN
+    INSERT INTO sync_change(kind, manga_id, key, changed_at)
+    VALUES ('bookmark', old.manga_id, CAST(old.chapter_number AS TEXT) || '|' || old.scene_id || '|' || (SELECT name FROM bookmark_type WHERE id = old.type_id), CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+    ON CONFLICT(kind, manga_id, key) DO UPDATE SET changed_at = excluded.changed_at;
+END;
+
+CREATE TRIGGER sync_note_insert AFTER INSERT ON chapter_note
+WHEN (SELECT is_recording FROM sync_state)
+BEGIN
+    INSERT INTO sync_change(kind, manga_id, key, changed_at)
+    VALUES ('note', new.manga_id, CAST(new.chapter_number AS TEXT), CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+    ON CONFLICT(kind, manga_id, key) DO UPDATE SET changed_at = excluded.changed_at;
+END;
+
+CREATE TRIGGER sync_note_update AFTER UPDATE OF text ON chapter_note
+WHEN (SELECT is_recording FROM sync_state) AND old.text IS NOT new.text
+BEGIN
+    INSERT INTO sync_change(kind, manga_id, key, changed_at)
+    VALUES ('note', new.manga_id, CAST(new.chapter_number AS TEXT), CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+    ON CONFLICT(kind, manga_id, key) DO UPDATE SET changed_at = excluded.changed_at;
+END;
+
+CREATE TRIGGER sync_note_delete AFTER DELETE ON chapter_note
+WHEN (SELECT is_recording FROM sync_state) AND EXISTS (SELECT 1 FROM manga WHERE id = old.manga_id)
+BEGIN
+    INSERT INTO sync_change(kind, manga_id, key, changed_at)
+    VALUES ('note', old.manga_id, CAST(old.chapter_number AS TEXT), CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+    ON CONFLICT(kind, manga_id, key) DO UPDATE SET changed_at = excluded.changed_at;
+END;
+
+CREATE TRIGGER sync_collection_insert AFTER INSERT ON bookmark_collection
+WHEN (SELECT is_recording FROM sync_state)
+BEGIN
+    INSERT INTO sync_change(kind, manga_id, key, changed_at)
+    VALUES ('collection', 0, new.name, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+    ON CONFLICT(kind, manga_id, key) DO UPDATE SET changed_at = excluded.changed_at;
+END;
+
+CREATE TRIGGER sync_collection_update AFTER UPDATE OF name, sort ON bookmark_collection
+WHEN (SELECT is_recording FROM sync_state)
+BEGIN
+    INSERT INTO sync_change(kind, manga_id, key, changed_at)
+    VALUES ('collection', 0, old.name, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+    ON CONFLICT(kind, manga_id, key) DO UPDATE SET changed_at = excluded.changed_at;
+    INSERT INTO sync_change(kind, manga_id, key, changed_at)
+    VALUES ('collection', 0, new.name, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+    ON CONFLICT(kind, manga_id, key) DO UPDATE SET changed_at = excluded.changed_at;
+END;
+
+CREATE TRIGGER sync_collection_delete AFTER DELETE ON bookmark_collection
+WHEN (SELECT is_recording FROM sync_state)
+BEGIN
+    INSERT INTO sync_change(kind, manga_id, key, changed_at)
+    VALUES ('collection', 0, old.name, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+    ON CONFLICT(kind, manga_id, key) DO UPDATE SET changed_at = excluded.changed_at;
+END;
+
+CREATE TRIGGER sync_collection_item_insert AFTER INSERT ON bookmark_collection_item
+WHEN (SELECT is_recording FROM sync_state)
+BEGIN
+    INSERT INTO sync_change(kind, manga_id, key, changed_at)
+    VALUES ('collection_item', new.manga_id, (SELECT name FROM bookmark_collection WHERE id = new.collection_id) || '|' || CAST(new.chapter_number AS TEXT) || '|' || new.scene_id, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+    ON CONFLICT(kind, manga_id, key) DO UPDATE SET changed_at = excluded.changed_at;
+END;
+
+CREATE TRIGGER sync_collection_item_delete AFTER DELETE ON bookmark_collection_item
+WHEN (SELECT is_recording FROM sync_state) AND EXISTS (SELECT 1 FROM bookmark_collection WHERE id = old.collection_id)
+AND EXISTS (SELECT 1 FROM manga WHERE id = old.manga_id)
+BEGIN
+    INSERT INTO sync_change(kind, manga_id, key, changed_at)
+    VALUES ('collection_item', old.manga_id, (SELECT name FROM bookmark_collection WHERE id = old.collection_id) || '|' || CAST(old.chapter_number AS TEXT) || '|' || old.scene_id, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+    ON CONFLICT(kind, manga_id, key) DO UPDATE SET changed_at = excluded.changed_at;
+END;
+
+CREATE TRIGGER sync_collection_item_sort AFTER UPDATE OF sort ON bookmark_collection_item
+WHEN (SELECT is_recording FROM sync_state) AND old.sort IS NOT new.sort
+BEGIN
+    INSERT INTO sync_change(kind, manga_id, key, changed_at)
+    VALUES ('collection', 0, (SELECT name FROM bookmark_collection WHERE id = new.collection_id), CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+    ON CONFLICT(kind, manga_id, key) DO UPDATE SET changed_at = excluded.changed_at;
+END;
+
+CREATE TRIGGER sync_screenshot_insert AFTER INSERT ON chapter_screenshot
+WHEN (SELECT is_recording FROM sync_state)
+BEGIN
+    INSERT INTO sync_change(kind, manga_id, key, changed_at)
+    VALUES ('image', new.manga_id, CAST(new.id AS TEXT), CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+    ON CONFLICT(kind, manga_id, key) DO UPDATE SET changed_at = excluded.changed_at;
+END;
+
+CREATE TRIGGER sync_screenshot_update AFTER UPDATE OF chapter_number, page, page_offset, crop_left, crop_top, crop_right, crop_bottom, is_flipped ON chapter_screenshot
+WHEN (SELECT is_recording FROM sync_state)
+BEGIN
+    INSERT INTO sync_change(kind, manga_id, key, changed_at)
+    VALUES ('image', new.manga_id, CAST(new.id AS TEXT), CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+    ON CONFLICT(kind, manga_id, key) DO UPDATE SET changed_at = excluded.changed_at;
+END;
+
+-- The id can go to the next image, so a deletion is noted by the sync id, which only a sent image has
+CREATE TRIGGER sync_screenshot_delete AFTER DELETE ON chapter_screenshot
+BEGIN
+    INSERT INTO sync_change(kind, manga_id, key, changed_at)
+    SELECT 'image', old.manga_id, 'sync:' || sync_id, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)
+    FROM sync_image
+    WHERE screenshot_id = old.id
+    AND (SELECT is_recording FROM sync_state)
+    AND EXISTS (SELECT 1 FROM manga WHERE id = old.manga_id)
+    ON CONFLICT(kind, manga_id, key) DO UPDATE SET changed_at = excluded.changed_at;
+    DELETE FROM sync_image WHERE screenshot_id = old.id;
+END;
+
+CREATE TRIGGER sync_match_insert AFTER INSERT ON series_details
+WHEN (SELECT is_recording FROM sync_state)
+BEGIN
+    INSERT INTO sync_change(kind, manga_id, key, changed_at)
+    VALUES ('match', new.manga_id, '', CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+    ON CONFLICT(kind, manga_id, key) DO UPDATE SET changed_at = excluded.changed_at;
+END;
+
+CREATE TRIGGER sync_match_update AFTER UPDATE OF series_id ON series_details
+WHEN (SELECT is_recording FROM sync_state) AND old.series_id IS NOT new.series_id
+BEGIN
+    INSERT INTO sync_change(kind, manga_id, key, changed_at)
+    VALUES ('match', new.manga_id, '', CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+    ON CONFLICT(kind, manga_id, key) DO UPDATE SET changed_at = excluded.changed_at;
+END;
+
+CREATE TRIGGER sync_match_delete AFTER DELETE ON series_details
+WHEN (SELECT is_recording FROM sync_state) AND EXISTS (SELECT 1 FROM manga WHERE id = old.manga_id)
+BEGIN
+    INSERT INTO sync_change(kind, manga_id, key, changed_at)
+    VALUES ('match', old.manga_id, '', CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+    ON CONFLICT(kind, manga_id, key) DO UPDATE SET changed_at = excluded.changed_at;
+END;
+
+getState:
+SELECT cursor, is_recording
+FROM sync_state;
+
+setCursor:
+UPDATE sync_state
+SET cursor = :cursor;
+
+setRecording:
+UPDATE sync_state
+SET is_recording = :isRecording;
+
+getChanges:
+SELECT kind, manga_id, key, changed_at
+FROM sync_change
+ORDER BY changed_at, kind;
+
+getChangedAt:
+SELECT changed_at
+FROM sync_change
+WHERE kind = :kind
+AND manga_id = :mangaId
+AND key = :key;
+
+noteChange:
+INSERT INTO sync_change(kind, manga_id, key, changed_at)
+VALUES (:kind, :mangaId, :key, :changedAt)
+ON CONFLICT(kind, manga_id, key) DO UPDATE SET changed_at = MAX(changed_at, excluded.changed_at);
+
+deleteChange:
+DELETE FROM sync_change
+WHERE kind = :kind
+AND manga_id = :mangaId
+AND key = :key;
+
+deleteSentChange:
+-- Unless it changed again while it was sent
+DELETE FROM sync_change
+WHERE kind = :kind
+AND manga_id = :mangaId
+AND key = :key
+AND changed_at = :changedAt;
+
+deleteAllChanges:
+DELETE FROM sync_change;
+
+getNoteBase:
+SELECT pc_change
+FROM sync_note_base
+WHERE manga_id = :mangaId
+AND chapter_number = :chapterNumber;
+
+setNoteBase:
+INSERT INTO sync_note_base(manga_id, chapter_number, pc_change)
+VALUES (:mangaId, :chapterNumber, :pcChange)
+ON CONFLICT(manga_id, chapter_number) DO UPDATE SET pc_change = excluded.pc_change;
+
+deleteAllNoteBases:
+DELETE FROM sync_note_base;
+
+noteEverything {
+    -- At time 0, older than any change on the PC, so the first round keeps what the PC has and adds the rest
+    INSERT OR IGNORE INTO sync_change(kind, manga_id, key, changed_at)
+    SELECT 'library', id, '', 0
+    FROM manga
+    WHERE user_favorite_at IS NOT NULL;
+
+    INSERT OR IGNORE INTO sync_change(kind, manga_id, key, changed_at)
+    SELECT 'category', 0, name, 0
+    FROM category
+    WHERE id > 0;
+
+    INSERT OR IGNORE INTO sync_change(kind, manga_id, key, changed_at)
+    SELECT 'entry_category', MC.manga_id, C.name, 0
+    FROM manga_category MC
+    JOIN category C
+    ON C.id = MC.category_id
+    WHERE C.id > 0;
+
+    INSERT OR IGNORE INTO sync_change(kind, manga_id, key, changed_at)
+    SELECT 'progress', C.manga_id, C.remote_url, 0
+    FROM chapter C
+    LEFT JOIN history H
+    ON H.chapter_id = C.id
+    WHERE C.user_read OR C.user_last_page_read > 0 OR H.read_at IS NOT NULL;
+
+    INSERT OR IGNORE INTO sync_change(kind, manga_id, key, changed_at)
+    SELECT 'bookmark_type', 0, name, 0
+    FROM bookmark_type;
+
+    INSERT OR IGNORE INTO sync_change(kind, manga_id, key, changed_at)
+    SELECT 'bookmark', B.manga_id, CAST(B.chapter_number AS TEXT) || '|' || B.scene_id || '|' || T.name, 0
+    FROM bookmark B
+    JOIN bookmark_type T
+    ON T.id = B.type_id;
+
+    INSERT OR IGNORE INTO sync_change(kind, manga_id, key, changed_at)
+    SELECT 'note', manga_id, CAST(chapter_number AS TEXT), 0
+    FROM chapter_note;
+
+    INSERT OR IGNORE INTO sync_change(kind, manga_id, key, changed_at)
+    SELECT 'collection', 0, name, 0
+    FROM bookmark_collection;
+
+    INSERT OR IGNORE INTO sync_change(kind, manga_id, key, changed_at)
+    SELECT 'collection_item', I.manga_id, C.name || '|' || CAST(I.chapter_number AS TEXT) || '|' || I.scene_id, 0
+    FROM bookmark_collection_item I
+    JOIN bookmark_collection C
+    ON C.id = I.collection_id;
+
+    INSERT OR IGNORE INTO sync_change(kind, manga_id, key, changed_at)
+    SELECT 'image', manga_id, CAST(id AS TEXT), 0
+    FROM chapter_screenshot;
+
+    INSERT OR IGNORE INTO sync_change(kind, manga_id, key, changed_at)
+    SELECT 'match', manga_id, '', 0
+    FROM series_details;
+}
+
+getEntry:
+SELECT id, source_id, remote_url, remote_title, user_favorite_at
+FROM manga
+WHERE id = :id;
+
+getEntryId:
+SELECT id
+FROM manga
+WHERE source_id = :sourceId
+AND remote_url = :url;
+
+setFavorite:
+UPDATE manga
+SET user_favorite_at = :favoriteAt
+WHERE id = :mangaId;
+
+getCategories:
+SELECT id, name, `order`, is_private
+FROM category
+WHERE id > 0
+ORDER BY `order`;
+
+insertCategory:
+INSERT INTO category(name, `order`, flags)
+VALUES (:name, (SELECT COALESCE(MAX(`order`), -1) + 1 FROM category), 0)
+RETURNING id;
+
+setCategoryOrder:
+UPDATE category
+SET `order` = :order
+WHERE id = :id;
+
+deleteCategory:
+DELETE FROM category
+WHERE id = :id;
+
+getEntryCategoryIds:
+SELECT category_id
+FROM manga_category
+WHERE manga_id = :mangaId;
+
+insertEntryCategory:
+INSERT OR IGNORE INTO manga_category(manga_id, category_id)
+VALUES (:mangaId, :categoryId);
+
+deleteEntryCategory:
+DELETE FROM manga_category
+WHERE manga_id = :mangaId
+AND category_id = :categoryId;
+
+getChapters:
+SELECT C.id, C.remote_url, C.remote_number, C.user_read, C.user_last_page_read, H.read_at
+FROM chapter C
+LEFT JOIN history H
+ON H.chapter_id = C.id
+WHERE C.manga_id = :mangaId;
+
+setChapterProgress:
+UPDATE chapter
+SET user_read = :read,
+    user_last_page_read = :lastPageRead
+WHERE id = :id;
+
+setReadAt:
+INSERT INTO history(manga_id, chapter_id, read_at, read_duration)
+VALUES (:mangaId, :chapterId, :readAt, 0)
+ON CONFLICT(chapter_id) DO UPDATE SET read_at = excluded.read_at;
+
+getBookmarkTypeId:
+SELECT id
+FROM bookmark_type
+WHERE name = :name COLLATE NOCASE;
+
+hasBookmark:
+SELECT COUNT(*) > 0
+FROM bookmark
+WHERE manga_id = :mangaId
+AND chapter_number = :chapterNumber
+AND scene_id = :sceneId
+AND type_id = :typeId;
+
+deleteBookmark:
+DELETE FROM bookmark
+WHERE manga_id = :mangaId
+AND chapter_number = :chapterNumber
+AND scene_id = :sceneId
+AND type_id = :typeId;
+
+getNote:
+SELECT text
+FROM chapter_note
+WHERE manga_id = :mangaId
+AND chapter_number = :chapterNumber;
+
+getCollections:
+SELECT id, name
+FROM bookmark_collection
+ORDER BY sort, id;
+
+getCollectionItems:
+SELECT I.chapter_number, I.scene_id, M.source_id, M.remote_url, M.remote_title
+FROM bookmark_collection_item I
+JOIN manga M
+ON M.id = I.manga_id
+WHERE I.collection_id = :collectionId
+ORDER BY I.sort;
+
+hasCollectionItem:
+SELECT COUNT(*) > 0
+FROM bookmark_collection_item
+WHERE collection_id = :collectionId
+AND manga_id = :mangaId
+AND chapter_number = :chapterNumber
+AND scene_id = :sceneId;
+
+getScreenshot:
+SELECT
+    S.id, S.manga_id, S.chapter_number, S.file_name, S.page, S.page_offset,
+    S.crop_left, S.crop_top, S.crop_right, S.crop_bottom, S.is_flipped,
+    I.sync_id, I.sha256
+FROM chapter_screenshot S
+LEFT JOIN sync_image I
+ON I.screenshot_id = S.id
+WHERE S.id = :id;
+
+getScreenshotIdBySyncId:
+SELECT screenshot_id
+FROM sync_image
+WHERE sync_id = :syncId;
+
+getUnsentScreenshots:
+SELECT id, manga_id, file_name
+FROM chapter_screenshot
+WHERE id NOT IN (SELECT screenshot_id FROM sync_image);
+
+getScreenshotsOfEntry:
+SELECT S.id, I.sync_id, I.sha256
+FROM chapter_screenshot S
+JOIN sync_image I
+ON I.screenshot_id = S.id
+WHERE S.manga_id = :mangaId;
+
+insertSyncImage:
+INSERT INTO sync_image(screenshot_id, sync_id, sha256)
+VALUES (:screenshotId, :syncId, :sha256);
+
+setSyncId:
+UPDATE sync_image
+SET sync_id = :syncId
+WHERE screenshot_id = :screenshotId;
+
+getImageHashes:
+SELECT DISTINCT sha256
+FROM sync_image;
+
+getFileNameByHash:
+SELECT S.file_name
+FROM sync_image I
+JOIN chapter_screenshot S
+ON S.id = I.screenshot_id
+WHERE I.sha256 = :sha256
+LIMIT 1;
+
+insertScreenshot:
+INSERT INTO chapter_screenshot(
+    manga_id, chapter_number, file_name, page, page_offset,
+    crop_left, crop_top, crop_right, crop_bottom, is_flipped
+)
+VALUES (
+    :mangaId, :chapterNumber, :fileName, :page, :pageOffset,
+    :cropLeft, :cropTop, :cropRight, :cropBottom, :isFlipped
+)
+RETURNING id;
+
+updateScreenshot:
+UPDATE chapter_screenshot
+SET chapter_number = :chapterNumber,
+    page = :page,
+    page_offset = :pageOffset,
+    crop_left = :cropLeft,
+    crop_top = :cropTop,
+    crop_right = :cropRight,
+    crop_bottom = :cropBottom,
+    is_flipped = :isFlipped
+WHERE id = :id;
+
+deleteMatch:
+DELETE FROM series_details
+WHERE manga_id = :mangaId;
+
+upsertPending:
+INSERT INTO sync_pending(kind, key, record, received_at)
+VALUES (:kind, :key, :record, :receivedAt)
+-- Keeps when it first came, after which it is dropped
+ON CONFLICT(kind, key) DO UPDATE SET record = excluded.record;
+
+getPending:
+SELECT key, record, received_at
+FROM sync_pending
+WHERE kind = :kind;
+
+deletePending:
+DELETE FROM sync_pending
+WHERE kind = :kind
+AND key = :key;
+
+deletePendingBefore:
+DELETE FROM sync_pending
+WHERE received_at < :before;
+
+deleteAllPending:
+DELETE FROM sync_pending;
+
+getBookmarkTypeIds:
+SELECT type_id
+FROM bookmark
+WHERE manga_id = :mangaId
+AND chapter_number = :chapterNumber
+AND scene_id = :sceneId;
