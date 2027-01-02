@@ -16,6 +16,7 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.SearchToolbar
 import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.automirroredrounded.Label
 import mihon.icons.materialsymbols.rounded.FilterList
 import mihon.icons.materialsymbols.rounded.FlipToBack
 import mihon.icons.materialsymbols.rounded.SelectAll
@@ -27,11 +28,13 @@ import tachiyomi.presentation.core.theme.active
 @Composable
 fun LibraryToolbar(
     hasActiveFilters: Boolean,
+    hasSelectedTags: Boolean,
     selectedCount: Int,
     title: LibraryToolbarTitle,
     onClickUnselectAll: () -> Unit,
     onClickSelectAll: () -> Unit,
     onClickInvertSelection: () -> Unit,
+    onClickTags: () -> Unit,
     onClickFilter: () -> Unit,
     onClickRefresh: () -> Unit,
     onClickGlobalUpdate: () -> Unit,
@@ -50,8 +53,10 @@ fun LibraryToolbar(
     else -> LibraryRegularToolbar(
         title = title,
         hasFilters = hasActiveFilters,
+        hasSelectedTags = hasSelectedTags,
         searchQuery = searchQuery,
         onSearchQueryChange = onSearchQueryChange,
+        onClickTags = onClickTags,
         onClickFilter = onClickFilter,
         onClickRefresh = onClickRefresh,
         onClickGlobalUpdate = onClickGlobalUpdate,
@@ -65,8 +70,10 @@ fun LibraryToolbar(
 private fun LibraryRegularToolbar(
     title: LibraryToolbarTitle,
     hasFilters: Boolean,
+    hasSelectedTags: Boolean,
     searchQuery: String?,
     onSearchQueryChange: (String?) -> Unit,
+    onClickTags: () -> Unit,
     onClickFilter: () -> Unit,
     onClickRefresh: () -> Unit,
     onClickGlobalUpdate: () -> Unit,
@@ -96,9 +103,16 @@ private fun LibraryRegularToolbar(
         searchQuery = searchQuery,
         onChangeSearchQuery = onSearchQueryChange,
         actions = {
+            val tagsTint = if (hasSelectedTags) MaterialTheme.colorScheme.active else LocalContentColor.current
             val filterTint = if (hasFilters) MaterialTheme.colorScheme.active else LocalContentColor.current
             AppBarActions(
                 listOfNotNull(
+                    AppBar.Action(
+                        title = stringResource(MR.strings.library_tags),
+                        icon = MaterialSymbols.AutoMirroredRounded.Label,
+                        iconTint = tagsTint,
+                        onClick = onClickTags,
+                    ).takeIf { searchQuery != null },
                     AppBar.Action(
                         title = stringResource(MR.strings.action_filter),
                         icon = MaterialSymbols.Rounded.FilterList,

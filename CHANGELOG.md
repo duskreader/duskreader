@@ -18,6 +18,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Coloured lines in the chapter list show which characters have a scene in which chapters. Hold them for the names, tap them for the scene.
 - Tap a character to see only the chapters they have a scene in, and tap again to see all chapters.
 - On phones, swipe through an entry's characters right below its buttons.
+- Pick tags while searching your library to see only the entries that have all of them. The Tags button lists every tag in your library.
 - The statistics show the tags, characters and artists you read the most, this month, this year or in total.
 - See all saved images in one place, or those of an entry in its Images tab, full screen, and go back to the exact page they were taken from.
 - Save a panel to a chapter's images while reading, even if it runs on over several pages, or a whole page or the whole screen.

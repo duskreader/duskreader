@@ -6,6 +6,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toLocalDateTime
+import mihon.domain.library.model.normalizeName
 import mihon.domain.pornhwadb.model.SeriesDetails
 import mihon.domain.pornhwadb.repository.SeriesDetailsRepository
 import mihon.domain.privacy.interactor.GetHiddenManga
@@ -74,10 +75,10 @@ class GetReadingHighlights(
             .flatMap { entry ->
                 val count = chapters[entry.id]?.size ?: return@flatMap emptyList()
                 getNames(entry).filter { it.isNotBlank() }
-                    .distinctBy(::normalize)
+                    .distinctBy(::normalizeName)
                     .map { ReadingHighlights.Named(it.trim(), count) }
             }
-            .groupBy { normalize(it.name) }
+            .groupBy { normalizeName(it.name) }
             .map { (_, sameNames) ->
                 ReadingHighlights.Named(
                     name = sameNames.groupingBy { it.name }.eachCount().maxBy { it.value }.key,
@@ -106,11 +107,6 @@ class GetReadingHighlights(
     }
 
     private fun String?.splitNames(): List<String> = orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }
-
-    /** Sources write the same name with other capitals, spaces and hyphens. */
-    private fun normalize(
-        name: String,
-    ): String = name.lowercase().filter { !it.isWhitespace() && it != '-' && it != '_' }
 
     private companion object {
         const val LIMIT = 10

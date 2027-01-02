@@ -13,6 +13,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.util.fastAll
@@ -23,6 +24,7 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.category.components.ChangeCategoryDialog
 import eu.kanade.presentation.library.DeleteLibraryMangaDialog
 import eu.kanade.presentation.library.LibrarySettingsDialog
+import eu.kanade.presentation.library.LibraryTagsDialog
 import eu.kanade.presentation.library.components.LibraryContent
 import eu.kanade.presentation.library.components.LibraryToolbar
 import eu.kanade.presentation.manga.components.LibraryBottomActionMenu
@@ -61,6 +63,7 @@ fun LibraryTab() {
     val resultBus = LocalResultEventBus.current
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
+    val focusManager = LocalFocusManager.current
 
     val viewModel = metroViewModel<LibraryViewModel>()
     val settingsViewModel = metroViewModel<LibrarySettingsViewModel>()
@@ -94,11 +97,16 @@ fun LibraryTab() {
             )
             LibraryToolbar(
                 hasActiveFilters = state.hasActiveFilters,
+                hasSelectedTags = state.selectedTags.isNotEmpty(),
                 selectedCount = state.selection.size,
                 title = title,
                 onClickUnselectAll = viewModel::clearSelection,
                 onClickSelectAll = viewModel::selectAll,
                 onClickInvertSelection = viewModel::invertSelection,
+                onClickTags = {
+                    focusManager.clearFocus()
+                    viewModel.showTagsDialog()
+                },
                 onClickFilter = viewModel::showSettingsDialog,
                 onClickRefresh = { scope.launch { val _ = onClickRefresh(state.activeCategory) } },
                 onClickGlobalUpdate = { scope.launch { val _ = onClickRefresh(null) } },
@@ -143,7 +151,7 @@ fun LibraryTab() {
             state.isLoading -> {
                 LoadingScreen(Modifier.padding(contentPadding))
             }
-            state.searchQuery.isNullOrEmpty() && !state.hasActiveFilters && state.isLibraryEmpty -> {
+            !state.isSearching && !state.hasActiveFilters && state.isLibraryEmpty -> {
                 val handler = LocalUriHandler.current
                 EmptyScreen(
                     stringRes = MR.strings.information_empty_library,
@@ -161,11 +169,13 @@ fun LibraryTab() {
                 LibraryContent(
                     categories = state.displayedCategories,
                     searchQuery = state.searchQuery,
+                    selectedTags = state.selectedTags,
                     selection = state.selection,
                     contentPadding = contentPadding,
                     currentPage = state.coercedActiveCategoryIndex,
-                    hasActiveFilters = state.hasActiveFilters,
-                    showPageTabs = state.showCategoryTabs || !state.searchQuery.isNullOrEmpty(),
+                    hasActiveFilters = state.hasActiveFilters || state.selectedTags.isNotEmpty(),
+                    showPageTabs = state.showCategoryTabs || state.isSearching,
+                    onTagClick = viewModel::toggleTag,
                     onChangeCurrentPage = viewModel::updateActiveCategoryIndex,
                     onClickManga = { navigator.push(MangaRoute(it)) },
                     onContinueReadingClicked = { it: LibraryManga ->
@@ -206,6 +216,15 @@ fun LibraryTab() {
                 onDismissRequest = onDismissRequest,
                 viewModel = settingsViewModel,
                 category = state.activeCategory,
+            )
+        }
+        is LibraryViewModel.Dialog.Tags -> {
+            val tags by viewModel.tags.collectAsStateWithLifecycle()
+            LibraryTagsDialog(
+                tags = tags,
+                selectedTags = state.selectedTags,
+                onTagClick = viewModel::toggleTag,
+                onDismissRequest = onDismissRequest,
             )
         }
         is LibraryViewModel.Dialog.ChangeCategory -> {
@@ -257,7 +276,7 @@ fun LibraryTab() {
     ReportDrawnWhen { !state.isLoading }
 
     ResultEffect<LibrarySearchEvent> {
-        viewModel.search(it.query)
+        viewModel.startSearch(it.query)
     }
 
     ResultEffect<Unit>(resultKey = TopLevelRoute.Library.reselectEventKey) {
