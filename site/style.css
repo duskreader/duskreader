@@ -32,7 +32,7 @@ code, strong { font-family: var(--font-display); font-weight: 600; font-size: 0.
 .brand { display: inline-flex; align-items: center; gap: var(--space-sm); font-size: var(--text-lg); font-weight: 800; font-stretch: 75%; color: var(--color-ink); text-decoration: none; }
 .brand img { width: 44px; height: 44px; }
 .nav-links { display: flex; gap: var(--space-lg); font-size: var(--text-md); }
-.nav-links a, .foot-links a { display: inline-flex; align-items: center; min-height: 44px; }
+.nav-links a, .foot-links a { display: inline-flex; gap: var(--space-xs); align-items: center; min-height: 44px; }
 
 .btn { display: inline-flex; gap: var(--space-xs); align-items: center; justify-content: center; min-height: 52px; padding: 0 var(--space-lg); border: var(--rule-hair) solid var(--color-ink); font-size: var(--text-md); line-height: 1; white-space: nowrap; text-decoration: none; transition: background-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
 .btn:active { transform: translateY(1px); }
