@@ -75,6 +75,11 @@ th:last-child, td:last-child { text-align: right; padding-right: 0; }
 td a { display: inline-flex; align-items: center; min-height: 44px; font-family: var(--font-display); font-weight: 600; color: var(--color-ink); }
 .size { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .after-table { margin-top: var(--space-lg); }
+.platform { display: flex; align-items: center; gap: var(--space-sm); margin-top: var(--space-2xl); font-size: var(--text-2xl); }
+.platform svg { flex: none; }
+.platform + .lead { margin-top: var(--space-sm); }
+.platform ~ table { margin-top: var(--space-xl); }
+td a.inline { display: inline; min-height: 0; }
 
 .steps { list-style: none; margin: var(--space-2xl) 0 0; padding: 0; counter-reset: step; }
 .steps > li { counter-increment: step; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--space-2xl); align-items: center; padding-block: var(--space-xl); border-top: var(--rule-hair) solid var(--color-rule); }
