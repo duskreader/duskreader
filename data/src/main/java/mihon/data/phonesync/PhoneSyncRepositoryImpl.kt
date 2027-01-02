@@ -55,9 +55,14 @@ class PhoneSyncRepositoryImpl(
             queries.deleteAllPending()
             queries.deleteAllNoteBases()
             queries.setCursor(0)
-            queries.noteEverything()
+            noteEverything()
             queries.setRecording(true)
         }
+    }
+
+    override suspend fun noteEverything() {
+        // A grouped query is only run by await()
+        val _ = queries.noteEverything().await()
     }
 
     override suspend fun stopTracking() {

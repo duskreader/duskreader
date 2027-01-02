@@ -12,6 +12,9 @@ interface PhoneSyncRepository {
     /** Notes every later change, and everything already there for the first round. */
     suspend fun startTracking()
 
+    /** Notes everything already there, as older than any change of the PC. */
+    suspend fun noteEverything()
+
     /** Stops noting changes and forgets those not sent yet. The saved images keep their sync ids. */
     suspend fun stopTracking()
 
