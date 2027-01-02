@@ -78,6 +78,20 @@ class PhoneSyncViewModel(
         }
     }
 
+    /** The QR code holds the fingerprint too, so there is nothing to compare. */
+    fun onScanned(context: Context, text: String) {
+        val invite = PairingInvite.scanned(text)
+        if (invite == null) {
+            pairing.value = Pairing.Failed(MR.strings.phone_sync_invalid_qr)
+        } else {
+            pair(context, invite)
+        }
+    }
+
+    fun onCameraRefused() {
+        pairing.value = Pairing.Failed(MR.strings.phone_sync_camera_refused)
+    }
+
     fun confirmFingerprint(context: Context, compare: Pairing.Compare) {
         pair(context, compare.invite.copy(fingerprint = compare.fingerprint))
     }

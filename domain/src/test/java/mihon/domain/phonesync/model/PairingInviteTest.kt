@@ -25,6 +25,34 @@ class PairingInviteTest {
     }
 
     @Test
+    fun `reads the PC's QR code`() {
+        val fingerprint = List(32) { "AB" }.joinToString(":")
+        val addresses = """["https://192.168.1.5:4591","https://100.64.0.7:4591"]"""
+
+        PairingInvite.scanned(
+            """{"duskreaderSync":1,"code":"K7QM-4XPD","addresses":$addresses,"fingerprint":"$fingerprint","new":true}""",
+        ) shouldBe PairingInvite(
+            addresses = listOf("192.168.1.5:4591", "100.64.0.7:4591"),
+            code = "K7QM-4XPD",
+            fingerprint = "AB".repeat(32),
+        )
+    }
+
+    @Test
+    fun `refuses QR codes that can't be paired with`() {
+        val fingerprint = "AB".repeat(32)
+
+        PairingInvite.scanned("https://example.com") shouldBe null
+        PairingInvite.scanned(
+            """{"duskreaderSync":2,"code":"K7QM-4XPD","addresses":["192.168.1.5"],"fingerprint":"$fingerprint"}""",
+        ) shouldBe null
+        PairingInvite.scanned(
+            """{"duskreaderSync":1,"code":"K7QM-4XPD","addresses":[],"fingerprint":"$fingerprint"}""",
+        ) shouldBe null
+        PairingInvite.scanned("""{"duskreaderSync":1,"code":"K7QM-4XPD","addresses":["192.168.1.5"]}""") shouldBe null
+    }
+
+    @Test
     fun `refuses what can't be an address or a code`() {
         PairingInvite.typedIn("", "K7QM-4XPD") shouldBe null
         PairingInvite.typedIn("user@192.168.1.20", "K7QM-4XPD") shouldBe null

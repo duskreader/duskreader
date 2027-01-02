@@ -662,7 +662,11 @@
     <string name="phone_sync_summary">Keep your library, progress, bookmarks, notes, collections and saved images the same on this phone and your PC</string>
     <string name="phone_sync_intro">Pair this phone with Duskreader PC on your home network or your own VPN. Your data only goes between the two, and entries in private categories are never synced.</string>
     <string name="phone_sync_schedule">Syncs every 6 hours and a minute after you finish a chapter. Images only go on Wi-Fi.</string>
-    <string name="phone_sync_type">Type the address and code that Settings → Phone sync shows on the PC</string>
+    <string name="phone_sync_scan">Scan QR code</string>
+    <string name="phone_sync_scan_prompt">Point the camera at the QR code in Settings → Phone sync on the PC</string>
+    <string name="phone_sync_invalid_qr">This isn\'t a pairing code of Duskreader PC</string>
+    <string name="phone_sync_camera_refused">Allow the camera to scan the code, or type the address and code instead</string>
+    <string name="phone_sync_type">Or type the address and code that Settings → Phone sync shows on the PC</string>
     <string name="phone_sync_address">PC address</string>
     <string name="phone_sync_address_hint">Such as 192.168.1.20</string>
     <string name="phone_sync_code">Pairing code</string>

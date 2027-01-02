@@ -1,5 +1,6 @@
 package mihon.feature.phonesync
 
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,6 +33,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.work.WorkInfo
+import com.google.zxing.client.android.Intents
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.util.relativeTimeSpanString
@@ -54,6 +58,15 @@ fun PhoneSyncScreen() {
         .collectAsStateWithLifecycle(emptyList())
     val isSyncing = rounds.any { it.state == WorkInfo.State.RUNNING }
     var showUnpair by remember { mutableStateOf(false) }
+    val scanPrompt = stringResource(MR.strings.phone_sync_scan_prompt)
+    val scanner = rememberLauncherForActivityResult(ScanContract()) { result ->
+        val text = result.contents
+        when {
+            text != null -> viewModel.onScanned(context, text)
+            result.originalIntent?.hasExtra(Intents.Scan.MISSING_CAMERA_PERMISSION) == true ->
+                viewModel.onCameraRefused()
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -72,6 +85,15 @@ fun PhoneSyncScreen() {
         val pcName = state.pcName
         if (pcName == null) {
             NotPaired(
+                onScan = {
+                    scanner.launch(
+                        ScanOptions()
+                            .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                            .setPrompt(scanPrompt)
+                            .setBeepEnabled(false)
+                            .setOrientationLocked(false),
+                    )
+                },
                 onTypedIn = viewModel::onTypedIn,
                 modifier = modifier,
             )
@@ -151,6 +173,7 @@ fun PhoneSyncScreen() {
 
 @Composable
 private fun NotPaired(
+    onScan: () -> Unit,
     onTypedIn: (address: String, code: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -159,6 +182,9 @@ private fun NotPaired(
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(text = stringResource(MR.strings.phone_sync_intro))
+        Button(onClick = onScan, modifier = Modifier.fillMaxWidth()) {
+            Text(text = stringResource(MR.strings.phone_sync_scan))
+        }
         Text(
             text = stringResource(MR.strings.phone_sync_type),
             style = MaterialTheme.typography.titleSmall,

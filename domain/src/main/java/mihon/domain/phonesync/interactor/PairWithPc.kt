@@ -27,8 +27,8 @@ class PairWithPc(
             preferences.clear()
             throw e
         }
-        // The PC's API doesn't give its name, so the PC is shown by the address the user typed
-        preferences.pcName.set(invite.addresses.first())
+        // The PC's API doesn't give its name, so the PC is shown by the address that answered
+        preferences.pcName.set(preferences.lastAddress.get())
         repository.startTracking()
         preferences.isFirstRoundDone.set(false)
         // Set last, since it tells that the phone is paired

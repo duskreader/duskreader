@@ -12,7 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Added
-- Sync with Duskreader PC (Settings → Data and storage). Pair your phone by typing the address and code the PC shows, and your library, categories, reading progress, bookmarks, notes, collections, saved images and Pornhwa Database matches stay the same on both. It syncs every 6 hours and a minute after you finish a chapter, sends images only on Wi-Fi, and only ever talks to your own PC. Entries in private categories are never synced.
+- Sync with Duskreader PC (Settings → Data and storage). Pair your phone by scanning the QR code the PC shows, or by typing its address and code, and your library, categories, reading progress, bookmarks, notes, collections, saved images and Pornhwa Database matches stay the same on both. It syncs every 6 hours and a minute after you finish a chapter, sends images only on Wi-Fi, and only ever talks to your own PC. Entries in private categories are never synced.
 - A guide with pictures shows how to add your Pornhwa Database API key. It opens after setting up the app or restoring a backup, and from Settings → Tracking.
 - Make a category private: its entries are hidden everywhere in the app until you unlock them with your fingerprint or screen lock.
 - Coloured lines in the chapter list show which characters have a scene in which chapters. Hold them for the names, tap them for the scene.

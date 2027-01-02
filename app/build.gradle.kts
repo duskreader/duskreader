@@ -315,6 +315,9 @@ dependencies {
     // String similarity
     implementation(libs.stringSimilarity)
 
+    // QR code scanner
+    implementation(libs.zxing.android)
+
     // GraphQL generation
     implementation(libs.apollo)
     implementation(libs.apollo.adapters)
