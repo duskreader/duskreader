@@ -33,6 +33,7 @@ import kotlinx.datetime.format
 import kotlinx.datetime.format.char
 import kotlinx.datetime.toLocalDateTime
 import logcat.LogPriority
+import mihon.domain.phonesync.interactor.WithoutPhoneSyncRecording
 import mihon.domain.pornhwadb.service.PornhwaDbPreferences
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
@@ -66,6 +67,7 @@ class BackupRestorer(
     private val stubSourceRepository: StubSourceRepository,
     private val timeZoneContext: TimeZoneContext,
     private val pornhwaDbPreferences: PornhwaDbPreferences,
+    private val withoutPhoneSyncRecording: WithoutPhoneSyncRecording,
 ) {
 
     @AssistedFactory
@@ -85,7 +87,8 @@ class BackupRestorer(
     suspend fun restore(uri: Uri, options: RestoreOptions) {
         val startTime = TimeSource.Monotonic.markNow()
 
-        restoreFromFile(uri, options)
+        // Restored rows aren't new changes, which would otherwise win over the paired PC's newer data
+        withoutPhoneSyncRecording.await { restoreFromFile(uri, options) }
         pornhwaDbPreferences.shownApiKeyGuide.set(false)
 
         // Invalidate download cache to ensure UI reflects any restored downloads

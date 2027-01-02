@@ -96,6 +96,9 @@ data object LibrarySyncRoute : NavKey
 data object ProgressImportRoute : NavKey
 
 @Serializable
+data object PhoneSyncRoute : NavKey
+
+@Serializable
 data object CollectionsRoute : NavKey
 
 @Serializable

@@ -50,6 +50,7 @@ import mihon.feature.images.ImagesScreen
 import mihon.feature.librarysync.LibrarySyncScreen
 import mihon.feature.migration.config.MigrationConfigScreen
 import mihon.feature.migration.list.MigrationListScreen
+import mihon.feature.phonesync.PhoneSyncScreen
 import mihon.feature.privacy.PrivateGate
 import mihon.feature.privacy.mangaIds
 import mihon.feature.progressimport.ProgressImportScreen
@@ -153,6 +154,9 @@ fun EntryProviderScope<NavKey>.appEntries() {
     }
     entry<ProgressImportRoute>(metadata = TwoPaneSettingsScene.fullScreen()) {
         ProgressImportScreen()
+    }
+    entry<PhoneSyncRoute> {
+        PhoneSyncScreen()
     }
     entry<CollectionsRoute> {
         CollectionsScreen()

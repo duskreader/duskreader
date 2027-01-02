@@ -88,6 +88,7 @@ import mihon.domain.saved.model.ChapterScreenshot
 import mihon.domain.saved.model.PagePosition
 import mihon.feature.pagecrop.PageCrop
 import mihon.feature.pagecrop.PageStrip
+import mihon.feature.phonesync.PhoneSyncWorker
 import mihon.feature.privacy.PrivateEntries
 import mihon.feature.saved.image.withoutSides
 import tachiyomi.core.common.preference.toggle
@@ -738,6 +739,7 @@ class ReaderViewModel(
 
     private suspend fun updateChapterProgressOnComplete(readerChapter: ReaderChapter) {
         updateTrackChapterRead(readerChapter)
+        PhoneSyncWorker.startAfterChapter(context)
         deleteChapterIfNeeded(readerChapter)
 
         val markDuplicateAsRead = libraryPreferences.markDuplicateReadChapterAsRead.get()

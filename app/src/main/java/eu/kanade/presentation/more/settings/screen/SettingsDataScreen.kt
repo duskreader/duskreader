@@ -58,6 +58,7 @@ import logcat.LogPriority
 import mihon.app.di.appGraph
 import mihon.core.navigation.CreateBackupRoute
 import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.PhoneSyncRoute
 import mihon.core.navigation.RestoreBackupRoute
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.Help
@@ -100,12 +101,18 @@ data object SettingsDataScreen : SearchableSettings {
         val context = LocalContext.current
         val backupPreferences = remember { context.appGraph.backupPreferences }
         val storagePreferences = remember { context.appGraph.storagePreferences }
+        val navigator = LocalNavigator.current
 
         return listOf(
             getStorageLocationPref(storagePreferences = storagePreferences),
             Preference.PreferenceItem.InfoPreference(stringResource(MR.strings.pref_storage_location_info)),
 
             getBackupAndRestoreGroup(backupPreferences = backupPreferences),
+            Preference.PreferenceItem.TextPreference(
+                title = stringResource(MR.strings.phone_sync),
+                subtitle = stringResource(MR.strings.phone_sync_summary),
+                onClick = { navigator.push(PhoneSyncRoute) },
+            ),
             getDataGroup(),
             getExportGroup(),
         )

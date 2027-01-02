@@ -27,6 +27,7 @@
 - **Reading statistics** for the tags, characters and artists you read most.
 - **Images and notes** on chapters. Hold their buttons for a quick look.
 - **Library upload** to your Pornhwa Database account, by category, in the background.
+- **Phone and PC sync** with [Duskreader PC](https://github.com/duskreader/duskreader-pc), directly over your own network.
 - **Reading sync** that sends the latest chapter you read.
 - **Updates** downloaded from inside the app.
 

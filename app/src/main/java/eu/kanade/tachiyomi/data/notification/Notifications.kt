@@ -32,6 +32,7 @@ object Notifications {
     const val ID_LIBRARY_ERROR = -102
     const val ID_LIBRARY_SYNC_PROGRESS = -104
     const val ID_LIBRARY_SYNC_RESULT = -105
+    const val ID_PHONE_SYNC_RESULT = -106
 
     /**
      * Notification channel and ids used by the downloader.
