@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -47,6 +48,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZoneContext
 import mihon.core.common.utils.mutate
 import mihon.core.metro.AppCoroutineScope
+import mihon.domain.library.interactor.GetLibraryTags
+import mihon.domain.library.model.LibraryTag
+import mihon.domain.library.model.normalizeName
 import mihon.domain.library.model.search.QueryNode
 import mihon.feature.library.matches
 import tachiyomi.core.common.preference.CheckboxState
@@ -85,6 +89,7 @@ import kotlin.time.Duration.Companion.seconds
 class LibraryViewModel(
     @AppCoroutineScope private val appScope: CoroutineScope,
     private val getLibraryManga: GetLibraryManga,
+    private val getLibraryTags: GetLibraryTags,
     private val getCategories: GetCategories,
     private val getTracksPerManga: GetTracksPerManga,
     private val getNextChapters: GetNextChapters,
@@ -106,6 +111,13 @@ class LibraryViewModel(
     private val subscriberGate = SubscriberGate()
 
     private val searchQuery = MutableStateFlow<String?>(null)
+
+    private val selectedTags = MutableStateFlow(emptyList<String>())
+
+    /** Null until they are loaded. */
+    val tags: StateFlow<List<LibraryTag>?> = getLibraryTags.subscribe()
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
 
     private val selection = MutableStateFlow(emptySet</* Manga */ Long>())
 
@@ -149,15 +161,16 @@ class LibraryViewModel(
     // Shared separately so search, selection and dialog changes still reach [state] before the
     // first query result
     private val library = combine(
-        searchQuery.debounce(0.25.seconds),
+        combine(searchQuery.debounce(0.25.seconds), selectedTags, ::Pair),
         getCategories.subscribe(),
         getFavoritesFlow(),
         combine(tracks, getTrackingFiltersFlow(), ::Pair),
         getLibraryItemPreferencesFlow(),
-    ) { searchQuery, categories, favorites, (tracksMap, trackingFilters), itemPreferences ->
+    ) { (searchQuery, selectedTags), categories, favorites, (tracksMap, trackingFilters), itemPreferences ->
         val showSystemCategory = favorites.any { it.libraryManga.categories.contains(0) }
         val filteredFavorites = favorites
             .applyFilters(tracksMap, trackingFilters, itemPreferences)
+            .withTags(selectedTags)
             .let { libraryItems ->
                 if (searchQuery.isNullOrEmpty()) {
                     libraryItems
@@ -191,24 +204,32 @@ class LibraryViewModel(
 
     val state: StateFlow<State> = combine(
         library,
-        combine(searchQuery, selection, dialog, ::Triple),
+        combine(searchQuery, selectedTags, selection, dialog, ::Interaction),
         combine(activeCategoryIndex, displayPreferences, hasActiveFilters, ::Triple),
-    ) { library, (searchQuery, selection, dialog), (activeCategoryIndex, display, hasActiveFilters) ->
+    ) { library, interaction, (activeCategoryIndex, display, hasActiveFilters) ->
         State(
             isLoading = library == null,
-            searchQuery = searchQuery,
-            selection = selection,
+            searchQuery = interaction.searchQuery,
+            selectedTags = interaction.selectedTags,
+            selection = interaction.selection,
             hasActiveFilters = hasActiveFilters,
             showCategoryTabs = display.showCategoryTabs,
             showMangaCount = display.showMangaCount,
             showMangaContinueButton = display.showMangaContinueButton,
-            dialog = dialog,
+            dialog = interaction.dialog,
             libraryData = library?.data ?: LibraryData(),
             activeCategoryIndex = activeCategoryIndex,
             groupedFavorites = library?.groupedFavorites.orEmpty(),
         )
     }
         .stateIn(viewModelScope + subscriberGate, subscriberGate.whileSubscribed(5.seconds), State())
+
+    private data class Interaction(
+        val searchQuery: String?,
+        val selectedTags: List<String>,
+        val selection: Set</* Manga */ Long>,
+        val dialog: Dialog?,
+    )
 
     private data class DisplayPreferences(
         val showCategoryTabs: Boolean,
@@ -288,6 +309,15 @@ class LibraryViewModel(
                 filterFnCompleted(it) &&
                 filterFnIntervalCustom(it) &&
                 filterFnTracking(it)
+        }
+    }
+
+    private fun List<LibraryItem>.withTags(tags: List<String>): List<LibraryItem> {
+        if (tags.isEmpty()) return this
+        val wantedTags = tags.map(::normalizeName)
+        return fastFilter { item ->
+            val itemTags = item.libraryManga.manga.genre.orEmpty().mapTo(HashSet(), ::normalizeName)
+            itemTags.containsAll(wantedTags)
         }
     }
 
@@ -720,6 +750,24 @@ class LibraryViewModel(
 
     fun search(query: String?) {
         searchQuery.update { query }
+        if (query == null) selectedTags.update { emptyList() }
+    }
+
+    /** Searches the whole library, without the tags of an earlier search. */
+    fun startSearch(query: String) {
+        selectedTags.update { emptyList() }
+        search(query)
+    }
+
+    fun toggleTag(tag: String) {
+        selectedTags.update { tags ->
+            val otherTags = tags.filter { normalizeName(it) != normalizeName(tag) }
+            if (otherTags.size < tags.size) otherTags else tags + tag
+        }
+    }
+
+    fun showTagsDialog() {
+        dialog.update { Dialog.Tags }
     }
 
     fun updateActiveCategoryIndex(index: Int) {
@@ -764,6 +812,7 @@ class LibraryViewModel(
 
     sealed interface Dialog {
         data object SettingsSheet : Dialog
+        data object Tags : Dialog
         data class ChangeCategory(
             val manga: List<Manga>,
             val initialSelection: List<CheckboxState<Category>>,
@@ -806,6 +855,7 @@ class LibraryViewModel(
         val isInitialized: Boolean = false,
         val isLoading: Boolean = true,
         val searchQuery: String? = null,
+        val selectedTags: List<String> = emptyList(),
         val selection: Set</* Manga */ Long> = setOf(),
         val hasActiveFilters: Boolean = false,
         val showCategoryTabs: Boolean = false,
@@ -829,6 +879,8 @@ class LibraryViewModel(
 
         val selectionMode = selection.isNotEmpty()
 
+        val isSearching = !searchQuery.isNullOrEmpty() || selectedTags.isNotEmpty()
+
         val selectedManga by lazy { selection.mapNotNull { libraryData.favoritesById[it]?.libraryManga?.manga } }
 
         fun getItemsForCategoryId(categoryId: Long?): List<LibraryItem> {
@@ -843,7 +895,7 @@ class LibraryViewModel(
 
         fun getItemCountForCategory(category: Category): Int? {
             if (category.isLocked) return null
-            return if (showMangaCount || !searchQuery.isNullOrEmpty()) groupedFavorites[category]?.size else null
+            return if (showMangaCount || isSearching) groupedFavorites[category]?.size else null
         }
 
         fun getToolbarTitle(

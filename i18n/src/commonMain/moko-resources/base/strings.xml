@@ -1176,6 +1176,7 @@
     <string name="stats_this_month">This month</string>
     <string name="stats_this_year">This year</string>
     <string name="stats_all_time">All time</string>
+    <string name="library_tags">Tags</string>
     <string name="stats_top_tags">Top tags</string>
     <string name="stats_top_characters">Top characters</string>
     <string name="stats_top_artists">Top artists</string>

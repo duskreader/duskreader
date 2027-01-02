@@ -29,11 +29,13 @@ import kotlin.time.Duration.Companion.seconds
 fun LibraryContent(
     categories: List<Category>,
     searchQuery: String?,
+    selectedTags: List<String>,
     selection: Set<Long>,
     contentPadding: PaddingValues,
     currentPage: Int,
     hasActiveFilters: Boolean,
     showPageTabs: Boolean,
+    onTagClick: (String) -> Unit,
     onChangeCurrentPage: (Int) -> Unit,
     onClickManga: (Long) -> Unit,
     onContinueReadingClicked: ((LibraryManga) -> Unit)?,
@@ -57,6 +59,10 @@ fun LibraryContent(
 
         val scope = rememberCoroutineScope()
         var isRefreshing by remember(pagerState.currentPage) { mutableStateOf(false) }
+
+        if (selectedTags.isNotEmpty()) {
+            SelectedTagsRow(tags = selectedTags, onTagClick = onTagClick)
+        }
 
         if (showPageTabs && categories.isNotEmpty() && (categories.size > 1 || !categories.first().isSystemCategory)) {
             LaunchedEffect(categories) {
